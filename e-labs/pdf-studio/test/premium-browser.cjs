@@ -272,8 +272,11 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
         exact: true,
       })
       .click();
-    await page.locator("#annotation-text").fill("Résumé Ελληνικά");
     await page.locator("#marks").click({ position: { x: 60, y: 250 } });
+    const inlineText = page.locator("#inline-annotation-text");
+    await inlineText.fill("Résumé Ελληνικά");
+    await inlineText.press("Control+Enter");
+    await inlineText.waitFor({ state: "detached" });
     result = await output();
     assert.match((await text(result.bytes))[0], /Résumé Ελληνικά/);
     console.log("PASS Unicode annotations");

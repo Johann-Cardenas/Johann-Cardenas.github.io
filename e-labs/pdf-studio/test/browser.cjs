@@ -155,12 +155,21 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     await page
       .getByRole("button", { name: "Open page 1 from input.pdf", exact: true })
       .click();
-    await page.locator("#annotation-text").fill("STUDIO NOTE");
     await page.locator("#marks").click({ position: { x: 80, y: 200 } });
-    await page.locator("#mark-kind").selectOption("select");
-    await page.locator("#marks .mark").click();
-    await page.locator("#annotation-text").fill("Feedback\n8 / 10");
-    await page.getByRole("button", { name: "Apply changes" }).click();
+    const editor = page.locator("#inline-annotation-text");
+    await editor.fill("STUDIO NOTE");
+    await editor.press("Control+Enter");
+    const textMark = page.locator("#marks .mark-text");
+    await textMark.waitFor();
+    await textMark.dblclick();
+    assert.equal(await editor.inputValue(), "STUDIO NOTE");
+    await editor.fill("Feedback\n8 / 10");
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await editor.waitFor({ state: "detached" });
+    await page.locator("#marks").press("F2");
+    await editor.fill("Discard this draft");
+    await editor.press("Escape");
+    assert.match(await textMark.textContent(), /Feedback/);
     const originalLeft = await page
       .locator("#marks .mark")
       .evaluate((node) => node.style.left);
@@ -187,8 +196,9 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     await page.mouse.up();
     assert.equal(await page.locator("#marks .mark-shape polyline").count(), 2);
     await page.locator("#mark-kind").selectOption("equation");
-    await page.locator("#annotation-text").fill("x² + y² = 25");
     await page.locator("#marks").click({ position: { x: 70, y: 175 } });
+    await editor.fill("x² + y² = 25");
+    await editor.press("Control+Enter");
     await page.locator("#marks .mark").nth(3).waitFor();
     const saveWorkspace = page.waitForEvent("download");
     await page.locator("#save-project").click();

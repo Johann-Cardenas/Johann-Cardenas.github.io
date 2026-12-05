@@ -647,6 +647,12 @@ const markHistory = new WeakMap();
 let selectedMark = null;
 let gesture = null;
 let draftMark = null;
+let inlineText = null;
+let lastTextClick = null;
+const textTools = ["text", "equation", "score"];
+function placingText() {
+  return tool.id === "edit" && textTools.includes(value("mark-kind"));
+}
 
 const pageTools = ["edit", "sign", "redact", "crop"];
 const cropEdges = ["top", "right", "bottom", "left"];
@@ -659,14 +665,20 @@ function canSelectMark(mark) {
   return mark.kind !== "redact";
 }
 function updateEditOptions() {
-  if ($("selection-actions")) $("selection-actions").hidden = !selectedMark;
+  if ($("selection-actions"))
+    $("selection-actions").hidden = !selectedMark || !!inlineText;
+  if ($("edit-text-on-page"))
+    $("edit-text-on-page").hidden = selectedMark?.kind !== "text";
+  $("marks").classList.toggle("placing-text", placingText());
   $("marks").classList.toggle("selecting", selectingMark());
   if ($("mark-kind"))
     $("marks").setAttribute(
       "aria-label",
       selectingMark()
         ? "Select marks with Enter, move with arrow keys, or press Delete"
-        : "Place annotation: use arrow keys to position, then press Enter",
+        : placingText()
+          ? "Use arrow keys to position new text, then press Enter. Press F2 to edit selected text."
+          : "Place annotation: use arrow keys to position, then press Enter",
     );
   if (tool.id !== "edit") return;
   const kind = selectedMark?.kind || value("mark-kind");
@@ -675,10 +687,10 @@ function updateEditOptions() {
     { equation: "Equation", score: "Score or number" }[kind] || "Text";
   textField.placeholder =
     { equation: "x² + y² = 25", score: "8 / 10" }[kind] || "Enter feedback";
-  const text = ["text", "equation", "score"].includes(kind);
+  const text = textTools.includes(kind);
   const placing = value("mark-kind") !== "select" || !!selectedMark;
   const visibility = {
-    "annotation-text": placing && text,
+    "annotation-text": selectedMark?.kind === "text" && !inlineText,
     "font-size": placing && text,
     "mark-color": placing && !["image", "signature", "redact"].includes(kind),
     "mark-width": placing && !text,
@@ -756,6 +768,10 @@ function number(id, min, max) {
 }
 const value = (id) => $(id).value;
 function chooseTool(next) {
+  if (inlineText)
+    return commitInlineText().then((saved) => {
+      if (saved) chooseTool(next);
+    });
   if (tool) toolSettings.set(tool.id, captureSettings());
   tool = next;
   $("workspace-title").textContent = tool.name;
@@ -957,13 +973,16 @@ function chooseTool(next) {
     ])
       symbols.append(
         markButton(symbol, () => {
-          textarea.setRangeText(
+          const input = inlineText?.input || textarea;
+          if (input.parentElement.hidden) return;
+          input.setRangeText(
             symbol,
-            textarea.selectionStart,
-            textarea.selectionEnd,
+            input.selectionStart,
+            input.selectionEnd,
             "end",
           );
-          textarea.focus();
+          input.focus();
+          layoutInlineText();
         }),
       );
     $("options").append(symbols);
@@ -975,8 +994,15 @@ function chooseTool(next) {
     field("Image", "annotation-image", "", "file").accept =
       "image/png,image/jpeg";
     addSelectionActions(true);
+    const editText = markButton("Edit on page", () =>
+      startInlineText(selectedMark),
+    );
+    editText.id = "edit-text-on-page";
+    $("selection-actions").prepend(editText);
+    for (const id of ["font-size", "mark-color"])
+      $(id).addEventListener("input", layoutInlineText);
     note(
-      "Drag to draw shapes or highlight. Choose Select / move to edit, resize, duplicate, or delete a mark. Use the symbol buttons for equations and Score / number for grades.",
+      "Drag to draw shapes or highlight. Choose Select / move to edit, resize, duplicate, or delete a mark. Click to type on the page. Double-click text to edit it, or press F2 when text is selected.",
     );
   }
   if (tool.id === "sign") {
@@ -1135,7 +1161,11 @@ function chooseTool(next) {
     $("compression").addEventListener("change", updateCaution);
   if ($("option-notes")) $("options").append($("option-notes"));
   if ($("mark-kind"))
-    $("mark-kind").addEventListener("change", () => {
+    $("mark-kind").addEventListener("change", async () => {
+      if (inlineText && !(await commitInlineText())) {
+        $("mark-kind").value = inlineText.mode;
+        return;
+      }
       selectMark(null);
       if (tool.id !== "edit") return;
       if (["check", "cross"].includes(value("mark-kind"))) {
@@ -1665,10 +1695,12 @@ async function renderPages() {
 }
 function closePreview() {
   ++previewVersion;
+  clearInlineText();
+  lastTextClick = null;
   $("tool-options").append($("options"));
   $("annotation-inspector").hidden = true;
   $("redo-mark").hidden = true;
-  $("marks").classList.remove("selecting");
+  $("marks").classList.remove("selecting", "placing-text");
   $("marks").setAttribute(
     "aria-label",
     "Place annotation: use arrow keys to position, then press Enter",
@@ -1696,6 +1728,8 @@ function setPreviewZoom(next) {
 }
 async function openPreview(entry) {
   if (busy || entry.source.kind !== "pdf") return;
+  if (inlineText && !(await commitInlineText())) return;
+  lastTextClick = null;
   const version = ++previewVersion;
   selectedMark = gesture = draftMark = null;
   activePage = entry;
@@ -1731,7 +1765,7 @@ async function openPreview(entry) {
     $("editor-label").textContent =
       `Page ${pages.indexOf(entry) + 1} · ${entry.source.name}`;
     $("editor-help").textContent = editing
-      ? "Click to place, drag to draw, or choose Select / move to revise a mark."
+      ? "Click to type. Drag text to move it, or double-click to edit it. Use Select / move for other marks."
       : {
           crop: "Drag around the area to keep, or enter exact margins.",
           redact:
@@ -1748,14 +1782,17 @@ async function openPreview(entry) {
 function renderMarks() {
   $("marks").replaceChildren();
   if (!activePage || !previewViewport) return;
-  $("redo-mark").disabled = busy || !markHistory.get(activePage)?.redo.length;
+  $("redo-mark").disabled =
+    busy || !!inlineText || !markHistory.get(activePage)?.redo.length;
   $("undo-mark").disabled =
     busy ||
+    !!inlineText ||
     !(
       markHistory.get(activePage)?.undo.length ||
       (!markHistory.has(activePage) && activePage.marks.length)
     );
   if (tool.id === "crop") renderCropOverlay();
+  layoutInlineText();
   const renderedWidth = $("preview-stage").getBoundingClientRect().width;
   const marks = activePage.marks.map((mark) =>
     mark === gesture?.mark && draftMark ? draftMark : mark,
@@ -1774,6 +1811,10 @@ function renderMarks() {
     node.style.width = `${mark.w * 100}%`;
     node.style.height = `${mark.h * 100}%`;
     if (mark.kind === "text") {
+      if (inlineText?.original === mark) continue;
+      node.classList.add("mark-text");
+      node.title =
+        tool.id === "edit" ? "Drag to move. Double-click to edit." : "";
       node.textContent = mark.text;
       node.style.color = mark.color;
       node.style.fontSize = `${(mark.size * previewViewport.scale * renderedWidth) / previewViewport.width}px`;
@@ -1910,14 +1951,17 @@ function pointerPoint(event) {
     Math.max(0, Math.min(0.999, (event.clientY - rect.top) / rect.height)),
   ];
 }
-async function editMarkProperties(mark, entry, viewport) {
+async function editMarkProperties(
+  mark,
+  entry,
+  viewport,
+  text = $("annotation-text")?.value,
+) {
   if (!["image", "signature", "redact"].includes(mark.kind))
     mark.color = value("mark-color");
   if (mark.kind === "text") {
     mark.size = number("font-size", 1, 200);
-    mark.text = value("annotation-text")
-      .replace(/\r/g, "")
-      .replace(/\t/g, "    ");
+    mark.text = text.replace(/\r/g, "").replace(/\t/g, "    ");
     if (!mark.text.trim()) throw new Error("Enter the text to add first.");
     const font = await C.fontFor(entry.source.doc);
     C.assertTextSupported(mark.text, font);
@@ -1939,6 +1983,147 @@ async function editMarkProperties(mark, entry, viewport) {
   if (C.shapeKinds.includes(mark.kind))
     mark.stroke = number("mark-stroke", 0.25, 30);
   return markGeometry(mark, viewport);
+}
+function layoutInlineText() {
+  if (!inlineText || !previewViewport) return;
+  const { input, panel, mark } = inlineText;
+  const width = $("preview-stage").clientWidth;
+  const scale = (previewViewport.scale * width) / previewViewport.width;
+  const size = Number($("font-size").value);
+  input.style.fontSize = `${Math.max(12, (size > 0 && size <= 200 ? size : mark.size) * scale)}px`;
+  input.style.color = $("mark-color").value;
+  const context = $("preview").getContext("2d");
+  context.save();
+  context.font = `${input.style.fontSize} StudioDocument, Arial, sans-serif`;
+  const textWidth = Math.max(
+    ...input.value.split("\n").map((line) => context.measureText(line).width),
+  );
+  context.restore();
+  input.style.width = `${Math.min(width - 8, Math.max(164, textWidth + 16, mark.w * width))}px`;
+  const left = Math.max(
+    0,
+    Math.min(mark.left * width, width - panel.offsetWidth),
+  );
+  panel.style.left = `${left}px`;
+  input.style.height = "auto";
+  input.style.height = `${input.scrollHeight + 2}px`;
+  panel.style.top = `${Math.max(0, Math.min(mark.top * $("preview-stage").clientHeight, $("preview-stage").clientHeight - panel.offsetHeight))}px`;
+}
+function clearInlineText() {
+  const draft = inlineText;
+  inlineText = null;
+  draft?.panel.remove();
+}
+function startInlineText(original, point) {
+  if (tool.id !== "edit" || !previewViewport || busy || inlineText) return;
+  const [left, top] = point || [original.left, original.top];
+  if (selectedMark !== original) selectMark(original || null);
+  const mark = original || {
+    kind: "text",
+    left,
+    top,
+    w: 0,
+    size: 18,
+    data: null,
+  };
+  const panel = el("div", "inline-text");
+  const input = el("textarea");
+  input.id = "inline-annotation-text";
+  input.setAttribute("aria-label", "Text annotation on page");
+  input.rows = 1;
+  input.wrap = "off";
+  input.maxLength = 10000;
+  input.value = original?.text || "";
+  input.placeholder =
+    { equation: "Type an equation", score: "Type a score" }[
+      value("mark-kind")
+    ] || "Type here";
+  const actions = el("div", "inline-text-actions");
+  const error = el("small", "inline-text-error");
+  error.setAttribute("role", "alert");
+  error.hidden = true;
+  actions.append(
+    markButton("Done", () => commitInlineText(true)),
+    markButton("Cancel", cancelInlineText),
+  );
+  panel.append(input, actions, error);
+  $("preview-stage").append(panel);
+  inlineText = {
+    panel,
+    input,
+    mark,
+    original,
+    error,
+    mode: value("mark-kind"),
+  };
+  updateEditOptions();
+  renderMarks();
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.addEventListener("input", layoutInlineText);
+  panel.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    if (
+      event.key === "Escape" ||
+      (event.key === "Enter" && (event.ctrlKey || event.metaKey))
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === "Escape") cancelInlineText();
+      else commitInlineText(true);
+    }
+  });
+}
+function cancelInlineText() {
+  if (busy) return;
+  clearInlineText();
+  updateEditOptions();
+  renderMarks();
+  $("marks").focus({ preventScroll: true });
+}
+async function commitInlineText(focusPage = false) {
+  if (!inlineText) return true;
+  if (busy) return false;
+  const { mark, original, input, error } = inlineText;
+  const entry = activePage;
+  const viewport = previewViewport;
+  if (!input.value.trim() && !original) {
+    cancelInlineText();
+    return true;
+  }
+  input.readOnly = true;
+  setBusy(true);
+  try {
+    const updated = await editMarkProperties(
+      { ...mark },
+      entry,
+      viewport,
+      input.value,
+    );
+    if (
+      taskController.signal.aborted ||
+      entry !== activePage ||
+      viewport !== previewViewport
+    )
+      return false;
+    saveMarkChange(entry);
+    if (original) entry.marks[entry.marks.indexOf(original)] = updated;
+    else entry.marks.push(updated);
+    clearInlineText();
+    selectMark(updated);
+    status(original ? "Text updated." : "Text added.");
+    if (focusPage) $("marks").focus({ preventScroll: true });
+    return true;
+  } catch (failure) {
+    error.textContent = friendlyError(failure);
+    error.hidden = false;
+    layoutInlineText();
+    input.focus({ preventScroll: true });
+    return false;
+  } finally {
+    input.readOnly = false;
+    setBusy(false);
+  }
 }
 async function changeSelected(action) {
   if (busy || !selectedMark || !activePage) return;
@@ -2006,8 +2191,16 @@ async function addMark(event) {
     !["edit", "sign", "redact"].includes(tool.id)
   )
     return;
+  if (inlineText) {
+    await commitInlineText(true);
+    return;
+  }
   const mode = value("mark-kind");
   if (mode === "select" || mode === "pen") return;
+  if (placingText()) {
+    startInlineText(null, pointerPoint(event));
+    return;
+  }
   setBusy(true);
   try {
     const target = activePage,
@@ -2553,6 +2746,7 @@ async function rasterPdf(entries, dpi, quality, redact = false) {
   return output;
 }
 async function run() {
+  if (inlineText && !(await commitInlineText())) return;
   if (busy) return;
   let entries = pages.filter((p) => p.selected);
   if (!entries.length) {
@@ -2985,6 +3179,7 @@ function downloadFile(bytes, name, mime) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 async function saveProject() {
+  if (inlineText && !(await commitInlineText())) return;
   if (busy) return;
   if (!sources.length) {
     status("Add documents before saving a workspace.", true);
@@ -3495,7 +3690,9 @@ $("next-pages").addEventListener("click", () => {
   pageWindow++;
   renderPages();
 });
-$("close-preview").addEventListener("click", closePreview);
+$("close-preview").addEventListener("click", async () => {
+  if (!inlineText || (await commitInlineText())) closePreview();
+});
 $("undo-mark").addEventListener("click", () => stepMarkHistory("undo"));
 $("redo-mark").addEventListener("click", () => stepMarkHistory("redo"));
 function browseAnnotationPage(offset) {
@@ -3519,9 +3716,21 @@ $("marks").addEventListener("pointerdown", (event) => {
     return;
   const kind = tool.id === "crop" ? "crop" : value("mark-kind");
   const origin = pointerPoint(event);
-  if (kind === "select") {
-    const node = event.target.closest("[data-mark-index]");
-    const mark = node ? activePage.marks[Number(node.dataset.markIndex)] : null;
+  if (inlineText) return;
+  const node = event.target.closest("[data-mark-index]");
+  const mark = node ? activePage.marks[Number(node.dataset.markIndex)] : null;
+  if (kind === "select" || (placingText() && mark?.kind === "text")) {
+    if (
+      mark?.kind === "text" &&
+      tool.id === "edit" &&
+      lastTextClick?.mark === mark &&
+      event.timeStamp - lastTextClick.time < 450
+    ) {
+      ignorePlacementClick = true;
+      lastTextClick = null;
+      startInlineText(mark);
+      return;
+    }
     selectMark(mark);
     if (!mark) return;
     gesture = { mark, origin };
@@ -3603,6 +3812,13 @@ function finishGesture(event) {
   const { mark: previous, kind } = gesture;
   const result = draftMark;
   gesture = draftMark = null;
+  if (previous && event.type === "pointerup") {
+    ignorePlacementClick = true;
+    lastTextClick =
+      !result && previous.kind === "text"
+        ? { mark: previous, time: event.timeStamp }
+        : null;
+  }
   if (event.type === "pointerup" && result && !busy) {
     ignorePlacementClick = true;
     if (kind === "crop") {
@@ -3641,12 +3857,31 @@ $("marks").addEventListener("keydown", (event) => {
     )
   )
     event.preventDefault();
-  if (!busy && selectingMark() && activePage && previewViewport) {
+  if (
+    event.key === "F2" &&
+    selectedMark?.kind === "text" &&
+    tool.id === "edit"
+  ) {
+    event.preventDefault();
+    startInlineText(selectedMark);
+    return;
+  }
+  if (
+    !busy &&
+    (selectingMark() || (placingText() && selectedMark)) &&
+    activePage &&
+    previewViewport
+  ) {
     if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
       changeSelected("delete");
     }
     if (event.key === "Enter" || event.key === " ") {
+      if (placingText()) {
+        if (inlineText) commitInlineText(true);
+        else if (selectedMark?.kind === "text") startInlineText(selectedMark);
+        return;
+      }
       const marks = activePage.marks.filter(canSelectMark);
       const next = marks.indexOf(selectedMark) + 1;
       selectMark(marks[next % marks.length] || null);
@@ -3721,7 +3956,12 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     $("search").focus();
   }
-  if (e.key === "Escape") closePreview();
+  if (e.key === "Escape") {
+    if (inlineText) cancelInlineText();
+    else if (placingText() && selectedMark && e.target === $("marks"))
+      selectMark(null);
+    else closePreview();
+  }
   if (
     e.key === "Enter" &&
     (e.ctrlKey || e.metaKey) &&

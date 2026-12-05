@@ -2690,3 +2690,67 @@ footer {
   border: 1px solid #7363ed;
   box-shadow: 0 0 0 200vmax rgb(16 23 39 / 48%);
 }
+
+.marks.placing-text {
+  cursor: text;
+}
+.marks.placing-text .mark-text,
+.marks.selecting .mark-text {
+  pointer-events: auto;
+  cursor: grab;
+  min-width: 14px;
+  min-height: 14px;
+  user-select: none;
+}
+.marks .mark-text:hover {
+  outline: 1px solid #7363ed;
+  outline-offset: 2px;
+}
+.mark-text.selected::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid white;
+  border-radius: 2px;
+  background: #7363ed;
+}
+.inline-text {
+  position: absolute;
+  z-index: 2;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid #7363ed;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(16 23 39 / 24%);
+}
+.inline-text textarea {
+  display: block;
+  max-width: 100%;
+  min-height: 29px;
+  max-height: 32vh;
+  padding: 3px;
+  border: 1px solid #7363ed;
+  border-radius: 3px;
+  background: #fff;
+  font-family: StudioDocument, Arial, sans-serif;
+  line-height: 1.2;
+  resize: none;
+}
+.inline-text-actions {
+  display: flex;
+  gap: 4px;
+  line-height: normal;
+}
+.inline-text-error {
+  display: block;
+  max-width: 220px;
+  color: var(--text);
+  line-height: 1.4;
+}
+.inline-text-error[hidden] {
+  display: none;
+}
