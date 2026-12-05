@@ -277,6 +277,15 @@
                     >
                       +</button
                     ><button id="zoom-fit" class="text-button">Fit</button>
+                    <button id="previous-edit-page" class="text-button" hidden>
+                      Previous page
+                    </button>
+                    <button id="next-edit-page" class="text-button" hidden>
+                      Next page
+                    </button>
+                    <button id="redo-mark" class="text-button" hidden>
+                      Redo mark
+                    </button>
                     <button id="undo-mark" class="text-button">Undo mark</button
                     ><button id="close-preview" class="text-button">
                       Close
@@ -284,20 +293,29 @@
                   </div>
                 </div>
                 <p id="editor-help">Click the page to place your annotation.</p>
-                <div class="preview-scroll">
-                  <div id="preview-stage" class="preview-stage">
-                    <canvas
-                      id="preview"
-                      aria-label="Document page preview"
-                    ></canvas>
-                    <div
-                      id="marks"
-                      class="marks"
-                      tabindex="0"
-                      role="button"
-                      aria-label="Place annotation: use arrow keys to position, then press Enter"
-                    ></div>
+                <div class="editor-body">
+                  <div class="preview-scroll">
+                    <div id="preview-stage" class="preview-stage">
+                      <canvas
+                        id="preview"
+                        aria-label="Document page preview"
+                      ></canvas>
+                      <div
+                        id="marks"
+                        class="marks"
+                        tabindex="0"
+                        role="button"
+                        aria-label="Place annotation: use arrow keys to position, then press Enter"
+                      ></div>
+                    </div>
                   </div>
+                  <aside
+                    id="annotation-inspector"
+                    aria-label="Page annotation settings"
+                    hidden
+                  >
+                    <h3>Page settings</h3>
+                  </aside>
                 </div>
               </div>
             </div>
@@ -307,7 +325,7 @@
               <span id="settings-icon" class="tool-icon">⇉</span>
               <h3>Settings</h3>
             </div>
-            <div id="options"></div>
+            <div id="tool-options"><div id="options"></div></div>
             <p id="tool-caution" class="tool-caution" hidden></p>
             <label class="field"
               >Output name<input

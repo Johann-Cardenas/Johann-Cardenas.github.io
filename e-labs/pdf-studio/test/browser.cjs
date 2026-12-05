@@ -143,6 +143,54 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
       .click();
     await page.locator("#annotation-text").fill("STUDIO NOTE");
     await page.locator("#marks").click({ position: { x: 80, y: 200 } });
+    await page.locator("#mark-kind").selectOption("select");
+    await page.locator("#marks .mark").click();
+    await page.locator("#annotation-text").fill("Feedback\n8 / 10");
+    await page.getByRole("button", { name: "Apply changes" }).click();
+    const originalLeft = await page
+      .locator("#marks .mark")
+      .evaluate((node) => node.style.left);
+    const note = await page.locator("#marks .mark").boundingBox();
+    await page.mouse.move(note.x + 4, note.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(note.x + 35, note.y + 35, { steps: 5 });
+    await page.mouse.up();
+    assert.notEqual(
+      await page.locator("#marks .mark").evaluate((node) => node.style.left),
+      originalLeft,
+    );
+    await page.getByRole("button", { name: "Duplicate", exact: true }).click();
+    assert.equal(await page.locator("#marks .mark").count(), 2);
+    await page.getByRole("button", { name: "Undo mark" }).click();
+    assert.equal(await page.locator("#marks .mark").count(), 1);
+    await page.getByRole("button", { name: "Redo mark" }).click();
+    assert.equal(await page.locator("#marks .mark").count(), 2);
+    await page.locator("#mark-kind").selectOption("arrow");
+    const overlay = await page.locator("#marks").boundingBox();
+    await page.mouse.move(overlay.x + 120, overlay.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(overlay.x + 30, overlay.y + 145, { steps: 5 });
+    await page.mouse.up();
+    assert.equal(await page.locator("#marks .mark-shape polyline").count(), 2);
+    await page.locator("#mark-kind").selectOption("equation");
+    await page.locator("#annotation-text").fill("x² + y² = 25");
+    await page.locator("#marks").click({ position: { x: 70, y: 175 } });
+    await page.locator("#marks .mark").nth(3).waitFor();
+    const saveWorkspace = page.waitForEvent("download");
+    await page.locator("#save-project").click();
+    const workspace = path.join(dir, "graded.pdfstudio");
+    await (await saveWorkspace).saveAs(workspace);
+    await page.locator("#open-project").setInputFiles(workspace);
+    await page.waitForFunction(() =>
+      document
+        .querySelector("#status")
+        .textContent.includes("Workspace restored"),
+    );
+    await page
+      .getByRole("button", { name: "Open page 1 from input.pdf", exact: true })
+      .click();
+    await page.locator("#marks .mark").nth(3).waitFor();
+    assert.equal(await page.locator("#marks .mark-shape polyline").count(), 2);
     await output();
     assert.match(await page.locator("#status").textContent(), /Done/);
     console.log("PASS annotation");

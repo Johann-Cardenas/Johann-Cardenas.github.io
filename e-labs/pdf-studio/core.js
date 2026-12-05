@@ -76,6 +76,85 @@
     }
     return doc;
   }
+  const shapeKinds = [
+    "rectangle",
+    "ellipse",
+    "line",
+    "arrow",
+    "pen",
+    "check",
+    "cross",
+  ];
+  function shapePaths(mark) {
+    switch (mark.kind) {
+      case "rectangle":
+        return [
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+            [0, 0],
+          ],
+        ];
+      case "ellipse":
+        return [
+          Array.from({ length: 49 }, (_, i) => {
+            const angle = (i * Math.PI) / 24;
+            return [(1 + Math.cos(angle)) / 2, (1 + Math.sin(angle)) / 2];
+          }),
+        ];
+      case "check":
+        return [
+          [
+            [0.08, 0.5],
+            [0.36, 0.8],
+            [0.92, 0.15],
+          ],
+        ];
+      case "cross":
+        return [
+          [
+            [0.12, 0.12],
+            [0.88, 0.88],
+          ],
+          [
+            [0.88, 0.12],
+            [0.12, 0.88],
+          ],
+        ];
+      case "pen":
+        return [mark.points];
+      default: {
+        const [a, b] = mark.points || [
+          [0, 0],
+          [1, 1],
+        ];
+        if (mark.kind === "line") return [[a, b]];
+        const dx = (b[0] - a[0]) * mark.width;
+        const dy = (b[1] - a[1]) * mark.height;
+        const angle = Math.atan2(dy, dx);
+        const head = Math.min(12, Math.hypot(dx, dy) / 3);
+        const [left, right] = [-0.5, 0.5].map((offset) => [
+          b[0] - (head * Math.cos(angle + offset)) / mark.width,
+          b[1] - (head * Math.sin(angle + offset)) / mark.height,
+        ]);
+        return [
+          [a, b],
+          [left, b, right],
+        ];
+      }
+    }
+  }
+  function annotationPoint(mark, [u, v]) {
+    const angle = (mark.angle * Math.PI) / 180;
+    const dx = u * mark.width;
+    const dy = (1 - v) * mark.height;
+    return {
+      x: mark.x + dx * Math.cos(angle) - dy * Math.sin(angle),
+      y: mark.y + dx * Math.sin(angle) + dy * Math.cos(angle),
+    };
+  }
   async function applyMarks(doc, entries) {
     if (!entries.some((entry) => entry.marks?.length)) return;
     const font = entries.some((entry) =>
@@ -89,14 +168,31 @@
         const { x, y, width, height } = mark;
         if (mark.kind === "text") {
           assertTextSupported(mark.text, font);
+          const lines = mark.text.split("\n");
+          const baseline =
+            lines.length > 1
+              ? annotationPoint(mark, [0, (mark.size * 1.2) / height])
+              : { x, y };
           page.drawText(mark.text, {
-            x,
-            y,
+            ...baseline,
+            lineHeight: mark.size * 1.2,
             size: mark.size,
             color: hex(mark.color),
             font,
             rotate: lib().degrees(mark.angle),
           });
+        } else if (shapeKinds.includes(mark.kind)) {
+          const color = hex(mark.color);
+          for (const path of shapePaths(mark)) {
+            for (let j = 1; j < path.length; j++)
+              page.drawLine({
+                start: annotationPoint(mark, path[j - 1]),
+                end: annotationPoint(mark, path[j]),
+                color,
+                thickness: mark.stroke,
+                lineCap: lib().LineCapStyle.Round,
+              });
+          }
         } else if (mark.kind === "signature" || mark.kind === "image") {
           const image = mark.data.startsWith("data:image/png")
             ? await doc.embedPng(mark.data)
@@ -224,5 +320,7 @@
     fontFor,
     setFontLoader,
     assertTextSupported,
+    shapeKinds,
+    shapePaths,
   };
 })(globalThis);

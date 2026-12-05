@@ -54,7 +54,7 @@ const tools = [
     category: "edit",
     short: "Add your own finishing touches.",
     description:
-      "Add text, translucent highlights, or images. Open a page, then click to place a mark. Existing text is not directly editable.",
+      "Add and revise text, equations, grades, drawings, highlights, and images over a PDF page.",
   },
   {
     id: "sign",
@@ -330,7 +330,7 @@ const conciseCopy = {
   split: "Export pages or groups as separate PDFs.",
   organize: "Drag, rotate, duplicate, or select pages.",
   compress: "Reduce size. Keep text or flatten pages.",
-  edit: "Add text, highlights, or images.",
+  edit: "Edit annotations, draw shapes, and grade exams.",
   sign: "Draw or type your signature.",
   watermark: "Stamp selected pages.",
   numbers: "Number selected pages.",
@@ -643,19 +643,82 @@ function note(text) {
   }
   details.append(el("p", "option-note", text));
 }
+const markHistory = new WeakMap();
+let selectedMark = null;
+let gesture = null;
+let draftMark = null;
+
 function updateEditOptions() {
   if (tool.id !== "edit") return;
-  const kind = value("mark-kind");
+  const kind = selectedMark?.kind || value("mark-kind");
+  const textField = $("annotation-text");
+  textField.parentElement.firstChild.textContent =
+    { equation: "Equation", score: "Score or number" }[kind] || "Text";
+  textField.placeholder =
+    { equation: "x² + y² = 25", score: "8 / 10" }[kind] || "Enter feedback";
+  const text = ["text", "equation", "score"].includes(kind);
+  const placing = value("mark-kind") !== "select" || !!selectedMark;
   const visibility = {
-    "annotation-text": kind === "text",
-    "font-size": kind === "text",
-    "mark-color": kind !== "image",
-    "mark-width": kind !== "text",
-    "mark-height": kind !== "text",
-    "annotation-image": kind === "image",
+    "annotation-text": placing && text,
+    "font-size": placing && text,
+    "mark-color": placing && !["image", "signature", "redact"].includes(kind),
+    "mark-width": placing && !text,
+    "mark-height": placing && !text,
+    "mark-stroke": placing && C.shapeKinds.includes(kind),
+    "annotation-image": kind === "image" && !selectedMark,
   };
   for (const [id, visible] of Object.entries(visibility))
     $(id).parentElement.hidden = !visible;
+  $("equation-symbols").hidden = !placing || !text;
+  $("selection-actions").hidden = !selectedMark;
+  $("marks").classList.toggle("selecting", value("mark-kind") === "select");
+  $("marks").setAttribute(
+    "aria-label",
+    value("mark-kind") === "select"
+      ? "Select marks with Enter, move with arrow keys, or press Delete"
+      : "Place annotation: use arrow keys to position, then press Enter",
+  );
+}
+function saveMarkChange(entry) {
+  const history = markHistory.get(entry) || { undo: [], redo: [] };
+  history.undo.push([...entry.marks]);
+  if (history.undo.length > 30) history.undo.shift();
+  history.redo.length = 0;
+  markHistory.set(entry, history);
+}
+function stepMarkHistory(direction) {
+  if (!activePage || busy) return;
+  const history = markHistory.get(activePage);
+  const snapshot = history?.[direction].pop();
+  if (snapshot) {
+    history[direction === "undo" ? "redo" : "undo"].push([...activePage.marks]);
+    activePage.marks = snapshot;
+  } else if (direction === "undo" && !history && activePage.marks.length) {
+    saveMarkChange(activePage);
+    const created = markHistory.get(activePage);
+    created.redo.push(created.undo.pop());
+    activePage.marks.pop();
+  }
+  selectMark(null);
+}
+function selectMark(mark) {
+  selectedMark = mark;
+  if (tool.id === "edit" && mark) {
+    $("annotation-text").value = mark.text;
+    $("font-size").value = mark.size;
+    $("mark-color").value = mark.color;
+    $("mark-width").value = Math.max(0.1, +(mark.w * 100).toFixed(2));
+    $("mark-height").value = Math.max(0.1, +(mark.h * 100).toFixed(2));
+    $("mark-stroke").value = mark.stroke || 2;
+  }
+  updateEditOptions();
+  renderMarks();
+}
+function markButton(label, action) {
+  const button = el("button", "text-button", label);
+  button.type = "button";
+  button.addEventListener("click", action);
+  return button;
 }
 function number(id, min, max) {
   const value = Number($(id).value);
@@ -824,20 +887,75 @@ function chooseTool(next) {
     );
   }
   if (tool.id === "edit") {
-    select("Add to the page", "mark-kind", [
-      ["text", "Text"],
+    select("Tool", "mark-kind", [
+      ["text", "Text / feedback"],
+      ["select", "Select / move"],
+      ["equation", "Equation"],
+      ["score", "Score / number"],
+      ["check", "Check mark"],
+      ["cross", "Cross mark"],
+      ["pen", "Freehand pen"],
+      ["rectangle", "Rectangle"],
+      ["ellipse", "Ellipse"],
+      ["line", "Line"],
+      ["arrow", "Arrow"],
       ["highlight", "Highlight"],
       ["image", "Image"],
     ]);
-    field("Text", "annotation-text", "Your text");
+    const textField = field("Text", "annotation-text");
+    const textarea = el("textarea");
+    textarea.id = textField.id;
+    textarea.value = textField.value;
+    textarea.rows = 3;
+    textarea.maxLength = 10000;
+    textField.replaceWith(textarea);
+    const symbols = el("div", "equation-symbols");
+    symbols.id = "equation-symbols";
+    symbols.setAttribute("aria-label", "Equation symbols");
+    for (const symbol of [
+      "±",
+      "×",
+      "÷",
+      "≤",
+      "≥",
+      "≈",
+      "√",
+      "π",
+      "θ",
+      "²",
+      "³",
+      "₁",
+      "₂",
+    ])
+      symbols.append(
+        markButton(symbol, () => {
+          textarea.setRangeText(
+            symbol,
+            textarea.selectionStart,
+            textarea.selectionEnd,
+            "end",
+          );
+          textarea.focus();
+        }),
+      );
+    $("options").append(symbols);
     field("Font size (pt)", "font-size", "18", "number");
-    field("Color", "mark-color", "#5065c9", "color");
-    field("Width (% of page)", "mark-width", "30", "number");
-    field("Height (% of page)", "mark-height", "6", "number");
+    field("Color", "mark-color", "#b51d39", "color");
+    field("Width (% of page)", "mark-width", "30", "number").step = "any";
+    field("Height (% of page)", "mark-height", "6", "number").step = "any";
+    field("Stroke (pt)", "mark-stroke", "2", "number").step = "any";
     field("Image", "annotation-image", "", "file").accept =
       "image/png,image/jpeg";
+    const actions = el("div", "annotation-actions");
+    actions.id = "selection-actions";
+    actions.append(
+      markButton("Apply changes", () => changeSelected("apply")),
+      markButton("Duplicate", () => changeSelected("duplicate")),
+      markButton("Delete", () => changeSelected("delete")),
+    );
+    $("options").append(actions);
     note(
-      "Click a page preview, then click where your text or mark should begin. Use Undo mark to remove the last addition.",
+      "Drag to draw shapes or highlight. Choose Select / move to edit, resize, duplicate, or delete a mark. Use the symbol buttons for equations and Score / number for grades.",
     );
   }
   if (tool.id === "sign") {
@@ -976,7 +1094,19 @@ function chooseTool(next) {
     $("compression").addEventListener("change", updateCaution);
   if ($("option-notes")) $("options").append($("option-notes"));
   if (tool.id === "edit")
-    $("mark-kind").addEventListener("change", updateEditOptions);
+    $("mark-kind").addEventListener("change", () => {
+      selectMark(null);
+      if (["check", "cross"].includes(value("mark-kind"))) {
+        $("mark-width").value = 5;
+        $("mark-height").value = 4;
+      } else if (
+        C.shapeKinds.includes(value("mark-kind")) ||
+        value("mark-kind") === "highlight"
+      ) {
+        $("mark-width").value = 30;
+        $("mark-height").value = 6;
+      }
+    });
   updateEditOptions();
   renderRecipe();
   renderTools();
@@ -1201,7 +1331,7 @@ function setBusy(state) {
   } else $("busy-curtain")?.remove();
   document
     .querySelectorAll(
-      "#options input,#options select,#options button,#output-name,#add-files,#clear,#select-all,#select-none,#file-input,#prev-pages,#next-pages,#undo-mark,#undo-pages,#load-example,#close-preview,.file-row button,.page-card button,.page-card input",
+      "#options input,#options select,#options textarea,#options button,#redo-mark,#output-name,#add-files,#clear,#select-all,#select-none,#file-input,#prev-pages,#next-pages,#undo-mark,#undo-pages,#load-example,#close-preview,.file-row button,.page-card button,.page-card input",
     )
     .forEach((input) => {
       if (state) {
@@ -1219,6 +1349,7 @@ function setBusy(state) {
   $("cancel-task").hidden = !state;
   $("run").disabled = state || !pages.some((p) => p.selected);
   $("workspace").setAttribute("aria-busy", String(state));
+  if (!state && activePage) renderMarks();
 }
 function renderFiles() {
   $("file-list").replaceChildren();
@@ -1492,6 +1623,15 @@ async function renderPages() {
 }
 function closePreview() {
   ++previewVersion;
+  $("tool-options").append($("options"));
+  $("annotation-inspector").hidden = true;
+  $("redo-mark").hidden = true;
+  $("marks").classList.remove("selecting");
+  $("marks").setAttribute(
+    "aria-label",
+    "Place annotation: use arrow keys to position, then press Enter",
+  );
+  selectedMark = gesture = draftMark = null;
   activePage = null;
   previewViewport = null;
   $("editor").hidden = true;
@@ -1515,7 +1655,9 @@ function setPreviewZoom(next) {
 async function openPreview(entry) {
   if (busy || entry.source.kind !== "pdf") return;
   const version = ++previewVersion;
+  selectedMark = gesture = draftMark = null;
   activePage = entry;
+  previewViewport = null;
   document
     .querySelectorAll(".page-card")
     .forEach((card) =>
@@ -1533,11 +1675,21 @@ async function openPreview(entry) {
     $("preview").getContext("2d").drawImage(canvas, 0, 0);
     canvas.width = canvas.height = 1;
     $("editor").hidden = false;
+    const editing = tool.id === "edit";
+    $("annotation-inspector").hidden = !editing;
+    $("redo-mark").hidden = !editing;
+    $("previous-edit-page").hidden = $("next-edit-page").hidden = !editing;
+    $("previous-edit-page").disabled = pages.indexOf(entry) === 0;
+    $("next-edit-page").disabled = pages.indexOf(entry) === pages.length - 1;
+    if (editing) $("annotation-inspector").append($("options"));
+    updateEditOptions();
     $("editor-label").textContent =
       `Page ${pages.indexOf(entry) + 1} · ${entry.source.name}`;
-    $("editor-help").textContent = ["edit", "sign", "redact"].includes(tool.id)
-      ? "Click to place. Arrows + Enter also work."
-      : "Page Up / Down to browse.";
+    $("editor-help").textContent = editing
+      ? "Click to place, drag to draw, or choose Select / move to revise a mark."
+      : ["sign", "redact"].includes(tool.id)
+        ? "Click to place. Arrows + Enter also work."
+        : "Page Up / Down to browse.";
     $("marks").tabIndex = ["edit", "sign", "redact"].includes(tool.id) ? 0 : -1;
     setPreviewZoom(1);
     $("editor").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1547,10 +1699,26 @@ async function openPreview(entry) {
 }
 function renderMarks() {
   $("marks").replaceChildren();
-  if (!activePage) return;
+  if (!activePage || !previewViewport) return;
+  $("redo-mark").disabled = busy || !markHistory.get(activePage)?.redo.length;
+  $("undo-mark").disabled =
+    busy ||
+    !(
+      markHistory.get(activePage)?.undo.length ||
+      (!markHistory.has(activePage) && activePage.marks.length)
+    );
   const renderedWidth = $("preview-stage").getBoundingClientRect().width;
-  for (const mark of activePage.marks) {
+  const marks = activePage.marks.map((mark) =>
+    mark === gesture?.mark && draftMark ? draftMark : mark,
+  );
+  if (draftMark && !gesture?.mark) marks.push(draftMark);
+  for (const [index, mark] of marks.entries()) {
     const node = el("span", "mark");
+    node.dataset.markIndex = index;
+    node.classList.toggle(
+      "selected",
+      mark === selectedMark || (mark === draftMark && !!gesture?.mark),
+    );
     node.style.left = `${mark.left * 100}%`;
     node.style.top = `${mark.top * 100}%`;
     node.style.width = `${mark.w * 100}%`;
@@ -1559,6 +1727,28 @@ function renderMarks() {
       node.textContent = mark.text;
       node.style.color = mark.color;
       node.style.fontSize = `${(mark.size * previewViewport.scale * renderedWidth) / previewViewport.width}px`;
+    } else if (C.shapeKinds.includes(mark.kind)) {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.classList.add("mark-shape");
+      svg.setAttribute("viewBox", `0 0 ${mark.width} ${mark.height}`);
+      svg.setAttribute("preserveAspectRatio", "none");
+      for (const points of C.shapePaths(mark)) {
+        const line = document.createElementNS(ns, "polyline");
+        line.setAttribute(
+          "points",
+          points
+            .map(([x, y]) => `${x * mark.width},${y * mark.height}`)
+            .join(" "),
+        );
+        line.setAttribute("fill", "none");
+        line.setAttribute("stroke", mark.color);
+        line.setAttribute("stroke-width", mark.stroke);
+        line.setAttribute("stroke-linecap", "round");
+        line.setAttribute("stroke-linejoin", "round");
+        svg.append(line);
+      }
+      node.append(svg);
     } else if (mark.kind === "signature" || mark.kind === "image") {
       const image = el("img");
       image.src = mark.data;
@@ -1570,6 +1760,121 @@ function renderMarks() {
     $("marks").append(node);
   }
 }
+function markGeometry(mark, viewport = previewViewport) {
+  const { kind, left, top } = mark;
+  const w = Math.min(mark.w, 1 - left);
+  const h = Math.min(mark.h, 1 - top);
+  const [x, y] = viewport.convertToPdfPoint(
+    left * viewport.width,
+    (top + h) * viewport.height,
+  );
+  const width = (w * viewport.width) / viewport.scale;
+  const height = (h * viewport.height) / viewport.scale;
+  const result = {
+    ...mark,
+    w,
+    h,
+    x,
+    y,
+    width,
+    height,
+    angle: viewport.rotation,
+  };
+  if (kind === "highlight") {
+    const [bx, by] = viewport.convertToPdfPoint(
+      (left + w) * viewport.width,
+      top * viewport.height,
+    );
+    Object.assign(result, {
+      x: Math.min(x, bx),
+      y: Math.min(y, by),
+      width: Math.abs(x - bx),
+      height: Math.abs(y - by),
+    });
+  }
+  return result;
+}
+function pointerPoint(event) {
+  const rect = $("marks").getBoundingClientRect();
+  return [
+    Math.max(0, Math.min(0.999, (event.clientX - rect.left) / rect.width)),
+    Math.max(0, Math.min(0.999, (event.clientY - rect.top) / rect.height)),
+  ];
+}
+async function editMarkProperties(mark, entry, viewport) {
+  if (!["image", "signature", "redact"].includes(mark.kind))
+    mark.color = value("mark-color");
+  if (mark.kind === "text") {
+    mark.size = number("font-size", 1, 200);
+    mark.text = value("annotation-text")
+      .replace(/\r/g, "")
+      .replace(/\t/g, "    ");
+    if (!mark.text.trim()) throw new Error("Enter the text to add first.");
+    const font = await C.fontFor(entry.source.doc);
+    C.assertTextSupported(mark.text, font);
+    const lines = mark.text.split("\n");
+    mark.w =
+      (Math.max(
+        ...lines.map((line) => font.widthOfTextAtSize(line, mark.size)),
+      ) *
+        viewport.scale) /
+      viewport.width;
+    mark.h =
+      (lines.length * mark.size * 1.2 * viewport.scale) / viewport.height;
+    mark.left = Math.min(mark.left, Math.max(0, 1 - mark.w));
+    mark.top = Math.min(mark.top, Math.max(0, 1 - mark.h));
+  } else {
+    mark.w = number("mark-width", 0.1, 100) / 100;
+    mark.h = number("mark-height", 0.1, 100) / 100;
+  }
+  if (C.shapeKinds.includes(mark.kind))
+    mark.stroke = number("mark-stroke", 0.25, 30);
+  return markGeometry(mark, viewport);
+}
+async function changeSelected(action) {
+  if (busy || !selectedMark || !activePage) return;
+  const entry = activePage,
+    mark = selectedMark,
+    viewport = previewViewport;
+  const index = entry.marks.indexOf(mark);
+  if (index < 0) return;
+  setBusy(true);
+  try {
+    let replacement;
+    if (action === "apply")
+      replacement = await editMarkProperties({ ...mark }, entry, viewport);
+    if (action === "duplicate")
+      replacement = markGeometry(
+        {
+          ...mark,
+          left: Math.max(0, Math.min(mark.left + 0.02, 1 - mark.w)),
+          top: Math.max(0, Math.min(mark.top + 0.02, 1 - mark.h)),
+        },
+        viewport,
+      );
+    if (
+      entry !== activePage ||
+      viewport !== previewViewport ||
+      taskController.signal.aborted
+    )
+      return;
+    saveMarkChange(entry);
+    if (action === "duplicate") entry.marks.push(replacement);
+    else entry.marks.splice(index, 1, ...(replacement ? [replacement] : []));
+    selectMark(replacement || null);
+    status(
+      {
+        apply: "Changes applied.",
+        duplicate: "Mark duplicated.",
+        delete: "Mark deleted.",
+      }[action],
+    );
+  } catch (error) {
+    status(friendlyError(error), true);
+  } finally {
+    setBusy(false);
+  }
+}
 async function addMark(event) {
   if (
     busy ||
@@ -1578,100 +1883,56 @@ async function addMark(event) {
     !["edit", "sign", "redact"].includes(tool.id)
   )
     return;
+  const mode = tool.id === "edit" ? value("mark-kind") : null;
+  if (mode === "select" || mode === "pen") return;
   setBusy(true);
-  status("Preparing your annotation…");
   try {
     const target = activePage,
-      viewport = previewViewport,
-      rect = $("marks").getBoundingClientRect(),
-      left = (event.clientX - rect.left) / rect.width,
-      top = (event.clientY - rect.top) / rect.height;
+      viewport = previewViewport;
+    const [left, top] = pointerPoint(event);
     const kind =
       tool.id === "sign"
         ? "signature"
         : tool.id === "redact"
           ? "redact"
-          : value("mark-kind");
-    let w = 0.3,
-      h = 0.05,
-      data = null,
-      text = "",
-      fontSize = 18,
-      color = "#5065c9";
+          : ["equation", "score"].includes(mode)
+            ? "text"
+            : mode;
+    let mark = {
+      kind,
+      left,
+      top,
+      w: 0.3,
+      h: 0.05,
+      data: null,
+      text: "",
+      size: 18,
+      color: "#5065c9",
+    };
     if (kind === "signature") {
       if (!signatureDirty) throw new Error("Draw your signature first.");
-      data = $("signature").toDataURL("image/png");
-      w = number("signature-width", 1, 100) / 100;
-      h = w * (240 / 660) * (viewport.width / viewport.height);
+      mark.data = $("signature").toDataURL("image/png");
+      mark.w = number("signature-width", 1, 100) / 100;
+      mark.h = mark.w * (240 / 660) * (viewport.width / viewport.height);
     } else if (kind === "redact") {
-      w = number("redact-width", 1, 100) / 100;
-      h = number("redact-height", 1, 100) / 100;
+      mark.w = number("redact-width", 1, 100) / 100;
+      mark.h = number("redact-height", 1, 100) / 100;
     } else {
-      color = value("mark-color");
-      if (kind === "text") fontSize = number("font-size", 1, 200);
-      else {
-        w = number("mark-width", 1, 100) / 100;
-        h = number("mark-height", 1, 100) / 100;
-      }
-      if (kind === "text") {
-        text = value("annotation-text");
-        if (!text.trim()) throw new Error("Enter the text to add first.");
-        const font = await C.fontFor(target.source.doc);
-        C.assertTextSupported(text, font);
-        w =
-          (font.widthOfTextAtSize(text, fontSize) * viewport.scale) /
-          viewport.width;
-        h = (fontSize * 1.2 * viewport.scale) / viewport.height;
-      }
+      mark = await editMarkProperties(mark, target, viewport);
       if (kind === "image") {
         const file = $("annotation-image").files[0];
         if (!file)
           throw new Error("Choose a PNG or JPG annotation image first.");
         if (file.size > 10 * 1024 * 1024)
           throw new Error("Annotation images must be under 10 MB.");
-        data = await readDataURL(file);
+        mark.data = await readDataURL(file);
       }
     }
     if (taskController.signal.aborted)
       throw new DOMException("Processing cancelled.", "AbortError");
     if (activePage !== target || previewViewport !== viewport) return;
-    w = Math.min(w, 1 - left);
-    h = Math.min(h, 1 - top);
-    if (w <= 0 || h <= 0) return;
-    const [x, y] = viewport.convertToPdfPoint(
-      left * viewport.width,
-      (top + h) * viewport.height,
-    );
-    const a = viewport.convertToPdfPoint(
-        left * viewport.width,
-        top * viewport.height,
-      ),
-      b = viewport.convertToPdfPoint(
-        (left + w) * viewport.width,
-        (top + h) * viewport.height,
-      );
-    const mark = {
-      kind,
-      left,
-      top,
-      w,
-      h,
-      x,
-      y,
-      width: (w * viewport.width) / viewport.scale,
-      height: (h * viewport.height) / viewport.scale,
-      angle: viewport.rotation,
-      size: fontSize,
-      color,
-      text,
-      data,
-    };
-    if (kind === "highlight") {
-      mark.x = Math.min(a[0], b[0]);
-      mark.y = Math.min(a[1], b[1]);
-      mark.width = Math.abs(a[0] - b[0]);
-      mark.height = Math.abs(a[1] - b[1]);
-    }
+    mark = markGeometry(mark, viewport);
+    saveMarkChange(target);
     target.marks.push(mark);
     renderMarks();
     status("Mark added. Export to save it into your document.");
@@ -2694,9 +2955,14 @@ function validateProject(manifest, files) {
     pageIds.add(page.id);
     for (const mark of page.marks) {
       if (
-        !["text", "highlight", "image", "signature", "redact"].includes(
-          mark.kind,
-        ) ||
+        ![
+          "text",
+          "highlight",
+          "image",
+          "signature",
+          "redact",
+          ...C.shapeKinds,
+        ].includes(mark.kind) ||
         ![
           "left",
           "top",
@@ -2725,6 +2991,29 @@ function validateProject(manifest, files) {
         mark.text.length > 10000
       )
         throw new Error("Workspace annotations are invalid.");
+      if (
+        C.shapeKinds.includes(mark.kind) &&
+        (!(mark.stroke >= 0.25 && mark.stroke <= 30) ||
+          mark.width <= 0 ||
+          mark.height <= 0 ||
+          ((mark.kind === "pen" || mark.points !== undefined) &&
+            (!Array.isArray(mark.points) ||
+              mark.points.length < 2 ||
+              mark.points.length > 2000 ||
+              (mark.kind !== "pen" && mark.points.length !== 2) ||
+              !mark.points.every(
+                (point) =>
+                  Array.isArray(point) &&
+                  point.length === 2 &&
+                  point.every(
+                    (coordinate) =>
+                      Number.isFinite(coordinate) &&
+                      coordinate >= 0 &&
+                      coordinate <= 1,
+                  ),
+              ))))
+      )
+        throw new Error("Workspace drawing annotations are invalid.");
       if (
         ["signature", "image"].includes(mark.kind) &&
         (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(mark.data) ||
@@ -3087,11 +3376,117 @@ $("next-pages").addEventListener("click", () => {
   renderPages();
 });
 $("close-preview").addEventListener("click", closePreview);
-$("undo-mark").addEventListener("click", () => {
-  activePage?.marks.pop();
+$("undo-mark").addEventListener("click", () => stepMarkHistory("undo"));
+$("redo-mark").addEventListener("click", () => stepMarkHistory("redo"));
+function browseAnnotationPage(offset) {
+  if (!activePage || busy) return;
+  const neighbor = pages[pages.indexOf(activePage) + offset];
+  if (neighbor) openPreview(neighbor);
+}
+$("previous-edit-page").addEventListener("click", () =>
+  browseAnnotationPage(-1),
+);
+$("next-edit-page").addEventListener("click", () => browseAnnotationPage(1));
+let ignorePlacementClick = false;
+$("marks").addEventListener("pointerdown", (event) => {
+  ignorePlacementClick = false;
+  if (busy || !previewViewport || tool.id !== "edit" || event.button !== 0)
+    return;
+  const kind = value("mark-kind");
+  const origin = pointerPoint(event);
+  if (kind === "select") {
+    const node = event.target.closest("[data-mark-index]");
+    const mark = node ? activePage.marks[Number(node.dataset.markIndex)] : null;
+    selectMark(mark);
+    if (!mark) return;
+    gesture = { mark, origin };
+  } else {
+    if (
+      !["rectangle", "ellipse", "line", "arrow", "pen", "highlight"].includes(
+        kind,
+      )
+    )
+      return;
+    try {
+      const stroke =
+        kind === "highlight" ? undefined : number("mark-stroke", 0.25, 30);
+      gesture = {
+        kind,
+        origin,
+        points: [origin],
+        stroke,
+        color: value("mark-color"),
+      };
+    } catch (error) {
+      status(friendlyError(error), true);
+      return;
+    }
+  }
+  gesture.pointer = event.pointerId;
+  $("marks").setPointerCapture(event.pointerId);
+  $("marks").focus({ preventScroll: true });
+});
+$("marks").addEventListener("pointermove", (event) => {
+  if (gesture?.pointer !== event.pointerId || !previewViewport || busy) return;
+  const end = pointerPoint(event);
+  const [dx, dy] = end.map((coordinate, i) => coordinate - gesture.origin[i]);
+  if (!draftMark && Math.hypot(dx, dy) < 0.004) return;
+  if (gesture.mark) {
+    const mark = gesture.mark;
+    draftMark = markGeometry({
+      ...mark,
+      left: Math.max(0, Math.min(1 - mark.w, mark.left + dx)),
+      top: Math.max(0, Math.min(1 - mark.h, mark.top + dy)),
+    });
+  } else {
+    const { kind, origin, color, stroke } = gesture;
+    if (kind === "pen" && gesture.points.length < 2000)
+      gesture.points.push(end);
+    const points = kind === "pen" ? gesture.points : [origin, end];
+    const left = Math.min(...points.map(([x]) => x));
+    const top = Math.min(...points.map(([, y]) => y));
+    const w = Math.max(0.001, Math.max(...points.map(([x]) => x)) - left);
+    const h = Math.max(0.001, Math.max(...points.map(([, y]) => y)) - top);
+    draftMark = markGeometry({
+      kind,
+      left,
+      top,
+      w,
+      h,
+      color,
+      stroke,
+      size: 18,
+      text: "",
+      data: null,
+      ...(["pen", "line", "arrow"].includes(kind) && {
+        points: points.map(([x, y]) => [(x - left) / w, (y - top) / h]),
+      }),
+    });
+  }
   renderMarks();
 });
-$("marks").addEventListener("click", addMark);
+function finishGesture(event) {
+  if (gesture?.pointer !== event.pointerId) return;
+  const previous = gesture.mark;
+  const result = draftMark;
+  gesture = draftMark = null;
+  if (event.type === "pointerup" && result && !busy) {
+    ignorePlacementClick = true;
+    saveMarkChange(activePage);
+    if (previous) {
+      activePage.marks[activePage.marks.indexOf(previous)] = result;
+      selectMark(result);
+    } else activePage.marks.push(result);
+    status(previous ? "Mark moved." : "Mark added.");
+  }
+  renderMarks();
+}
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+  $("marks").addEventListener(event, finishGesture);
+$("marks").addEventListener("click", (event) => {
+  if (!ignorePlacementClick) addMark(event);
+  ignorePlacementClick = false;
+});
 let cursorX = 0.2,
   cursorY = 0.2;
 $("marks").addEventListener("keydown", (event) => {
@@ -3102,6 +3497,34 @@ $("marks").addEventListener("keydown", (event) => {
     )
   )
     event.preventDefault();
+  if (tool.id === "edit" && !busy && value("mark-kind") === "select") {
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      changeSelected("delete");
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      const next = activePage.marks.indexOf(selectedMark) + 1;
+      selectMark(activePage.marks[next % activePage.marks.length] || null);
+    }
+    const delta = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    }[event.key];
+    if (selectedMark && delta) {
+      const mark = selectedMark;
+      const replacement = markGeometry({
+        ...mark,
+        left: Math.max(0, Math.min(1 - mark.w, mark.left + delta[0])),
+        top: Math.max(0, Math.min(1 - mark.h, mark.top + delta[1])),
+      });
+      saveMarkChange(activePage);
+      activePage.marks[activePage.marks.indexOf(mark)] = replacement;
+      selectMark(replacement);
+    }
+    return;
+  }
   if (event.key === "ArrowLeft") cursorX = Math.max(0, cursorX - step);
   if (event.key === "ArrowRight") cursorX = Math.min(0.98, cursorX + step);
   if (event.key === "ArrowUp") cursorY = Math.max(0, cursorY - step);

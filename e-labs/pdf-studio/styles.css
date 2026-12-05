@@ -2629,3 +2629,55 @@ footer {
     font-size: 10px;
   }
 }
+
+.editor-body:has(#annotation-inspector:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+  align-items: start;
+  gap: 12px;
+}
+#annotation-inspector {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  max-height: 800px;
+  overflow: auto;
+}
+#annotation-inspector h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.annotation-actions, .equation-symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.mark-shape {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+.mark.selected {
+  outline: 2px dashed #7363ed;
+  outline-offset: 2px;
+}
+.marks.selecting, .marks.selecting .mark {
+  cursor: grab;
+}
+.marks.selecting .mark {
+  pointer-events: auto;
+  min-width: 10px;
+  min-height: 10px;
+}
+@media (max-width: 720px) {
+  .editor-body:has(#annotation-inspector:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #annotation-inspector {
+    grid-row: 1;
+    max-height: 36vh;
+  }
+}
