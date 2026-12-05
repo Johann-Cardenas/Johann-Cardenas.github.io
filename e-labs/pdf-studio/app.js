@@ -134,7 +134,7 @@ const tools = [
     category: "edit",
     short: "Focus on what matters.",
     description:
-      "Trim page margins in PDF points (72 points = 1 inch). Cropping hides content; use Redact to permanently remove it.",
+      "Preview the area to keep or set exact margins in PDF points (72 points = 1 inch). Cropped content remains recoverable.",
   },
   {
     id: "redact",
@@ -648,7 +648,26 @@ let selectedMark = null;
 let gesture = null;
 let draftMark = null;
 
+const pageTools = ["edit", "sign", "redact", "crop"];
+const cropEdges = ["top", "right", "bottom", "left"];
+function selectingMark() {
+  return $("mark-kind")?.value === "select";
+}
+function canSelectMark(mark) {
+  if (tool.id === "redact") return mark.kind === "redact";
+  if (tool.id === "sign") return mark.kind === "signature";
+  return mark.kind !== "redact";
+}
 function updateEditOptions() {
+  if ($("selection-actions")) $("selection-actions").hidden = !selectedMark;
+  $("marks").classList.toggle("selecting", selectingMark());
+  if ($("mark-kind"))
+    $("marks").setAttribute(
+      "aria-label",
+      selectingMark()
+        ? "Select marks with Enter, move with arrow keys, or press Delete"
+        : "Place annotation: use arrow keys to position, then press Enter",
+    );
   if (tool.id !== "edit") return;
   const kind = selectedMark?.kind || value("mark-kind");
   const textField = $("annotation-text");
@@ -670,14 +689,6 @@ function updateEditOptions() {
   for (const [id, visible] of Object.entries(visibility))
     $(id).parentElement.hidden = !visible;
   $("equation-symbols").hidden = !placing || !text;
-  $("selection-actions").hidden = !selectedMark;
-  $("marks").classList.toggle("selecting", value("mark-kind") === "select");
-  $("marks").setAttribute(
-    "aria-label",
-    value("mark-kind") === "select"
-      ? "Select marks with Enter, move with arrow keys, or press Delete"
-      : "Place annotation: use arrow keys to position, then press Enter",
-  );
 }
 function saveMarkChange(entry) {
   const history = markHistory.get(entry) || { undo: [], redo: [] };
@@ -711,6 +722,12 @@ function selectMark(mark) {
     $("mark-height").value = Math.max(0.1, +(mark.h * 100).toFixed(2));
     $("mark-stroke").value = mark.stroke || 2;
   }
+  if (mark && tool.id === "sign")
+    $("signature-width").value = +(mark.w * 100).toFixed(2);
+  if (mark && tool.id === "redact") {
+    $("redact-width").value = +(mark.w * 100).toFixed(2);
+    $("redact-height").value = +(mark.h * 100).toFixed(2);
+  }
   updateEditOptions();
   renderMarks();
 }
@@ -719,6 +736,15 @@ function markButton(label, action) {
   button.type = "button";
   button.addEventListener("click", action);
   return button;
+}
+function addSelectionActions(duplicate = false) {
+  const actions = el("div", "annotation-actions");
+  actions.id = "selection-actions";
+  actions.append(markButton("Apply changes", () => changeSelected("apply")));
+  if (duplicate)
+    actions.append(markButton("Duplicate", () => changeSelected("duplicate")));
+  actions.append(markButton("Delete", () => changeSelected("delete")));
+  $("options").append(actions);
 }
 function number(id, min, max) {
   const value = Number($(id).value);
@@ -742,11 +768,13 @@ function chooseTool(next) {
   $("guide-title").textContent = tool.name;
   $("guide-text").textContent = ["edit", "sign", "redact"].includes(tool.id)
     ? "Add your PDF, click a page thumbnail, then click the large preview to place your mark. Export when it looks right."
-    : tool.id === "forms"
-      ? "Add one PDF with fillable fields. Complete the fields in the settings panel, then save your finished copy."
-      : tool.id === "images-pdf"
-        ? "Choose images, arrange their order, select a page size, and export your new document."
-        : "Add your files, choose the pages you need, adjust the settings, then export your finished work.";
+    : tool.id === "crop"
+      ? "Open a page and drag around the area to keep. Check the margins beside the preview before exporting."
+      : tool.id === "forms"
+        ? "Add one PDF with fillable fields. Complete the fields in the settings panel, then save your finished copy."
+        : tool.id === "images-pdf"
+          ? "Choose images, arrange their order, select a page size, and export your new document."
+          : "Add your files, choose the pages you need, adjust the settings, then export your finished work.";
   $("load-example").hidden =
     ["images-pdf", "word-pdf", "forms"].includes(tool.id) || !!sources.length;
   $("run").replaceChildren(
@@ -946,19 +974,16 @@ function chooseTool(next) {
     field("Stroke (pt)", "mark-stroke", "2", "number").step = "any";
     field("Image", "annotation-image", "", "file").accept =
       "image/png,image/jpeg";
-    const actions = el("div", "annotation-actions");
-    actions.id = "selection-actions";
-    actions.append(
-      markButton("Apply changes", () => changeSelected("apply")),
-      markButton("Duplicate", () => changeSelected("duplicate")),
-      markButton("Delete", () => changeSelected("delete")),
-    );
-    $("options").append(actions);
+    addSelectionActions(true);
     note(
       "Drag to draw shapes or highlight. Choose Select / move to edit, resize, duplicate, or delete a mark. Use the symbol buttons for equations and Score / number for grades.",
     );
   }
   if (tool.id === "sign") {
+    select("Mode", "mark-kind", [
+      ["place", "Place signature"],
+      ["select", "Select / move"],
+    ]);
     note(
       "Draw your signature below, or type your name. Open a page to place it.",
     );
@@ -991,6 +1016,7 @@ function chooseTool(next) {
     );
     field("Signature width (% of page)", "signature-width", "28", "number");
     setupSignature(canvas);
+    addSelectionActions();
   }
   if (tool.id === "watermark") {
     field("Watermark text", "watermark-text", "DRAFT");
@@ -1024,17 +1050,32 @@ function chooseTool(next) {
     ]);
   }
   if (tool.id === "crop") {
-    for (const edge of ["Top", "Right", "Bottom", "Left"])
-      field(`${edge} trim (pt)`, `crop-${edge.toLowerCase()}`, "20", "number");
+    for (const edge of cropEdges) {
+      const label = edge[0].toUpperCase() + edge.slice(1);
+      field(
+        `${label} trim (pt)`,
+        `crop-${edge}`,
+        "20",
+        "number",
+      ).addEventListener("input", renderMarks);
+    }
+    $("options").append(
+      markButton("Reset margins", () => setCropMargins([0, 0, 0, 0])),
+    );
     note(
-      "Margins follow the unrotated PDF coordinate system. Hidden material remains recoverable.",
+      "The same margins apply to all selected pages. Cropped material remains recoverable.",
     );
   }
   if (tool.id === "redact") {
+    select("Mode", "mark-kind", [
+      ["redact", "Mark area"],
+      ["select", "Select / move"],
+    ]);
     field("Area width (% of page)", "redact-width", "35", "number");
     field("Area height (% of page)", "redact-height", "5", "number");
+    addSelectionActions();
     note(
-      "Open a page and click the upper-left corner of an area. Black areas are permanently baked into a new image-only PDF at 144 dpi.",
+      "Drag around sensitive material or click to place a preset area. Export creates a new image-only PDF at 144 dpi.",
     );
   }
   if (tool.id === "metadata") {
@@ -1093,9 +1134,10 @@ function chooseTool(next) {
   if ($("compression"))
     $("compression").addEventListener("change", updateCaution);
   if ($("option-notes")) $("options").append($("option-notes"));
-  if (tool.id === "edit")
+  if ($("mark-kind"))
     $("mark-kind").addEventListener("change", () => {
       selectMark(null);
+      if (tool.id !== "edit") return;
       if (["check", "cross"].includes(value("mark-kind"))) {
         $("mark-width").value = 5;
         $("mark-height").value = 4;
@@ -1676,20 +1718,26 @@ async function openPreview(entry) {
     canvas.width = canvas.height = 1;
     $("editor").hidden = false;
     const editing = tool.id === "edit";
-    $("annotation-inspector").hidden = !editing;
-    $("redo-mark").hidden = !editing;
-    $("previous-edit-page").hidden = $("next-edit-page").hidden = !editing;
+    const hasSettings = pageTools.includes(tool.id);
+    const cropping = tool.id === "crop";
+    $("annotation-inspector").hidden = !hasSettings;
+    $("undo-mark").hidden = cropping;
+    $("redo-mark").hidden = !hasSettings || cropping;
+    $("previous-edit-page").hidden = $("next-edit-page").hidden = !hasSettings;
     $("previous-edit-page").disabled = pages.indexOf(entry) === 0;
     $("next-edit-page").disabled = pages.indexOf(entry) === pages.length - 1;
-    if (editing) $("annotation-inspector").append($("options"));
+    if (hasSettings) $("annotation-inspector").append($("options"));
     updateEditOptions();
     $("editor-label").textContent =
       `Page ${pages.indexOf(entry) + 1} · ${entry.source.name}`;
     $("editor-help").textContent = editing
       ? "Click to place, drag to draw, or choose Select / move to revise a mark."
-      : ["sign", "redact"].includes(tool.id)
-        ? "Click to place. Arrows + Enter also work."
-        : "Page Up / Down to browse.";
+      : {
+          crop: "Drag around the area to keep, or enter exact margins.",
+          redact:
+            "Drag to mark sensitive areas, or choose Select / move to adjust them.",
+          sign: "Click to place your signature, or choose Select / move to adjust it.",
+        }[tool.id] || "Page Up / Down to browse.";
     $("marks").tabIndex = ["edit", "sign", "redact"].includes(tool.id) ? 0 : -1;
     setPreviewZoom(1);
     $("editor").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1707,14 +1755,16 @@ function renderMarks() {
       markHistory.get(activePage)?.undo.length ||
       (!markHistory.has(activePage) && activePage.marks.length)
     );
+  if (tool.id === "crop") renderCropOverlay();
   const renderedWidth = $("preview-stage").getBoundingClientRect().width;
   const marks = activePage.marks.map((mark) =>
     mark === gesture?.mark && draftMark ? draftMark : mark,
   );
-  if (draftMark && !gesture?.mark) marks.push(draftMark);
+  if (draftMark && !gesture?.mark && draftMark.kind !== "crop")
+    marks.push(draftMark);
   for (const [index, mark] of marks.entries()) {
     const node = el("span", "mark");
-    node.dataset.markIndex = index;
+    if (canSelectMark(mark)) node.dataset.markIndex = index;
     node.classList.toggle(
       "selected",
       mark === selectedMark || (mark === draftMark && !!gesture?.mark),
@@ -1759,6 +1809,65 @@ function renderMarks() {
         mark.kind === "redact" ? "#000" : `${mark.color}4d`;
     $("marks").append(node);
   }
+}
+function cropMargins() {
+  return cropEdges.map((edge) => number(`crop-${edge}`, 0, 10000));
+}
+function setCropMargins(values) {
+  cropEdges.forEach((edge, index) => {
+    $(`crop-${edge}`).value = +Math.max(0, values[index]).toFixed(2);
+  });
+  renderMarks();
+}
+function activeCropBox() {
+  return activePage.source.doc.getPage(activePage.index).getCropBox();
+}
+function pdfBounds({ left, top, w, h }) {
+  const viewport = previewViewport;
+  const [x1, y1] = viewport.convertToPdfPoint(
+    left * viewport.width,
+    top * viewport.height,
+  );
+  const [x2, y2] = viewport.convertToPdfPoint(
+    (left + w) * viewport.width,
+    (top + h) * viewport.height,
+  );
+  return {
+    x: Math.min(x1, x2),
+    y: Math.min(y1, y2),
+    width: Math.abs(x2 - x1),
+    height: Math.abs(y2 - y1),
+  };
+}
+function renderCropOverlay() {
+  let area = draftMark;
+  if (!area) {
+    const box = activeCropBox();
+    try {
+      const [top, right, bottom, left] = cropMargins();
+      if (left + right >= box.width || top + bottom >= box.height) return;
+      const v = previewViewport;
+      const [x1, y1] = v.convertToViewportPoint(box.x + left, box.y + bottom);
+      const [x2, y2] = v.convertToViewportPoint(
+        box.x + box.width - right,
+        box.y + box.height - top,
+      );
+      area = {
+        left: Math.min(x1, x2) / v.width,
+        top: Math.min(y1, y2) / v.height,
+        w: Math.abs(x2 - x1) / v.width,
+        h: Math.abs(y2 - y1) / v.height,
+      };
+    } catch {
+      return;
+    }
+  }
+  const overlay = el("span", "crop-guide");
+  overlay.style.left = `${area.left * 100}%`;
+  overlay.style.top = `${area.top * 100}%`;
+  overlay.style.width = `${area.w * 100}%`;
+  overlay.style.height = `${area.h * 100}%`;
+  $("marks").append(overlay);
 }
 function markGeometry(mark, viewport = previewViewport) {
   const { kind, left, top } = mark;
@@ -1841,8 +1950,22 @@ async function changeSelected(action) {
   setBusy(true);
   try {
     let replacement;
-    if (action === "apply")
-      replacement = await editMarkProperties({ ...mark }, entry, viewport);
+    if (action === "apply") {
+      const update = { ...mark };
+      if (tool.id === "sign") {
+        update.w = number("signature-width", 0.1, 100) / 100;
+        update.h = (mark.h * update.w) / mark.w;
+        update.left = Math.min(mark.left, Math.max(0, 1 - update.w));
+        update.top = Math.min(mark.top, Math.max(0, 1 - update.h));
+      } else if (tool.id === "redact") {
+        update.w = number("redact-width", 0.1, 100) / 100;
+        update.h = number("redact-height", 0.1, 100) / 100;
+      }
+      replacement =
+        tool.id === "edit"
+          ? await editMarkProperties(update, entry, viewport)
+          : markGeometry(update, viewport);
+    }
     if (action === "duplicate")
       replacement = markGeometry(
         {
@@ -1883,7 +2006,7 @@ async function addMark(event) {
     !["edit", "sign", "redact"].includes(tool.id)
   )
     return;
-  const mode = tool.id === "edit" ? value("mark-kind") : null;
+  const mode = value("mark-kind");
   if (mode === "select" || mode === "pen") return;
   setBusy(true);
   try {
@@ -2704,10 +2827,7 @@ async function run() {
         });
       }
       if (tool.id === "crop") {
-        const t = number("crop-top", 0, 10000),
-          r = number("crop-right", 0, 10000),
-          b = number("crop-bottom", 0, 10000),
-          l = number("crop-left", 0, 10000);
+        const [t, r, b, l] = cropMargins();
         for (const page of doc.getPages()) {
           const box = page.getCropBox();
           if (l + r >= box.width || t + b >= box.height)
@@ -3390,9 +3510,14 @@ $("next-edit-page").addEventListener("click", () => browseAnnotationPage(1));
 let ignorePlacementClick = false;
 $("marks").addEventListener("pointerdown", (event) => {
   ignorePlacementClick = false;
-  if (busy || !previewViewport || tool.id !== "edit" || event.button !== 0)
+  if (
+    busy ||
+    !previewViewport ||
+    !pageTools.includes(tool.id) ||
+    event.button !== 0
+  )
     return;
-  const kind = value("mark-kind");
+  const kind = tool.id === "crop" ? "crop" : value("mark-kind");
   const origin = pointerPoint(event);
   if (kind === "select") {
     const node = event.target.closest("[data-mark-index]");
@@ -3402,20 +3527,28 @@ $("marks").addEventListener("pointerdown", (event) => {
     gesture = { mark, origin };
   } else {
     if (
-      !["rectangle", "ellipse", "line", "arrow", "pen", "highlight"].includes(
-        kind,
-      )
+      ![
+        "rectangle",
+        "ellipse",
+        "line",
+        "arrow",
+        "pen",
+        "highlight",
+        "redact",
+        "crop",
+      ].includes(kind)
     )
       return;
     try {
-      const stroke =
-        kind === "highlight" ? undefined : number("mark-stroke", 0.25, 30);
+      const stroke = C.shapeKinds.includes(kind)
+        ? number("mark-stroke", 0.25, 30)
+        : undefined;
       gesture = {
         kind,
         origin,
         points: [origin],
         stroke,
-        color: value("mark-color"),
+        color: $("mark-color")?.value || "#000000",
       };
     } catch (error) {
       status(friendlyError(error), true);
@@ -3467,11 +3600,22 @@ $("marks").addEventListener("pointermove", (event) => {
 });
 function finishGesture(event) {
   if (gesture?.pointer !== event.pointerId) return;
-  const previous = gesture.mark;
+  const { mark: previous, kind } = gesture;
   const result = draftMark;
   gesture = draftMark = null;
   if (event.type === "pointerup" && result && !busy) {
     ignorePlacementClick = true;
+    if (kind === "crop") {
+      const { x, y, width, height } = pdfBounds(result);
+      const box = activeCropBox();
+      setCropMargins([
+        box.y + box.height - y - height,
+        box.x + box.width - x - width,
+        y - box.y,
+        x - box.x,
+      ]);
+      return;
+    }
     saveMarkChange(activePage);
     if (previous) {
       activePage.marks[activePage.marks.indexOf(previous)] = result;
@@ -3497,14 +3641,15 @@ $("marks").addEventListener("keydown", (event) => {
     )
   )
     event.preventDefault();
-  if (tool.id === "edit" && !busy && value("mark-kind") === "select") {
+  if (!busy && selectingMark() && activePage && previewViewport) {
     if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
       changeSelected("delete");
     }
     if (event.key === "Enter" || event.key === " ") {
-      const next = activePage.marks.indexOf(selectedMark) + 1;
-      selectMark(activePage.marks[next % activePage.marks.length] || null);
+      const marks = activePage.marks.filter(canSelectMark);
+      const next = marks.indexOf(selectedMark) + 1;
+      selectMark(marks[next % marks.length] || null);
     }
     const delta = {
       ArrowLeft: [-step, 0],

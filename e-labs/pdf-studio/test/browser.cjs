@@ -102,6 +102,20 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
       assert.ok(bytes.length > 0);
       return bytes;
     };
+    const dragOnPage = async (from, to) => {
+      const surface = page.locator("#marks");
+      await surface.waitFor();
+      await surface.evaluate((node) =>
+        node.scrollIntoView({ block: "center", behavior: "instant" }),
+      );
+      const { x, y, width, height } = await surface.boundingBox();
+      await page.mouse.move(x + from[0] * width, y + from[1] * height);
+      await page.mouse.down();
+      await page.mouse.move(x + to[0] * width, y + to[1] * height, {
+        steps: 8,
+      });
+      await page.mouse.up();
+    };
     await upload(input);
     await upload(input);
     let result = await P.PDFDocument.load(await output());
@@ -195,6 +209,7 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     assert.match(await page.locator("#status").textContent(), /Done/);
     console.log("PASS annotation");
     await choose("Sign PDF");
+    await page.locator("#signature").scrollIntoViewIfNeeded();
     const sig = await page.locator("#signature").boundingBox();
     await page.mouse.move(sig.x + 20, sig.y + 30);
     await page.mouse.down();
@@ -204,8 +219,18 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
       .getByRole("button", { name: "Open page 1 from input.pdf", exact: true })
       .click();
     await page.locator("#marks").click({ position: { x: 100, y: 300 } });
+    assert.match(await page.locator("#status").textContent(), /Mark added/);
+    await page.locator("#mark-kind").selectOption("select");
+    const signature = page
+      .locator("#marks .mark")
+      .filter({ has: page.locator("img") });
+    await signature.click();
+    await page.locator("#signature-width").fill("20");
+    await page.getByRole("button", { name: "Apply changes" }).click();
+    assert.equal(await signature.evaluate((node) => node.style.width), "20%");
     await output();
-    console.log("PASS visual signature");
+    await page.locator("#mark-kind").selectOption("place");
+    console.log("PASS signature placement and resizing");
     await page.locator("#signature-text").fill("Jane Example");
     const markCount = await page.locator(".mark").count();
     await page.locator("#marks").focus();
@@ -224,8 +249,24 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
       await choose(name);
       result = await P.PDFDocument.load(await output());
       assert.equal(result.getPageCount(), 3);
-      if (name === "Crop pages")
+      if (name === "Crop pages") {
         assert.equal(result.getPage(0).getCropBox().width, 360);
+        await page
+          .getByRole("button", {
+            name: "Open page 1 from input.pdf",
+            exact: true,
+          })
+          .click();
+        await page.locator(".crop-guide").waitFor();
+        await dragOnPage([0.25, 0.25], [0.75, 0.75]);
+        assert.ok(
+          Math.abs(
+            Number(await page.locator("#crop-left").inputValue()) - 100,
+          ) < 2,
+        );
+        result = await P.PDFDocument.load(await output());
+        assert.ok(Math.abs(result.getPage(0).getCropBox().width - 200) < 2);
+      }
       console.log("PASS " + name);
     }
     await choose("PDF to images");
@@ -285,9 +326,14 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     await page
       .getByRole("button", { name: "Open page 1 from input.pdf", exact: true })
       .click();
-    await page.locator("#redact-width").fill("90");
-    await page.locator("#redact-height").fill("30");
-    await page.locator("#marks").click({ position: { x: 15, y: 15 } });
+    await dragOnPage([0.05, 0.08], [0.9, 0.32]);
+    assert.equal(await page.locator("#marks .mark").count(), 1);
+    await page.locator("#mark-kind").selectOption("select");
+    await page.locator("#marks .mark").click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    assert.equal(await page.locator("#marks .mark").count(), 0);
+    await page.getByRole("button", { name: "Undo mark" }).click();
+    assert.equal(await page.locator("#marks .mark").count(), 1);
     const redacted = await output();
     result = await P.PDFDocument.load(redacted);
     assert.equal(result.getPageCount(), 3);

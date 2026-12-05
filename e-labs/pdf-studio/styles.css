@@ -2664,10 +2664,10 @@ footer {
   outline: 2px dashed #7363ed;
   outline-offset: 2px;
 }
-.marks.selecting, .marks.selecting .mark {
+.marks.selecting, .marks.selecting [data-mark-index] {
   cursor: grab;
 }
-.marks.selecting .mark {
+.marks.selecting [data-mark-index] {
   pointer-events: auto;
   min-width: 10px;
   min-height: 10px;
@@ -2680,4 +2680,13 @@ footer {
     grid-row: 1;
     max-height: 36vh;
   }
+}
+
+.crop-guide {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  outline: 1px dashed #fff;
+  border: 1px solid #7363ed;
+  box-shadow: 0 0 0 200vmax rgb(16 23 39 / 48%);
 }

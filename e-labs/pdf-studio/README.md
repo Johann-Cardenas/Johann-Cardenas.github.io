@@ -9,15 +9,15 @@ A static, client-side PDF workspace with 32 tools for E-Labs. Serve the reposito
 - Organize: select, reorder, rotate, duplicate, and exclude pages. File arrows regroup pages by file.
 - Compress: structural optimization with object streams, or flattened JPEG pages at 120 dpi / 75% quality or 72 dpi / 50%. Structural optimization keeps the original when an unchanged single file is already smaller.
 - Edit: place new text (Latin, Greek and Cyrillic), rectangular translucent highlights, and PNG/JPG images with a page preview. Existing text is not rewritten.
-- Sign: draw or type and position a visual signature. No identity verification or cryptographic signing.
+- Sign: draw or type a visual signature in the page settings. Place it on the preview, then use Select / move to reposition, resize, or delete it. This is a visual signature.
 - Watermark and number selected pages.
 - Images to PDF: JPG, PNG, WebP; image-sized, A4, or US Letter pages.
 - PDF to images: PNG/JPG at 72, 144, or 216 dpi in ZIP; annotations are included.
 - PDF to Word: genuine DOCX containing selectable text with page breaks. Original typography, tables, images, and layout are not reconstructed.
 - Word/text to PDF: DOCX body paragraphs or UTF-8 TXT reflowed into new A4 pages. Source formatting, images, headers, footers, and tables are not reconstructed. Noto Sans supports Latin, Greek and Cyrillic; unsupported characters produce an error. Complex-script shaping is not supported.
 - Extract selectable text to UTF-8 TXT. Reading order follows the PDF text layer and may differ for columns.
-- Crop: set CropBox margins in unrotated PDF points. This hides rather than deletes content.
-- Redact: mark rectangles in a preview and render a new image-only PDF at 144 dpi. Redaction rectangles are painted black before JPEG encoding; underlying text, vectors, annotations, attachments, and metadata are not copied. All selected pages are flattened. Redaction marks block other export tools so they cannot accidentally be saved as cosmetic overlays.
+- Crop: drag around the area to keep or enter exact margins in PDF points. The preview shades the trimmed area, and the same margins apply to all selected pages. Cropped content remains recoverable.
+- Redact: drag to mark sensitive areas or click to place a preset rectangle. Use Select / move to reposition, resize, or delete individual regions, with undo and redo. Export creates a new image-only PDF at 144 dpi. Redaction rectangles are painted black before JPEG encoding; underlying text, vectors, annotations, attachments, and metadata are not copied. All selected pages are flattened. Redaction marks block other export tools so they cannot accidentally be saved as cosmetic overlays.
 - Fill AcroForms: text, checkbox, radio, dropdown, and list fields from one original PDF. Optionally flatten the filled fields. XFA is unsupported.
 - Document details: set or clear title, author, subject, and keywords for one original PDF. This is not a full document sanitization tool.
 - Flatten: render a new image-only PDF at 144 dpi.
