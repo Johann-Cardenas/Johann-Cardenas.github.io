@@ -191,6 +191,12 @@
           </details>
           <button id="load-example" class="text-button">Try sample</button>
         </div>
+        <div id="draft-recovery" class="workspace-guide">
+          <label><input type="checkbox" id="draft-enabled" disabled /> Save a recovery draft on this device</label>
+          <span id="draft-status" role="status"></span>
+          <button id="draft-restore" class="secondary" hidden>Resume draft</button>
+          <button id="draft-delete" class="text-button" hidden>Delete draft</button>
+        </div>
         <div class="work-layout">
           <div class="work-main">
             <div id="dropzone" class="dropzone">
@@ -293,6 +299,13 @@
                   </div>
                 </div>
                 <p id="editor-help">Click the page to place your annotation.</p>
+                <div
+                  id="page-tools"
+                  class="page-tools"
+                  role="group"
+                  aria-label="Page tools"
+                  hidden
+                ></div>
                 <div class="editor-body">
                   <div class="preview-scroll">
                     <div id="preview-stage" class="preview-stage">
@@ -307,6 +320,7 @@
                         role="button"
                         aria-label="Place annotation: use arrow keys to position, then press Enter"
                       ></div>
+                      <div id="word-selection" tabindex="0" aria-label="Select words. Use arrows to move, Shift and arrows to extend, and Enter to mark." hidden></div>
                     </div>
                   </div>
                   <aside
@@ -314,8 +328,48 @@
                     aria-label="Page annotation settings"
                     hidden
                   >
-                    <h3>Page settings</h3>
+                    <section id="grading-tools" aria-label="Exam grading" hidden>
+                      <div class="grading-review">
+                        <label><input id="page-reviewed" type="checkbox" /> Mark page reviewed</label>
+                        <small id="review-count"></small>
+                        <output id="exam-score" hidden></output>
+                        <button type="button" id="next-unreviewed" class="text-button">Next unreviewed</button>
+                        <button type="button" id="show-exam-overview" class="text-button">Exam overview</button>
+                      </div>
+                      <strong>Pinned feedback</strong>
+                      <div id="feedback-pins" class="page-tools" role="group" aria-label="Pinned feedback"></div>
+                      <details>
+                        <summary>Customize feedback</summary>
+                        <form id="pin-form">
+                          <label class="field">Feedback to pin<input id="new-pin" required maxlength="160" /></label>
+                          <button class="secondary" type="submit">Pin feedback</button>
+                        </form>
+                        <div id="remove-pins" aria-label="Remove feedback pins"></div>
+                      </details>
+                    </section>
+                    <details id="rubric-panel" hidden>
+                      <summary>Question rubric</summary>
+                      <div id="rubric-rows"></div>
+                      <form id="rubric-question-form">
+                        <label class="field">Question on this page<input id="rubric-name" maxlength="80" placeholder="Q1" required /></label>
+                        <label class="field">Maximum points<input id="rubric-max" type="number" min="0.01" max="10000" step="0.01" value="5" required /></label>
+                        <button type="submit" class="secondary">Add question</button>
+                      </form>
+                      <button id="save-rubric" type="button" class="text-button">Download rubric</button>
+                      <label class="secondary file-button">Load rubric<input id="load-rubric" type="file" accept=".json,application/json" /></label>
+                    </details>
+                    <h3 id="inspector-heading">Page settings</h3>
                   </aside>
+                  <dialog id="exam-overview-dialog" aria-labelledby="exam-overview-title">
+                    <div class="editor-heading"><h3 id="exam-overview-title">Exam overview</h3>
+                      <button type="button" id="close-exam-overview" class="secondary">Close overview</button></div>
+                    <p id="exam-overview-summary"></p>
+                    <div id="exam-overview-pages"></div>
+                    <div class="page-tools" id="exam-overview-nav">
+                      <button type="button" class="text-button" id="exam-overview-prev">Previous pages</button>
+                      <button type="button" class="text-button" id="exam-overview-next">More pages</button>
+                    </div>
+                  </dialog>
                 </div>
               </div>
             </div>
@@ -326,6 +380,7 @@
               <h3>Settings</h3>
             </div>
             <div id="tool-options"><div id="options"></div></div>
+            <section id="output-preview" aria-label="Output preview" hidden></section>
             <p id="tool-caution" class="tool-caution" hidden></p>
             <label class="field"
               >Output name<input

@@ -145,6 +145,53 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
       /Image-only/,
     );
     assert.equal(await page.locator("#tool-caution").isVisible(), true);
+    const sample = page.locator('#output-preview[aria-busy="false"]');
+    await sample.getByText("120 dpi · JPEG 75%").waitFor();
+    await sample.getByRole("button", { name: "Before" }).click();
+    await sample.getByLabel("Output preview zoom").selectOption("400%");
+    await page.locator("#compression").selectOption("small");
+    await sample.getByText("72 dpi · JPEG 50%").waitFor();
+    assert.equal(
+      await sample.getByLabel("Output preview zoom").inputValue(),
+      "400%",
+    );
+    assert.equal(
+      await sample
+        .getByRole("button", { name: "Before" })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    const compareWidths = await sample
+      .locator("canvas")
+      .evaluateAll((items) => items.map((c) => c.width));
+    assert.deepEqual(compareWidths, [800, 400]);
+    await choose("Booklet maker");
+    await sample.getByText("Sheet 1 front — Blank · Page 1").waitFor();
+    await sample.getByText("Sheet 1 back — Page 2 · Page 3").waitFor();
+    assert.equal(await sample.locator("canvas").count(), 2);
+    await choose("Clean up scans");
+    await page.locator("#scan-mode").selectOption("bw");
+    await sample.getByText("Scan cleanup", { exact: true }).waitFor();
+    assert.ok(
+      await sample.locator("canvas:visible").evaluate((canvas) => {
+        const pixels = canvas
+          .getContext("2d")
+          .getImageData(0, 0, canvas.width, canvas.height).data;
+        return pixels.every((v, i) => i % 4 === 3 || v === 0 || v === 255);
+      }),
+    );
+    await choose("PDF to images");
+    await sample.getByText("PNG · 800 × 1200 px").waitFor();
+    await page.locator("#image-format").selectOption("jpeg");
+    await sample.getByText("JPG · 800 × 1200 px").waitFor();
+    await choose("Extract text");
+    await sample.getByText("PAGE 1", { exact: true }).waitFor();
+    await sample.getByRole("button", { name: "Next" }).click();
+    await sample.getByText("PAGE 2", { exact: true }).waitFor();
+    console.log(
+      "PASS live output samples for print, cleanup, compression, image conversion and text extraction",
+    );
+    await choose("Compress PDF");
     await page.locator("#compression").selectOption("lossless");
     assert.equal(await page.locator("#tool-caution").isHidden(), true);
     await page.locator("#compression").selectOption("balanced");

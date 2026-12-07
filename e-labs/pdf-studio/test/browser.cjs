@@ -116,6 +116,16 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
       });
       await page.mouse.up();
     };
+    const dragHandle = async (handle, dx, dy) => {
+      await handle.scrollIntoViewIfNeeded();
+      const { x, y, width, height } = await handle.boundingBox();
+      const centerX = x + width / 2;
+      const centerY = y + height / 2;
+      await page.mouse.move(centerX, centerY);
+      await page.mouse.down();
+      await page.mouse.move(centerX + dx, centerY + dy, { steps: 5 });
+      await page.mouse.up();
+    };
     await upload(input);
     await upload(input);
     let result = await P.PDFDocument.load(await output());
@@ -155,6 +165,60 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     await page
       .getByRole("button", { name: "Open page 1 from input.pdf", exact: true })
       .click();
+    await page.locator('[data-mode="word-highlight"]').click();
+    const words = page.locator("#word-selection [data-word]");
+    await words.first().waitFor();
+    await words.first().scrollIntoViewIfNeeded();
+    const firstWord = await words.first().boundingBox(), lastWord = await words.last().boundingBox();
+    await page.mouse.move(firstWord.x + firstWord.width / 2, firstWord.y + firstWord.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(lastWord.x + lastWord.width / 2, lastWord.y + lastWord.height / 2, {steps: 8});
+    await page.mouse.up();
+    assert.equal(await page.locator("#marks .mark").count(), 3);
+    await page.locator("#undo-mark").click();
+    await page.locator('[data-mode="word-underline"]').click();
+    await words.first().click();
+    assert.equal(await page.locator("#marks svg").count(), 1);
+    await page.locator("#undo-mark").click();
+    await page.locator('[data-mode="pen"]').click();
+    await page.locator("#straight-stroke").click();
+    await dragOnPage([0.2, 0.4], [0.5, 0.5]);
+    assert.equal(await page.locator("#straight-stroke").getAttribute("aria-pressed"), "false");
+    await page.locator('[data-mode="eraser"]').click();
+    const drawn = await page.locator("#marks .mark").boundingBox();
+    await page.mouse.click(drawn.x + drawn.width / 2, drawn.y + drawn.height / 2);
+    assert.equal(await page.locator("#marks .mark").count(), 0);
+    await page.locator("#undo-mark").click();
+    assert.equal(await page.locator("#marks .mark").count(), 1);
+    await page.locator("#undo-mark").click();
+    await page.locator('[data-mode="pen"]').click();
+    const device = await page.context().newCDPSession(page);
+    const inkPoint = await page.locator(".preview-scroll").evaluate(view => {
+      view.scrollIntoView({behavior: "instant", block: "start"});
+      view.scrollTop = 0;
+      const rect = view.querySelector("#marks").getBoundingClientRect();
+      return {x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + 120)};
+    });
+    const penEvent = (type, x, y, buttons) => device.send("Input.dispatchMouseEvent", {
+      type, x, y, buttons, pointerType: "pen", button: type === "mouseMoved" ? "none" : "left", clickCount: 1,
+    });
+    await penEvent("mousePressed", inkPoint.x, inkPoint.y, 1);
+    await penEvent("mouseMoved", inkPoint.x + 40, inkPoint.y + 15, 1);
+    await penEvent("mouseReleased", inkPoint.x + 40, inkPoint.y + 15, 0);
+    assert.equal(await page.locator("#marks .mark").count(), 1);
+    const panPosition = () => page.locator(".preview-scroll").evaluate(view => view.scrollTop + window.scrollY);
+    const startPan = await panPosition();
+    await device.send("Emulation.setTouchEmulationEnabled", {enabled: true});
+    await device.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [inkPoint]});
+    await device.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x: inkPoint.x, y: inkPoint.y - 50}]});
+    await device.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    assert.ok(await panPosition() > startPan);
+    assert.equal(await page.locator("#marks .mark").count(), 1);
+    await device.send("Emulation.setTouchEmulationEnabled", {enabled: false});
+    await device.detach();
+    await page.locator("#undo-mark").click();
+    await page.locator('[data-mode="text"]').click();
+    console.log("PASS word selection, underline, temporary straight stroke and eraser undo");
     await page.locator("#marks").click({ position: { x: 80, y: 200 } });
     const editor = page.locator("#inline-annotation-text");
     await editor.fill("STUDIO NOTE");
@@ -170,6 +234,20 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     await editor.fill("Discard this draft");
     await editor.press("Escape");
     assert.match(await textMark.textContent(), /Feedback/);
+    assert.equal(await page.locator("#inspector-heading").textContent(), "Selected text");
+    const oldFont = await textMark.evaluate(node => node.style.fontSize);
+    const fontSize = page.locator("#font-size");
+    await fontSize.focus();
+    await fontSize.evaluate(input => {
+      for (const size of ["22", "26"]) {
+        input.value = size;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    assert.notEqual(await textMark.evaluate(node => node.style.fontSize), oldFont);
+    await page.getByRole("button", { name: "Undo mark" }).click();
+    assert.equal(await textMark.evaluate(node => node.style.fontSize), oldFont);
     const originalLeft = await page
       .locator("#marks .mark")
       .evaluate((node) => node.style.left);
@@ -188,7 +266,11 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     assert.equal(await page.locator("#marks .mark").count(), 1);
     await page.getByRole("button", { name: "Redo mark" }).click();
     assert.equal(await page.locator("#marks .mark").count(), 2);
-    await page.locator("#mark-kind").selectOption("arrow");
+    await page
+      .locator("#page-tools")
+      .getByRole("button", { name: "Arrow" })
+      .click();
+    assert.equal(await page.locator("#mark-kind").inputValue(), "arrow");
     const overlay = await page.locator("#marks").boundingBox();
     await page.mouse.move(overlay.x + 120, overlay.y + 100);
     await page.mouse.down();
@@ -200,6 +282,57 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     await editor.fill("x² + y² = 25");
     await editor.press("Control+Enter");
     await page.locator("#marks .mark").nth(3).waitFor();
+    await page.locator("#grading-tools summary").click();
+    await page.locator("#new-pin").fill("Check signs");
+    await page.getByRole("button", { name: "Pin feedback", exact: true }).click();
+    await page.locator("#feedback-pins").getByRole("button", { name: "Check signs" }).click();
+    await page.locator("#marks").click({ position: { x: 75, y: 60 } });
+    await page.locator("#marks").click({ position: { x: 75, y: 90 } });
+    assert.equal(await textMark.filter({ hasText: "Check signs" }).count(), 2);
+    await page.locator("#page-reviewed").check();
+    await page.locator("#next-edit-page").click();
+    await page.waitForFunction(() => document.querySelector("#editor-label").textContent.startsWith("Page 2"));
+    assert.equal(await page.locator("#page-reviewed").isChecked(), false);
+    await page.locator("#marks").click({ position: { x: 60, y: 60 } });
+    assert.equal(await textMark.filter({ hasText: "Check signs" }).count(), 1);
+    await page.locator("#next-edit-page").click();
+    await page.waitForFunction(() => document.querySelector("#editor-label").textContent.startsWith("Page 3"));
+    await page.locator("#page-reviewed").check();
+    assert.equal(await page.locator("#review-count").textContent(), "2 of 3 reviewed");
+    await page.locator("#rubric-panel summary").click();
+    await page.locator("#rubric-name").fill("Q1");
+    await page.getByRole("button", {name: "Add question"}).click();
+    const rubricDownload = page.waitForEvent("download");
+    await page.locator("#save-rubric").click();
+    const rubricFile = path.join(dir, "exam-rubric.json");
+    await (await rubricDownload).saveAs(rubricFile);
+    const template = JSON.parse(await fs.readFile(rubricFile, "utf8"));
+    assert.equal(template.questions[0].max, 5);
+    await page.locator("#load-rubric").setInputFiles(rubricFile);
+    await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Rubric loaded"));
+    const question = page.locator("#rubric-rows button").first();
+    await question.click();
+    await page.locator("#marks").click({position: {x: 80, y: 100}});
+    await editor.fill("3/5");
+    await editor.press("Control+Enter");
+    const examScore = page.locator("#exam-score");
+    assert.equal(await examScore.textContent(), "3 / 5 points · 0 ungraded");
+    await question.click();
+    await editor.fill("0");
+    await editor.press("Control+Enter");
+    assert.equal(await examScore.textContent(), "0 / 5 points · 0 ungraded");
+    await page.locator("#selection-actions").getByRole("button", {name: "Delete"}).click();
+    assert.equal(await examScore.textContent(), "0 / 5 points · 1 ungraded");
+    await page.locator("#undo-mark").click();
+    await page.locator("#next-unreviewed").click();
+    await page.waitForFunction(() => document.querySelector("#editor-label").textContent.startsWith("Page 2"));
+    await page.locator("#show-exam-overview").click();
+    const overview = page.locator("#exam-overview-dialog");
+    assert.equal(await overview.locator(".exam-page").count(), 3);
+    await overview.locator(".exam-page").first().locator("summary").click();
+    await overview.getByRole("button", {name: "Check signs", exact: true}).first().click();
+    await page.waitForFunction(() => document.querySelector("#marks .selected")?.textContent === "Check signs");
+    await page.locator("#feedback-pins").getByRole("button", { name: "Check signs" }).click();
     const saveWorkspace = page.waitForEvent("download");
     await page.locator("#save-project").click();
     const workspace = path.join(dir, "graded.pdfstudio");
@@ -214,10 +347,83 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
       .getByRole("button", { name: "Open page 1 from input.pdf", exact: true })
       .click();
     await page.locator("#marks .mark").nth(3).waitFor();
+    assert.equal(await page.locator("#page-reviewed").isChecked(), true);
+    assert.equal(await examScore.textContent(), "0 / 5 points · 0 ungraded");
+    assert.equal(await page.locator("#review-count").textContent(), "2 of 3 reviewed");
+    console.log("PASS rubric templates, score edits, deletion, undo, overview jumps and workspace recovery");
+    assert.equal(await page.locator("#feedback-pins").getByRole("button", { name: "Check signs" }).getAttribute("aria-pressed"), "true");
     assert.equal(await page.locator("#marks .mark-shape polyline").count(), 2);
-    await output();
-    assert.match(await page.locator("#status").textContent(), /Done/);
-    console.log("PASS annotation");
+    const originalOutput = await output();
+    const markBounds = () => page.locator("#marks .mark").evaluateAll((marks) =>
+      marks.map(({ style }) => [style.left, style.top, style.width, style.height].map(parseFloat)),
+    );
+    const originalBounds = await markBounds();
+    await page.getByRole("button", { name: "Rotate page 90 degrees (1)", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#preview").width > document.querySelector("#preview").height);
+    const turnedBounds = await markBounds();
+    assert.equal(turnedBounds.length, originalBounds.length);
+    for (const [i, [left, top, width, height]] of originalBounds.entries()) {
+      const expected = [100 - top - height, left, height, width];
+      assert.ok(turnedBounds[i].every((n, j) => Math.abs(n - expected[j]) < 0.01));
+    }
+    const turnedOutput = await output();
+    assert.equal((await P.PDFDocument.load(turnedOutput)).getPage(0).getRotation().angle, 90);
+    // Render both exports in source orientation and compare every pixel of the graded page.
+    const sameContent = await page.evaluate(async (files) => {
+      const pdfjs = await import("/pdfjs/build/pdf.mjs");
+      const renders = [];
+      for (const data of files) {
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise;
+        const pdfPage = await doc.getPage(1);
+        const viewport = pdfPage.getViewport({ scale: 1, rotation: 0 });
+        const canvas = document.createElement("canvas");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const context = canvas.getContext("2d");
+        await pdfPage.render({ viewport, canvasContext: context }).promise;
+        renders.push(context.getImageData(0, 0, canvas.width, canvas.height).data);
+        await doc.destroy();
+      }
+      return renders[0].every((value, index) => value === renders[1][index]);
+    }, [Array.from(originalOutput), Array.from(turnedOutput)]);
+    assert.ok(sameContent, "Rotated PDF kept the text, equation and arrow aligned");
+    await page.locator("#undo-pages").click();
+    await page.waitForFunction(() => document.querySelector("#preview").height > document.querySelector("#preview").width);
+    assert.deepEqual(await markBounds(), originalBounds);
+    console.log("PASS annotation, rotation, exported mark alignment and undo");
+    await page.locator("#mark-kind").selectOption("text");
+    await dragOnPage([0.093, 0.62], [0.49, 0.69]);
+    await editor.fill("Explain the units in your final answer.");
+    await editor.press("Control+Enter");
+    const feedbackBox = page.locator("#marks .mark-text").filter({ hasText: "Explain" });
+    const wrapped = await feedbackBox.textContent();
+    assert.ok(wrapped.includes("\n"));
+    assert.ok(Math.abs(parseFloat(await feedbackBox.evaluate(node => node.style.left)) - 9) < 0.1);
+    const wide = parseFloat(await feedbackBox.evaluate(node => node.style.width));
+    await dragHandle(feedbackBox.locator('[data-resize="right"]'), -45, 0);
+    assert.ok(parseFloat(await feedbackBox.evaluate(node => node.style.width)) < wide - 2);
+    await page.locator("#marks").press("Control+z");
+    assert.equal(await feedbackBox.textContent(), wrapped);
+    const savedBox = page.waitForEvent("download");
+    await page.locator("#save-project").click();
+    const boxProject = path.join(dir, "text-box.pdfstudio");
+    await (await savedBox).saveAs(boxProject);
+    await page.locator("#open-project").setInputFiles(boxProject);
+    await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Workspace restored"));
+    await page.getByRole("button", { name: "Open page 1 from input.pdf", exact: true }).click();
+    assert.equal(await feedbackBox.textContent(), wrapped);
+    const boxExport = await output();
+    const extractedLines = await page.evaluate(async bytes => {
+      const pdfjs = await import("/pdfjs/build/pdf.mjs");
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+      try {
+        return (await (await doc.getPage(1)).getTextContent()).items.map(item => item.str);
+      } finally {
+        await doc.destroy();
+      }
+    }, Array.from(boxExport));
+    for (const line of wrapped.split("\n")) assert.ok(extractedLines.includes(line), line);
+    console.log("PASS drag-sized text boxes, margin alignment, resizing undo, workspace and PDF wrapping");
     await choose("Sign PDF");
     await page.locator("#signature").scrollIntoViewIfNeeded();
     const sig = await page.locator("#signature").boundingBox();
@@ -238,6 +444,20 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     await page.locator("#signature-width").fill("20");
     await page.getByRole("button", { name: "Apply changes" }).click();
     assert.equal(await signature.evaluate((node) => node.style.width), "20%");
+    const ratio = await signature.evaluate(
+      (node) => node.offsetWidth / node.offsetHeight,
+    );
+    await dragHandle(signature.locator(".resize-grip"), 28, 9);
+    assert.ok(
+      parseFloat(await signature.evaluate((node) => node.style.width)) > 20,
+    );
+    assert.ok(
+      Math.abs(
+        (await signature.evaluate(
+          (node) => node.offsetWidth / node.offsetHeight,
+        )) - ratio,
+      ) < 0.4,
+    );
     await output();
     await page.locator("#mark-kind").selectOption("place");
     console.log("PASS signature placement and resizing");
@@ -276,6 +496,30 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
         );
         result = await P.PDFDocument.load(await output());
         assert.ok(Math.abs(result.getPage(0).getCropBox().width - 200) < 2);
+        await dragHandle(
+          page.locator('.crop-guide [data-resize="end"]'),
+          30,
+          15,
+        );
+        assert.ok(Number(await page.locator("#crop-right").inputValue()) < 95);
+        await page.locator("#crop-scope").selectOption("page");
+        await page.locator("#crop-left").fill("30");
+        await page.locator("#next-edit-page").click();
+        await page.waitForFunction(() => document.querySelector("#editor-label").textContent.startsWith("Page 2"));
+        assert.equal(await page.locator("#crop-left").inputValue(), "0");
+        await page.locator("#crop-top").fill("15");
+        result = await P.PDFDocument.load(await output());
+        assert.equal(result.getPage(0).getCropBox().width, 370);
+        assert.equal(result.getPage(1).getCropBox().height, 585);
+        assert.equal(result.getPage(2).getCropBox().height, 600);
+        await page.setViewportSize({ width: 390, height: 844 });
+        const firstCard = page.locator(".page-card").first();
+        assert.ok((await firstCard.locator(".page-rotate").boundingBox()).height >= 44);
+        assert.equal(await firstCard.locator(".page-secondary").first().isVisible(), false);
+        await firstCard.locator(".page-actions-toggle").click();
+        assert.equal(await firstCard.locator(".page-secondary").first().isVisible(), true);
+        assert.ok((await page.locator('.crop-guide [data-resize="end"]').boundingBox()).width >= 44);
+        await page.setViewportSize({ width: 1440, height: 1100 });
       }
       console.log("PASS " + name);
     }
@@ -340,15 +584,33 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     assert.equal(await page.locator("#marks .mark").count(), 1);
     await page.locator("#mark-kind").selectOption("select");
     await page.locator("#marks .mark").click();
+    const areaHeight = Number(
+      await page.locator("#redact-height").inputValue(),
+    );
+    await dragHandle(page.locator("#marks .resize-grip"), -8, 20);
+    assert.ok(
+      Number(await page.locator("#redact-height").inputValue()) > areaHeight,
+    );
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     assert.equal(await page.locator("#marks .mark").count(), 0);
-    await page.getByRole("button", { name: "Undo mark" }).click();
+    await page.locator("#marks").press("Control+z");
     assert.equal(await page.locator("#marks .mark").count(), 1);
+    assert.equal(await page.locator("#redaction-count").textContent(), "1 region on 1 selected page");
+    await page.locator("#next-edit-page").click();
+    await page.waitForFunction(() => document.querySelector("#editor-label").textContent.startsWith("Page 2"));
+    await page.locator("#mark-kind").selectOption("redact");
+    await dragOnPage([0.2, 0.2], [0.6, 0.4]);
+    assert.equal(await page.locator("#redaction-count").textContent(), "2 regions on 2 selected pages");
+    await page.locator("#redaction-pages").selectOption({ index: 0 });
+    await page.getByRole("button", { name: "Open marked page" }).click();
+    await page.waitForFunction(() => document.querySelector("#editor-label").textContent.startsWith("Page 1"));
+    await page.getByRole("button", { name: "Rotate page 90 degrees (1)", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#preview").width > document.querySelector("#preview").height);
     const redacted = await output();
     result = await P.PDFDocument.load(redacted);
     assert.equal(result.getPageCount(), 3);
     // Independent PDF.js text extraction confirms original text objects were removed.
-    const redactedText = await page.evaluate(async (bytes) => {
+    const redactionCheck = await page.evaluate(async (bytes) => {
       const pdfjs = await import("/pdfjs/build/pdf.mjs");
       const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) })
         .promise;
@@ -357,11 +619,22 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
         text += (await (await doc.getPage(i)).getTextContent()).items
           .map((item) => item.str || "")
           .join("");
+      const first = await doc.getPage(1);
+      const viewport = first.getViewport({ scale: 1 });
+      const canvas = document.createElement("canvas");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const context = canvas.getContext("2d");
+      await first.render({ viewport, canvasContext: context }).promise;
+      const redAt = (x, y) => context.getImageData(x * canvas.width, y * canvas.height, 1, 1).data[0];
+      // The original horizontal band becomes a vertical band on the right.
+      const result = { text, inside: redAt(0.8, 0.5), outside: redAt(0.4, 0.2) };
       await doc.destroy();
-      return text;
+      return result;
     }, Array.from(redacted));
-    assert.equal(redactedText, "");
-    console.log("PASS redaction removes original text");
+    assert.equal(redactionCheck.text, "");
+    assert.ok(redactionCheck.inside < 10 && redactionCheck.outside > 245);
+    console.log("PASS rotated redaction covers the original region and removes text");
     await page.locator("#search").fill("zzzz");
     assert.equal(await page.locator(".tool-card").count(), 0);
     await page.locator("#no-tools").waitFor({ state: "visible" });

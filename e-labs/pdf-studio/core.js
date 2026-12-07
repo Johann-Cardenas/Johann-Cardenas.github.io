@@ -146,6 +146,16 @@
       }
     }
   }
+  // Export coordinates stay in the source PDF. Only the preview bounds turn.
+  function rotateMark(mark, clockwise = true) {
+    return {
+      ...mark,
+      left: clockwise ? Math.max(0, 1 - mark.top - mark.h) : mark.top,
+      top: clockwise ? mark.left : Math.max(0, 1 - mark.left - mark.w),
+      w: mark.h,
+      h: mark.w,
+    };
+  }
   function annotationPoint(mark, [u, v]) {
     const angle = (mark.angle * Math.PI) / 180;
     const dx = u * mark.width;
@@ -168,12 +178,12 @@
         const { x, y, width, height } = mark;
         if (mark.kind === "text") {
           assertTextSupported(mark.text, font);
-          const lines = mark.text.split("\n");
+          const lines = annotationLines(mark, font);
           const baseline =
             lines.length > 1
               ? annotationPoint(mark, [0, (mark.size * 1.2) / height])
               : { x, y };
-          page.drawText(mark.text, {
+          page.drawText(lines.join("\n"), {
             ...baseline,
             lineHeight: mark.size * 1.2,
             size: mark.size,
@@ -217,6 +227,39 @@
           throw new Error("Unknown annotation type.");
       }
     }
+  }
+  function annotationLines(mark, font) {
+    if (!mark.boxWidth) return mark.text.split("\n");
+    const lines = [];
+    for (const paragraph of mark.text.split("\n")) {
+      let line = "";
+      let width = 0;
+      for (const token of paragraph.match(/\S+|\s+/gu) || []) {
+        const tokenWidth = font.widthOfTextAtSize(token, mark.size);
+        if (width && width + tokenWidth > mark.boxWidth && token.trim()) {
+          lines.push(line.trimEnd());
+          line = "";
+          width = 0;
+        }
+        if (tokenWidth > mark.boxWidth && token.trim()) {
+          for (const char of token) {
+            const charWidth = font.widthOfTextAtSize(char, mark.size);
+            if (width && width + charWidth > mark.boxWidth) {
+              lines.push(line);
+              line = "";
+              width = 0;
+            }
+            line += char;
+            width += charWidth;
+          }
+        } else {
+          line += token;
+          width += tokenWidth;
+        }
+      }
+      lines.push(line.trimEnd());
+    }
+    return lines;
   }
   function wrapText(text, font, size, maxWidth) {
     const lines = [];
@@ -313,6 +356,7 @@
     safeName,
     assemble,
     applyMarks,
+    annotationLines,
     wrapText,
     textPdf,
     textDocx,
@@ -322,5 +366,7 @@
     assertTextSupported,
     shapeKinds,
     shapePaths,
+    annotationPoint,
+    rotateMark,
   };
 })(globalThis);
