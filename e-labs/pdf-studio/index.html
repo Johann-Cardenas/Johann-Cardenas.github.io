@@ -65,29 +65,29 @@
       </nav>
     </header>
     <main>
-      <section class="hero">
-        <div>
-          <div class="eyebrow"><span></span> YOUR PRIVATE PDF WORKSPACE</div>
-          <h1>Less paperwork.<br /><em>More done.</em></h1>
-          <p>Edit. Convert. Organize. All on your device.</p>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <img
-            src="../../images/e-labs/E-Labs_PDF-Studio.svg"
-            alt=""
-            width="1312"
-            height="788"
-            decoding="async"
-          />
-        </div>
-      </section>
-      <div class="trust-line">
-        <span>32 tools</span><span>No uploads</span><span>No account</span>
-      </div>
       <section id="tools" class="tools-section" aria-labelledby="tools-title">
         <div class="section-heading">
-          <div>
-            <h2 id="tools-title">Your tools.</h2>
+          <h2 id="tools-title" class="sr-only">Tools</h2>
+          <div class="filter-row" role="group" aria-label="Filter tools">
+            <button class="filter active" data-category="all" aria-pressed="true">
+              All tools</button
+            ><button
+              class="filter"
+              data-category="favorites"
+              aria-pressed="false"
+            >
+              ★ Favorites</button
+            ><button class="filter" data-category="organize" aria-pressed="false">
+              Organize</button
+            ><button class="filter" data-category="edit" aria-pressed="false">
+              Edit</button
+            ><button class="filter" data-category="convert" aria-pressed="false">
+              Convert</button
+            ><button class="filter" data-category="optimize" aria-pressed="false">
+              Optimize</button
+            ><button class="filter" data-category="advanced" aria-pressed="false">
+              Advanced
+            </button>
           </div>
           <label class="search"
             ><span aria-hidden="true">⌕</span
@@ -106,27 +106,6 @@
             <span>Scan</span><strong>Clean · recognize · export</strong></button
           ><button data-recipe="print">
             <span>Print</span><strong>Booklet · compress · protect</strong>
-          </button>
-        </div>
-        <div class="filter-row" role="group" aria-label="Filter tools">
-          <button class="filter active" data-category="all" aria-pressed="true">
-            All tools</button
-          ><button
-            class="filter"
-            data-category="favorites"
-            aria-pressed="false"
-          >
-            ★ Favorites</button
-          ><button class="filter" data-category="organize" aria-pressed="false">
-            Organize</button
-          ><button class="filter" data-category="edit" aria-pressed="false">
-            Edit</button
-          ><button class="filter" data-category="convert" aria-pressed="false">
-            Convert</button
-          ><button class="filter" data-category="optimize" aria-pressed="false">
-            Optimize</button
-          ><button class="filter" data-category="advanced" aria-pressed="false">
-            Advanced
           </button>
         </div>
         <div id="tool-grid" class="tool-grid"></div>

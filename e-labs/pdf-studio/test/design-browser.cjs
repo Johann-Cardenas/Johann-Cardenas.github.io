@@ -214,7 +214,7 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     await idle();
     await page.locator("#search").fill("");
     await page.locator("#show-all-tools").click();
-    await page.locator(".hero").scrollIntoViewIfNeeded();
+    await page.locator("#tools").scrollIntoViewIfNeeded();
     await page.screenshot({
       path: path.join(dir, "light.png"),
       fullPage: true,
