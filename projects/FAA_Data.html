@@ -1,131 +1,3 @@
-		<!-- Password Modal Overlay -->
-		<div id="password-modal" style="position:fixed;z-index:9999;top:0;left:0;width:100vw;height:100vh;background:rgba(15,23,42,0.96);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);">
-			<form id="password-form" style="background:rgba(255,255,255,0.07);border-radius:22px;padding:2.1em 2.1em 1.7em 2.1em;box-shadow:0 10px 40px 0 rgba(24,169,168,0.18),0 2px 16px 0 rgba(0,0,0,0.18);display:flex;flex-direction:column;align-items:center;min-width:320px;max-width:92vw;backdrop-filter:blur(2px);border:1.5px solid #18a9a8;">
-				<div style="font-size:2em;color:#18a9a8;margin-bottom:0.4em;display:flex;align-items:center;gap:0.3em;">
-					<i class='fas fa-shield-alt' style="color:#18a9a8;"></i>
-					<span style="font-size:0.62em;color:#fff;font-weight:600;letter-spacing:0.04em;">Authentication Required</span>
-				</div>
-				<p style="color:#e2e8f0;font-size:0.97em;margin-bottom:1.1em;text-align:center;max-width:320px;line-height:1.35;">Authorized internal use only.<br>Enter the password to continue.<br><span style='color:#18a9a8;font-size:0.85em;display:block;margin-top:0.4em;'>Contact the administrator if you need access.</span></p>
-				<div style="width:100%;max-width:270px;position:relative;">
-					<input id="password-input" type="password" placeholder="Password" autocomplete="off" style="padding:0.7em 1em 0.7em 1em;font-size:1em;border-radius:9px;border:1.5px solid #18a9a8;background:rgba(255,255,255,0.13);color:#fff;width:100%;outline:none;box-shadow:0 1px 4px rgba(24,169,168,0.07);transition:border 0.2s;background-clip:padding-box;caret-color:#18a9a8;" autofocus />
-				</div>
-				<div style="display:flex; gap:1em; margin-top:1.2em;">
-					<a href="../index.html" style="background:rgba(255,255,255,0.08);color:#fff;font-weight:600;font-size:0.95em;padding:0.55em 1.5em;border:1px solid rgba(255,255,255,0.2);border-radius:9px;text-decoration:none;transition:all 0.2s;display:flex;align-items:center;gap:0.4em;"><i class="fas fa-home"></i> Home</a>
-					<button type="submit" style="background:linear-gradient(90deg,#18a9a8 60%,#0d7377 100%);color:#fff;font-weight:700;font-size:1em;padding:0.55em 2em;border:none;border-radius:9px;box-shadow:0 2px 8px rgba(24,169,168,0.13);cursor:pointer;transition:background 0.2s,box-shadow 0.2s;letter-spacing:0.03em;">Unlock</button>
-				</div>
-				<div id="password-error" style="color:#ef4444;font-size:0.92em;margin-top:1em;display:none;text-align:center;">Incorrect password. Please try again.</div>
-			</form>
-		</div>
-		<script>
-		// Password Modal Logic for FAA_Data
-		(function() {
-			var modal = document.getElementById('password-modal');
-			var form = document.getElementById('password-form');
-			var input = document.getElementById('password-input');
-			var error = document.getElementById('password-error');
-			var allowed = false;
-			function unlock() {
-				modal.classList.add('unlocking');
-				setTimeout(function() {
-					modal.style.display = 'none';
-					allowed = true;
-					document.body.style.overflow = '';
-				}, 700);
-			}
-			form.addEventListener('submit', function(e) {
-				e.preventDefault();
-				if (input.value === 'LIVEAULIMA') {
-					unlock();
-				} else {
-					error.style.display = 'block';
-					form.classList.add('shake');
-					input.classList.add('error');
-					setTimeout(function() {
-						form.classList.remove('shake');
-						input.classList.remove('error');
-					}, 450);
-					input.value = '';
-					input.focus();
-				}
-			});
-			input.addEventListener('input', function() { error.style.display = 'none'; input.classList.remove('error'); });
-			// Prevent navigation/interaction outside modal until unlocked
-			document.addEventListener('click', function(e) {
-				if (!allowed && !modal.contains(e.target)) {
-					e.stopPropagation();
-					e.preventDefault();
-				}
-			}, true);
-			document.addEventListener('keydown', function(e) {
-				if (!allowed && !modal.contains(document.activeElement)) {
-					if (e.key !== 'Tab' && e.key !== 'Enter') e.preventDefault();
-				}
-			}, true);
-			// Autofocus input on load
-			setTimeout(function() { input.focus(); }, 100);
-		})();
-		</script>
-		<style>
-		/* Password Modal Animations */
-		#password-modal.unlocking {
-			animation: modalUnlockFade 0.7s cubic-bezier(.4,1.2,.7,1) forwards;
-		}
-		@keyframes modalUnlockFade {
-			0% { opacity: 1; transform: scale(1); }
-			60% { opacity: 0.7; transform: scale(1.07); }
-			100% { opacity: 0; transform: scale(1.12); pointer-events:none; }
-		}
-		#password-form.shake {
-			animation: shakeModal 0.45s cubic-bezier(.36,.07,.19,.97) both;
-		}
-		@keyframes shakeModal {
-			10%, 90% { transform: translateX(-2px); }
-			20%, 80% { transform: translateX(4px); }
-			30%, 50%, 70% { transform: translateX(-8px); }
-			40%, 60% { transform: translateX(8px); }
-		}
-		#password-input.error {
-			border-color: #ef4444 !important;
-			background: rgba(255,0,0,0.07);
-			transition: border 0.2s, background 0.2s;
-		}
-		@media (max-width: 900px) {
-			#password-modal form {
-				min-width: 260px;
-				padding: 1.7em 1.2em 1.2em 1.2em;
-			}
-			#password-modal p {
-				font-size: 0.95em;
-			}
-		}
-		@media (max-width: 600px) {
-			#password-modal form {
-				min-width: 0;
-				width: 98vw;
-				max-width: 99vw;
-				padding: 1.2em 0.5em 1em 0.5em;
-				border-radius: 13px;
-			}
-			#password-modal p {
-				font-size: 0.92em;
-			}
-			#password-modal .fa-shield-alt {
-				font-size: 1.2em !important;
-			}
-			#password-modal input[type="password"] {
-				font-size: 0.98em;
-			}
-		}
-		@media (max-width: 400px) {
-			#password-modal form {
-				padding: 0.7em 0.2em 0.7em 0.2em;
-				border-radius: 7px;
-			}
-			#password-modal p {
-				font-size: 0.89em;
-			}
-		}
-		</style>
 <!DOCTYPE HTML>
 <!--
 -->
@@ -233,7 +105,8 @@
 										<header class="entry-header-center">
 										<h2>ICT R27-203: Building Machine-Learning-Based Prediction Models for Computationally Efficient Airfield Pavement Analysis </h2>
 											<p>
-												<strong>Principal Investigator:</strong> <a href="https://scholar.google.com/citations?user=XcWBRgEAAAAJ">Imad L. Al-Qadi</a>
+												<strong>Principal Investigator:</strong> <a href="https://scholar.google.com/citations?user=XcWBRgEAAAAJ">Imad L. Al-Qadi</a><br>
+												<strong>Sponsor:</strong> Federal Aviation Administration (FAA) &middot; <strong>Duration:</strong> Aug 2021 &ndash; Jun 2024 &middot; <strong>Status:</strong> Completed
 											</p>
 										</header>
 																		   <!-- Info Bar: Date, Reading Time, Socials -->
@@ -241,7 +114,7 @@
 										<div>
 																				   <span class="infotext">
 																					   <span class="icon solid fa-calendar-alt"></span>
-																					   <span>1/3/2026</span>
+																					   <span>12/9/2026</span>
 																				   </span>
 																				   <span class="infotext">
 																					   <span class="icon solid fa-clock"></span>
@@ -276,7 +149,7 @@
 										<p style="margin-bottom: 0.50rem;">
 											To address the limitations of current airfield pavement analysis tools, this project aimed to leverage 
 											advanced numerical modeling and physics-informed machine learning (PIML) techniques. It specifically focused on using 
-											graph neural networks (GNNs), chose for their structural similarity to the finite element (FE) mesh, to predict airfield 
+											graph neural networks (GNNs), chosen for their structural similarity to the finite element (FE) mesh, to predict airfield 
 											pavement structural responses. The objectives include the following:
 										</p>
 
@@ -303,13 +176,13 @@
 											under evolving aircraft fleets. The FAA design process depends on critical responses as inputs, 
 											and when such responses are biased, the design could risk early distress and increased maintenance 
 											costs or lead to greater upfront construction costs due to overdesign. Additionally, improved 
-											response prediction is valuable for interpreting large-scale test results and extend such results 
+											response prediction is valuable for interpreting large-scale test results and to extend such results 
 											beyond the specific sections and loading cases tested.
 										</p>
 										<p style="margin-bottom: 0.50rem;">
 											From the perspective of a practitioner, the goal is not to replace FAARFIELD with a sophisticated 
 											FE modeling workflow for every project. FAARFIELD is effective because it is efficient and 
-											standardized for pavement design. The pratical path is to use validated numerical modeling to 
+											standardized for pavement design. The practical path is to use validated numerical modeling to 
 											strengthen simplified analytical methodologies and then embed it into the existing design 
 											workflow through either calibrated adjustment factors, response libraries, or reduced-order models 
 											that preserve mechanistic prediction while remaining fast enough for routine iterative use.
@@ -334,7 +207,7 @@
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
 											<img src="../images/project/RP02_01.webp"
-												alt="First figure description"
+												alt="Highway and airfield finite element pavement models"
 												class="entry-fig-img"
 												loading="lazy" width="1219" height="721" />
 											<figcaption>Fig 1. Highway and Airfield FE Pavement Models </figcaption>
@@ -357,7 +230,7 @@
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
 											<img src="../images/project/RP02_02.webp"
-												alt="Second figure description"
+												alt="Conventional load approach logic"
 												class="entry-fig-img"
 												loading="lazy" width="1886" height="831" />
 											<figcaption>Fig 2. Conventional Load Approach Logic</figcaption>
@@ -370,10 +243,10 @@
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
 											<img src="../images/project/RP02_03.webp"
-												alt="Third figure description"
+												alt="Load Pass Approach (LPA) logic"
 												class="entry-fig-img"
 												loading="lazy" width="1871" height="828" />
-											<figcaption>Fig 3. Load Pass Aproach (LPA) Logic </figcaption>
+											<figcaption>Fig 3. Load Pass Approach (LPA) Logic </figcaption>
 											</figure>
 										</div>
 										</div>
@@ -382,10 +255,10 @@
 										<p style="margin-bottom: 1.25rem;">
 											Despite the benefits of incorporating the LPA, conducting airfield pavement 
 											simulations was still computationally demanding, limiting the study to a selection of 23 cases. 
-											The cases could be categorized by the axle configuration, including eight D, eight 2D and seve 
+											The cases could be categorized by the axle configuration, including eight D, eight 2D and seven 
 											3D gear configuration cases. Of these, 18 cases used the configuration of the South Section (see <strong>Figure 4</strong>), 
 											allowing the analysis of parameters such as axle loading, asphalt concrete (AC) characterization, 
-											and axle configuration. The remaning five cases used different configurations tested in the North 
+											and axle configuration. The remaining five cases used different configurations tested in the North 
 											Section (see <strong>Figure 5</strong>), facilitating the isolation of layer thickness effects on airfield pavement responses. Strain, 
 											stress, and displacement data were extracted for every node within the model at each timestep, creating 
 											an extensive dataset. This allows for outputs to be accessed from any location within the pavement domain.
@@ -395,7 +268,7 @@
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
 											<img src="../images/project/RP02_04.webp"
-												alt="Fourth figure description"
+												alt="South Section pavement structure"
 												style="display:block; width:50%; height:auto; margin:0 auto;"
 												loading="lazy" width="644" height="564" />
 											<figcaption>Fig 4. South Section Pavement Structure</figcaption>
@@ -408,7 +281,7 @@
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
 											<img src="../images/project/RP02_05.webp"
-												alt="Fifth figure description"
+												alt="North Section pavement structure"
 												class="entry-fig-img"
 												loading="lazy" width="1204" height="781" />
 											<figcaption>Fig 5. North Section Pavement Structure</figcaption>
@@ -424,10 +297,10 @@
 											configurations between the highway and airfield pavement models, it was assumed that the 
 											interaction among factors and the response distribution patterns were similar. Consequently, 
 											insights obtained from highway pavement simulations could enhance the accuracy of predictions 
-											for airfield pavement scenarios, given thelimited size of the airfield case datasets. Initially, 
+											for airfield pavement scenarios, given the limited size of the airfield case datasets. Initially, 
 											a database was established (see <strong>Figure 6</strong>), collecting 3-D FE simulations of flexible 
-											highway pavements from the Illinois Center for Transportation (ICT) spannig the past two decades. This 
-											databse provided a useful baseline for the graph neural network (GNN), documenting structural responses 
+											highway pavements from the Illinois Center for Transportation (ICT) spanning the past two decades. This 
+											database provided a useful baseline for the graph neural network (GNN), documenting structural responses 
 											such as stress, strain, and displacement across various loading phases and locations within varying pavement 
 											structures. These responses were influenced by many factors, including loading conditions, the tire-pavement 
 											contact, pavement layer configuration, material characterization, and environmental variables such as temperature.
@@ -437,7 +310,7 @@
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
 											<img src="../images/project/RP02_06.webp"
-												alt="Sixth figure description"
+												alt="Summary of the ICT finite element simulation database"
 												class="entry-fig-img"
 												loading="lazy" width="1085" height="1078" />
 											<figcaption>Fig 6. Summary of ICT FE Simulation Database</figcaption>
@@ -450,7 +323,7 @@
 											Building upon the highway pavement FE database, a GNN was constructed to predict the 
 											highway pavement structural response at each loading step. Unlike traditional data-driven 
 											models, this GNN uses a graph representation of pavement FE nodes, merging physics-based 
-											insights into the ML framework. The model enable the simulation of structural behavior under 
+											insights into the ML framework. The model enables the simulation of structural behavior under 
 											continuous tire loading, maintaining high accuracy while avoiding substantial increase in 
 											computational time. Recognizing the similarities between highway and airfield pavements, the 
 											GNN model, having been pre-trained on highway pavement datasets, was subsequently adapted to predict 
@@ -465,19 +338,19 @@
 										</p>
 
 										<ul style="margin-top: 0; padding-left: 1.5rem; margin-bottom: 1.00rem;">
-											<li>Full gear loading configurations, including D, 2D or 3D, are essential ofr accurate 3-D 
+											<li>Full gear loading configurations, including D, 2D or 3D, are essential for accurate 3-D 
 												FE analysis of airfield pavement structures, given the importance of aircraft gear dual 
 												spacing as a model feature.</li>
-											<li>Axel magnitude was found to be the governing factor affecting critical responses.</li>
+											<li>Axle load magnitude was found to be the governing factor affecting critical responses.</li>
 											<li>The critical tensile strain at the bottom of the AC layer can be found either in the 
-												longitudinal and the transverse directions, so both must be verified.</li>
+												longitudinal or the transverse direction, so both must be verified.</li>
 											<li>The runtime of airfield pavement simulations can be significantly reduced by using the 
 												Load Pass Approach (LPA).</li>
 											<li>The assembly of 817 flexible highway pavement 3-D FE simulations into a database 
 												enabled a visualization of tire-pavement interactions and the varying structural responses 
 												at different loading steps and structural depths.</li>
-											<li>The GNN model demonstrated an advantage over traditional data-drive models by 
-												effectively using a graph representation of pavement finite element (FE nodes).</li>
+											<li>The GNN model demonstrated an advantage over traditional data-driven models by 
+												effectively using a graph representation of the pavement finite element (FE) nodes.</li>
 											<li>The message-passing component of the pre-trained GNN model was used and kept static 
 												during training because its function closely mirrors the mechanistic analysis integral to 
 												FE analysis.</li>
@@ -498,7 +371,7 @@
 											<li>Analysis and visualization of FAA NAPTF data for construction cycles 1, 3, 5, and 7 provided 
 												insights into the behavior of pavement structures under aircraft loading.</li>
 											<li>Despite the additional complexities of airfield pavements, the relationship between load, 
-												thickness, material properties, and critical responses followed a similar patter as those of 
+												thickness, material properties, and critical responses followed a similar pattern as those of 
 												highway pavements.</li>
 											<li>Overlooking the complexities of the aircraft-airfield pavement interaction during the 
 												analysis could greatly underpredict critical pavement responses. The FE airfield 
@@ -509,9 +382,9 @@
 											    validate the FE model prior to conducting simulations.</li>
 											<li>Data-driven models such as physics-informed machine learning algorithms could be used 
 												to overcome computationally intensive processes while keeping the accuracy of the 
-												results given by a mechanistic analysis. By blending physics-based insights with ML 
+												results given by a mechanistic analysis. By blending physics-based insights with machine 
 												learning, the GNN model exhibited superior predictive accuracy compared to traditional 
-												data-driven models, achieving remarkable MSE values. Hyperparameter tuning is vital in 
+												data-driven models, achieving low mean squared errors (MSE). Hyperparameter tuning is vital in 
 											    optimizing the GNN model for performance and computational efficiency. Adapting a 
 											    pre-trained GNN model enabled the successful application of highway pavement analysis 
 											    patterns to airfield pavements through transfer learning.</li>
@@ -532,7 +405,7 @@
 													   <a href="https://www.linkedin.com/sharing/share-offsite/?url=https://www.johanncardenas.com/projects/FAA_Data.html" target="_blank" class="icon brands fa-linkedin" title="Share on LinkedIn"></a>
 												   </li>
 											   </ul>
-											   <p class="share-footer">This entry was last updated on January 3rd, 2026.</p>
+											   <p class="share-footer">This entry was last updated on December 9th, 2026.</p>
 										   </div>
 
 									</article>
