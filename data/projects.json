@@ -50,7 +50,7 @@
       "shortTitle": "ML-Based Models for Airfield Pavements",
       "image": "images/project/RP02_Cover.webp",
       "url": "projects/FAA_Data.html",
-      "excerpt": "This FAA project focused on combining field and synthetic data to develop and calibrate generalized prediction models for airfield pavement analysis, using advanced FEM modeling and physics-informed Machine Learning algorithms.",
+      "excerpt": "This FAA project combined full-scale test data from the FAA National Airport Pavement Test Facility with 3-D finite element simulations to build physics-informed machine learning models (graph neural networks) for fast airfield pavement response prediction. Final report published by the FAA as DOT/FAA/TC-26/39 (2026).",
       "pis": ["Imad L. Al-Qadi"],
       "advisor": null,
       "status": "Completed"
