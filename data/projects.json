@@ -17,10 +17,10 @@
       "shortTitle": "Quantification of Hydroplaning Risks",
       "image": "images/project/RP05_Cover.webp",
       "url": "projects/CCAT_Hydroplaning.html",
-      "excerpt": "This CCAT-sponsored project develops a computational framework to quantify tire–water–pavement interaction under wet surface conditions, assess its impact on pavement friction, and feed hydroplaning risk into an integrated asset management framework for treatment prioritization and scheduling.",
+      "excerpt": "This CCAT-sponsored project developed a computational framework that simulates tire–water–pavement interaction on measured pavement textures, showing that macrotexture and water film thickness govern hydroplaning, and built the resulting contact loss into safety performance functions for treatment prioritization. Final report published by ICT as ICT-26-023 (2026).",
       "pis": ["Imad L. Al-Qadi", "Yanfeng Ouyang"],
       "advisor": null,
-      "status": "Active"
+      "status": "Completed"
     },
     {
       "id": "acrp-fem",
