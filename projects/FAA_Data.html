@@ -118,7 +118,7 @@
 																				   </span>
 																				   <span class="infotext">
 																					   <span class="icon solid fa-clock"></span>
-																					   <span>10 min read</span>
+																					   <span>12 min read</span>
 																				   </span>
 																			   </div>
 																			   <ul class="social">
@@ -145,62 +145,64 @@
 											<strong>Al-Qadi I., Jayme A., Zhou Q., Cardenas J., Singh A., and Liu F. (2026)</strong> Machine-Learning-Based Prediction Models for Computationally Efficient Airfield Pavement Analysis. <em>Final Report DOT/FAA/TC-26/39</em>. Federal Aviation Administration, William J. Hughes Technical Center. <a href="https://www.airporttech.tc.faa.gov/Products/Airport-Pavement-Papers-Publications/Airport-Pavement-Detail/ArtMID/3684/ArticleID/3099/Machine-Learning-Based-Prediction-Models-for-Computationally-Efficient-Airfield-Pavement-Analysis">airporttech.tc.faa.gov</a>.
 										</div>
 							
+										<h3 class="entry-subtitle">At a Glance</h3>
+										<ul style="margin-top: 0; padding-left: 1.5rem; margin-bottom: 1.00rem;">
+											<li>A 3-D dynamic finite element (FE) model of flexible airfield pavement, validated against Construction Cycle 7 (CC7) instrumentation data from the FAA National Airport Pavement Test Facility (NAPTF).</li>
+											<li>A Load Pass Approach (LPA) that made full dual-tandem (2D) and dual-tridem (3D) gear simulations feasible, matching the conventional moving load within 2.5% on average.</li>
+											<li>23 full-gear simulations (eight D, eight 2D, seven 3D) with stress, strain, and displacement stored at every node and timestep.</li>
+											<li>A graph neural network (GNN) pretrained on highway pavement FE simulations and transferred to airfield pavements; the maximum vertical-strain error on the airfield test cases stayed below 60 &mu;&epsilon;.</li>
+										</ul>
+
 										<h3 class="entry-subtitle">Project Objectives</h3>
 										<p style="margin-bottom: 0.50rem;">
-											To address the limitations of current airfield pavement analysis tools, this project aimed to leverage 
-											advanced numerical modeling and physics-informed machine learning (PIML) techniques. It specifically focused on using 
-											graph neural networks (GNNs), chosen for their structural similarity to the finite element (FE) mesh, to predict airfield 
-											pavement structural responses. The objectives include the following:
+											To address the limitations of current airfield pavement analysis tools, this project leveraged
+											advanced numerical modeling and physics-informed machine learning (PIML). It focused on graph neural
+											networks (GNNs), chosen for their structural similarity to the finite element (FE) mesh, to predict airfield
+											pavement structural responses. The objectives were to:
 										</p>
 
 										<ul style="margin-top: 0; padding-left: 1.5rem; margin-bottom: 1.00rem;">
-											<li>Developing a tailored 3-D FE airfield pavement model that incorporates the complexities 
-												of heavy aircraft tire-airfield pavement interaction and validating the model's predictions 
-												using results from accelerated pavement testing (APT).</li>
-											<li>Creating a unified dataset for flexible airfield pavement responses by conducting FE 
-												simulations for selected cases to assess the influence of parameters such as layer 
-												thickness, material characterization, gear configuration, and load magnitude on critical responses.</li>
-											<li>Developing a GNN-based PIML model to predict full-scale highway pavement structural 
-												responses using the response data from 3-D highway pavement FE analyses.</li>
-											<li>Developing a model to predict structural responses of airfield pavements, combining the 
-												numerical matrix results from airfield pavement cases with transfer learning from the 
-												highway pavement PIML model.</li>
+											<li>Develop a tailored 3-D FE airfield pavement model that captures heavy aircraft tire&ndash;pavement interaction, and validate it against accelerated pavement testing (APT) results.</li>
+											<li>Create a unified dataset of flexible airfield pavement responses through FE simulations that isolate the effects of layer thickness, material characterization, gear configuration, and load magnitude.</li>
+											<li>Develop a GNN-based PIML model that predicts full-scale highway pavement responses from 3-D highway pavement FE analyses.</li>
+											<li>Predict airfield pavement responses by combining the airfield simulation matrix with transfer learning from the highway PIML model.</li>
 										</ul>
-
-
 
 										<h3 class="entry-subtitle">Practical Value</h3>
 										<p style="margin-bottom: 0.50rem;">
-											Accurate response prediction is not restricted to academic purposes in airfield engineering as it 
-											directly supports decisions on layer thickness, material selection, and performance expectations 
-											under evolving aircraft fleets. The FAA design process depends on critical responses as inputs, 
-											and when such responses are biased, the design could risk early distress and increased maintenance 
-											costs or lead to greater upfront construction costs due to overdesign. Additionally, improved 
-											response prediction is valuable for interpreting large-scale test results and to extend such results 
-											beyond the specific sections and loading cases tested.
+											Accurate response prediction is not an academic exercise in airfield engineering: it drives decisions on
+											layer thickness, material selection, and expected performance under an evolving aircraft fleet. FAARFIELD
+											uses layered elastic analysis to compute the critical responses that feed its failure models, which were
+											calibrated with full-scale NAPTF tests. When those responses are biased, a design can either risk early
+											distress and higher maintenance costs or carry the upfront cost of overdesign. Better response prediction
+											also helps interpret large-scale test results and extend them beyond the specific sections and loads tested.
 										</p>
+
 										<p style="margin-bottom: 0.50rem;">
-											From the perspective of a practitioner, the goal is not to replace FAARFIELD with a sophisticated 
-											FE modeling workflow for every project. FAARFIELD is effective because it is efficient and 
-											standardized for pavement design. The practical path is to use validated numerical modeling to 
-											strengthen simplified analytical methodologies and then embed it into the existing design 
-											workflow through either calibrated adjustment factors, response libraries, or reduced-order models 
-											that preserve mechanistic prediction while remaining fast enough for routine iterative use.
+											From a practitioner's perspective, the goal is not to replace FAARFIELD with a full FE workflow for every
+											project. FAARFIELD works because it is efficient and standardized. The practical path is to use validated
+											numerical modeling to strengthen the simplified analysis and embed it in the existing workflow through
+											calibrated adjustment factors, response libraries, or reduced-order models that keep mechanistic predictions
+											fast enough for routine, iterative use.
 										</p>
+
 										<p style="margin-bottom: 1.00rem;">
-											In that sense, advanced FE modeling is proposed as the backend engine of existing airfield flexible 
-											pavement design tools to i) improve reliability in response prediction for new gear types and higher 
-											tire inflation pressures, ii) guide calibration of response-based distress models, and iii) support 
-											integration strategies where mechanistic results inform existing FAA platforms instead of competing with them.
+											In that sense, advanced FE modeling is proposed as a backend engine for existing airfield flexible pavement
+											design tools: to i) improve response prediction for new gear types and higher tire inflation pressures,
+											ii) guide the calibration of response-based distress models, and iii) support integration strategies in which
+											mechanistic results inform FAA platforms instead of competing with them.
 										</p>
 
-
-										<h3 class="entry-subtitle">Methodology</h3>
+										<h3 class="entry-subtitle">3-D Finite Element Model</h3>
 										<p style="margin-bottom: 1.25rem;">
-											The research team adapted a previously validated FE model, originally designed for highway pavements, 
-											to account for the unique loading patterns aircraft impose on airfield pavements (see <strong>Figure 1</strong>). However, expanding 
-											the model to cover larger analysis domains significantly increased runtimes, especially for 3D 
-											configurations under full-gear loading, rendering them impractical.
+											The research team adapted a 3-D FE model previously validated against five instrumented highway sections
+											in four states to the loading that aircraft impose on airfield pavements (see <strong>Figure 1</strong>). The model,
+											built in ABAQUS, uses implicit dynamic analysis so that inertia and damping are captured. The P-401 asphalt
+											concrete (AC) is linear viscoelastic, with Prony series fitted to the dynamic modulus tests the FAA ran on the
+											CC7 mixtures (which matched a "weak" mix) and to a "strong" mix selected from the FHWA Long-Term Pavement
+											Performance (LTPP) database. The P-209 base, P-154 subbase, and subgrade are nonlinear and stress dependent, calibrated with
+											FAA triaxial test data. Layer interfaces follow Coulomb friction, with an elastic-stick model between AC lifts,
+											and a linear temperature profile is applied through the AC.
 										</p>
 
 										<div class="row">
@@ -210,22 +212,42 @@
 												alt="Highway and airfield finite element pavement models"
 												class="entry-fig-img"
 												loading="lazy" width="1219" height="721" />
-											<figcaption>Fig 1. Highway and Airfield FE Pavement Models </figcaption>
+											<figcaption>Fig 1. Highway and Airfield FE Pavement Models</figcaption>
 											</figure>
 										</div>
 										</div>
 										<br>
 
 										<p style="margin-bottom: 1.25rem;">
-											To address the runtime issues, a new loading approach, namely Load Pass Approach (LPA) was developed, 
-											and effectively reduced the size of the analysis domain (see <strong>Figure 2</strong> and <strong>Figure 3</strong>). This approach 
-											significantly decreased runtime without compromising the accuracy of the predictions. The airfield pavement 
-											model was further validated using the results of large-scale testing provided by the FAA. Specifically, the 
-											data from Construction Cycle 7, including the instrumentation response, pavement section geometry, material 
-											characterization, tire inflation pressure, and loading configurations were used for the validation process and 
-											for designing the numerical matrix.
+											Instead of a uniform circular load, each tire applies 3-D, nonuniform contact stresses. Analytical expressions
+											developed for truck tires were adapted to the seven-rib Boeing B777-300ER tire using imprints provided by the FAA
+											(see <strong>Figure 2</strong>). Wheel loads ranged from 34.5 to 65 kips at tire inflation pressures of 200 and 255 psi,
+											moving at a taxiing speed of 2.5 mph. The mesh was refined against layered elastic solutions to a 3% error
+											tolerance, with infinite elements at the far-field boundaries.
 										</p>
-										
+
+										<div class="row">
+										<div class="col-12" class="entry-fig-container">
+											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
+											<img src="../images/project/RP02_07.webp"
+												alt="Truck tire FE model, B777-300ER tire and imprint, and the seven-rib aircraft tire contact stress distribution"
+												class="entry-fig-img"
+												loading="lazy" width="1423" height="581" />
+											<figcaption>Fig 2. Prediction of Aircraft Tire Contact Stress Distribution</figcaption>
+											</figure>
+										</div>
+										</div>
+										<br>
+
+										<h3 class="entry-subtitle">Load Pass Approach</h3>
+										<p style="margin-bottom: 1.25rem;">
+											Earlier highway and airfield studies typically simulated half an axle and treated the opposite half as negligible.
+											That shortcut does not hold here: the NAPTF 2D and 3D gears have similar longitudinal and transverse spacings,
+											so the responses of neighboring tires overlap in both directions, and the GNN needs responses over the whole 3-D
+											domain rather than at a few critical points. The full gear therefore had to be simulated, and with the conventional
+											moving load (<strong>Figure 3</strong>), the long wheel path this requires made runtimes infeasible.
+										</p>
+
 										<div class="row">
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
@@ -233,12 +255,20 @@
 												alt="Conventional load approach logic"
 												class="entry-fig-img"
 												loading="lazy" width="1886" height="831" />
-											<figcaption>Fig 2. Conventional Load Approach Logic</figcaption>
+											<figcaption>Fig 3. Conventional Load Approach Logic</figcaption>
 											</figure>
 										</div>
 										</div>
 										<br>
-											
+
+										<p style="margin-bottom: 1.25rem;">
+											The Load Pass Approach (LPA) brings each following axle into a fixed "viewing window" only after the preceding
+											axle has advanced, and reverses the process on exit (<strong>Figure 4</strong>). This greatly shortens the wheel path
+											needed. For a 2D gear, LPA responses agreed with the conventional moving load within 2.50% on average across all
+											pavement layers (5.86% at most). The 3D gear could not be checked the same way because the conventional run was
+											computationally infeasible.
+										</p>
+
 										<div class="row">
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
@@ -246,24 +276,29 @@
 												alt="Load Pass Approach (LPA) logic"
 												class="entry-fig-img"
 												loading="lazy" width="1871" height="828" />
-											<figcaption>Fig 3. Load Pass Approach (LPA) Logic </figcaption>
+											<figcaption>Fig 4. Load Pass Approach (LPA) Logic</figcaption>
 											</figure>
 										</div>
 										</div>
 										<br>
 
+										<h3 class="entry-subtitle">Validation and Simulation Matrix</h3>
 										<p style="margin-bottom: 1.25rem;">
-											Despite the benefits of incorporating the LPA, conducting airfield pavement 
-											simulations was still computationally demanding, limiting the study to a selection of 23 cases. 
-											The cases could be categorized by the axle configuration, including eight D, eight 2D and seven 
-											3D gear configuration cases. Of these, 18 cases used the configuration of the South Section (see <strong>Figure 4</strong>), 
-											allowing the analysis of parameters such as axle loading, asphalt concrete (AC) characterization, 
-											and axle configuration. The remaining five cases used different configurations tested in the North 
-											Section (see <strong>Figure 5</strong>), facilitating the isolation of layer thickness effects on airfield pavement responses. Strain, 
-											stress, and displacement data were extracted for every node within the model at each timestep, creating 
-											an extensive dataset. This allows for outputs to be accessed from any location within the pavement domain.
-										</p>	
-										
+											The airfield model was validated against pressure cells and multidepth deflectometers in the CC7 South section,
+											using the initial trafficking passes while the pavement was still undamaged. Predicted vertical deflection in the
+											P-154 layer was within 0.0034&ndash;0.0054 in. of the measured 0.0764 in., and the vertical stress on the subgrade was
+											within 4.0&ndash;4.7 psi of the measured 20.7 psi.
+										</p>
+
+										<p style="margin-bottom: 1.25rem;">
+											Even with the LPA, a single 3D gear run could take more than a week on a high-performance computing system, so the
+											matrix originally planned (62 cases) was reduced to 23. Eighteen cases used the South section structure (3-in. P-401,
+											6-in. P-209, 20-in. P-154; <strong>Figure 5</strong>), crossing D, 2D, and 3D gears and several load levels with both AC
+											characterizations. The other five applied a 3D gear to the five North section structures (<strong>Figure 6</strong>) to
+											isolate the effect of layer thickness. Strain, stress, and displacement were stored at every node and timestep, so
+											any output can be retrieved anywhere in the pavement domain.
+										</p>
+
 										<div class="row">
 										<div class="col-12" class="entry-fig-container">
 											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
@@ -271,7 +306,7 @@
 												alt="South Section pavement structure"
 												style="display:block; width:50%; height:auto; margin:0 auto;"
 												loading="lazy" width="644" height="564" />
-											<figcaption>Fig 4. South Section Pavement Structure</figcaption>
+											<figcaption>Fig 5. South Section Pavement Structure</figcaption>
 											</figure>
 										</div>
 										</div>
@@ -284,26 +319,18 @@
 												alt="North Section pavement structure"
 												class="entry-fig-img"
 												loading="lazy" width="1204" height="781" />
-											<figcaption>Fig 5. North Section Pavement Structure</figcaption>
+											<figcaption>Fig 6. North Section Pavement Structure</figcaption>
 											</figure>
 										</div>
 										</div>
 										<br>
 
+										<h3 class="entry-subtitle">Graph Neural Network and Transfer Learning</h3>
 										<p style="margin-bottom: 1.25rem;">
-											Although the cases selected yielded rich datasets, the number of simulations was insufficient to 
-											ensure robust predictions in data-driven models. To overcome this limitation, the research team 
-											leveraged the benefits of transfer learning. Despite the differences in domain size and loading 
-											configurations between the highway and airfield pavement models, it was assumed that the 
-											interaction among factors and the response distribution patterns were similar. Consequently, 
-											insights obtained from highway pavement simulations could enhance the accuracy of predictions 
-											for airfield pavement scenarios, given the limited size of the airfield case datasets. Initially, 
-											a database was established (see <strong>Figure 6</strong>), collecting 3-D FE simulations of flexible 
-											highway pavements from the Illinois Center for Transportation (ICT) spanning the past two decades. This 
-											database provided a useful baseline for the graph neural network (GNN), documenting structural responses 
-											such as stress, strain, and displacement across various loading phases and locations within varying pavement 
-											structures. These responses were influenced by many factors, including loading conditions, the tire-pavement 
-											contact, pavement layer configuration, material characterization, and environmental variables such as temperature.
+											Twenty-three airfield simulations are too few to train a robust data-driven model. The team therefore turned to
+											transfer learning, assuming that the interactions among factors and the response patterns of airfield pavements
+											resemble those of highway pavements. A database of 817 flexible highway pavement 3-D FE simulations, collected at
+											the Illinois Center for Transportation (ICT) over two decades, served as the source (<strong>Figure 7</strong>).
 										</p>
 
 										<div class="row">
@@ -313,82 +340,104 @@
 												alt="Summary of the ICT finite element simulation database"
 												class="entry-fig-img"
 												loading="lazy" width="1085" height="1078" />
-											<figcaption>Fig 6. Summary of ICT FE Simulation Database</figcaption>
+											<figcaption>Fig 7. Summary of ICT FE Simulation Database</figcaption>
 											</figure>
 										</div>
 										</div>
 										<br>
-										
+
 										<p style="margin-bottom: 1.25rem;">
-											Building upon the highway pavement FE database, a GNN was constructed to predict the 
-											highway pavement structural response at each loading step. Unlike traditional data-driven 
-											models, this GNN uses a graph representation of pavement FE nodes, merging physics-based 
-											insights into the ML framework. The model enables the simulation of structural behavior under 
-											continuous tire loading, maintaining high accuracy while avoiding substantial increase in 
-											computational time. Recognizing the similarities between highway and airfield pavements, the 
-											GNN model, having been pre-trained on highway pavement datasets, was subsequently adapted to predict 
-											structural responses for airfield pavements under varied loading scenarios (D and 3D gear loading) 
-											via transfer learning. A selected number of 16 simulations conducted using the airfield pavement FE 
-											model was used to train the GNN model, while seven simulations were used for testing.
+											The source model is a GNN-based simulator with an encode&ndash;process&ndash;decode architecture. Each FE node becomes a
+											graph node carrying its coordinates, layer, material, contact stresses, and the stress, strain, and displacement
+											from the previous timestep, and the processor passes messages between neighboring nodes much as an FE solver
+											enforces equilibrium. Trained on 240 highway simulations (192/24/24 for training, validation, and testing; about
+											128,000 nodes and 277,000 edges each), the model predicts the next loading step from the current one. Ten
+											message-passing rounds with one previous state gave the best balance of accuracy and cost.
 										</p>
-						
+
+										<p style="margin-bottom: 1.25rem;">
+											For airfield pavements, the trained message-passing processor was frozen and reused, and only the encoder and decoder
+											were adapted to the two-to-four-times larger airfield graphs (<strong>Figure 8</strong>). Two strategies were compared:
+											<em>model scaling</em>, which adds a hidden layer and dropout to the encoder and decoder, and <em>graph pooling</em>,
+											which merges groups of four nodes into learned super-nodes before the processor. Sixteen airfield simulations were
+											used for training and seven for testing.
+										</p>
+
+										<div class="row">
+										<div class="col-12" class="entry-fig-container">
+											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
+											<img src="../images/project/RP02_08.webp"
+												alt="Transfer learning framework from the highway GNN to airfield pavements"
+												class="entry-fig-img"
+												loading="lazy" width="1388" height="799" />
+											<figcaption>Fig 8. Transfer Learning Framework</figcaption>
+											</figure>
+										</div>
+										</div>
+										<br>
+
+										<p style="margin-bottom: 1.25rem;">
+											Both adapted models reproduced the FE response fields closely (<strong>Figure 9</strong>). Model scaling showed its largest
+											errors at the top of the base (up to 57 &mu;&epsilon;), likely from overfitting, while graph pooling erred most at the top
+											of the subbase and subgrade (up to 46 &mu;&epsilon;). Errors at the bottom of the AC stayed below 5 &mu;&epsilon; with both
+											strategies.
+										</p>
+
+										<div class="row">
+										<div class="col-12" class="entry-fig-container">
+											<figure style="margin:0; text-align:center; width:clamp(320px, 50vw, 950px);">
+											<img src="../images/project/RP02_09.webp"
+												alt="Vertical strain fields from the FE simulation and the retrained GNN under D gear loading"
+												style="display:block; width:75%; height:auto; margin:0 auto;"
+												loading="lazy" width="1357" height="1605" />
+											<figcaption>Fig 9. Vertical Strain for D Gear Loading on the South Section: FE Simulation (top) and Retrained GNN with (a) Model Scaling and (b) Graph Pooling (bottom)</figcaption>
+											</figure>
+										</div>
+										</div>
+										<br>
+
+										<h3 class="entry-subtitle">Computational Savings</h3>
+										<p style="margin-bottom: 1.00rem;">
+											A single half-axle highway FE case typically needs several hours of input preparation, about 9 hours of analysis,
+											and about 8 hours of postprocessing. Training the source GNN took about a week on a two-GPU computing node, but once
+											trained it predicts a case in under 5 minutes on a laptop. Fine-tuning for airfield pavements through transfer learning
+											took under 2 hours, and each airfield prediction under 10 minutes.
+										</p>
+
 										<h3 class="entry-subtitle">Findings</h3>
 										<p style="margin-bottom: 0.50rem;">
 											The key findings of this project are:
 										</p>
 
 										<ul style="margin-top: 0; padding-left: 1.5rem; margin-bottom: 1.00rem;">
-											<li>Full gear loading configurations, including D, 2D or 3D, are essential for accurate 3-D 
-												FE analysis of airfield pavement structures, given the importance of aircraft gear dual 
-												spacing as a model feature.</li>
-											<li>Axle load magnitude was found to be the governing factor affecting critical responses.</li>
-											<li>The critical tensile strain at the bottom of the AC layer can be found either in the 
-												longitudinal or the transverse direction, so both must be verified.</li>
-											<li>The runtime of airfield pavement simulations can be significantly reduced by using the 
-												Load Pass Approach (LPA).</li>
-											<li>The assembly of 817 flexible highway pavement 3-D FE simulations into a database 
-												enabled a visualization of tire-pavement interactions and the varying structural responses 
-												at different loading steps and structural depths.</li>
-											<li>The GNN model demonstrated an advantage over traditional data-driven models by 
-												effectively using a graph representation of the pavement finite element (FE) nodes.</li>
-											<li>The message-passing component of the pre-trained GNN model was used and kept static 
-												during training because its function closely mirrors the mechanistic analysis integral to 
-												FE analysis.</li>
-											<li>To manage the larger graph sizes associated with airfield pavements, two model 
-												adaptation strategies were investigated: model scaling and graph pooling. Both models 
-												achieved acceptable testing errors.</li>
-											<li>While the model scaling approach may lead to higher prediction errors in the base layer 
-												due to overfitting, the graph pooling approach tends to introduce greater errors in the 
-												subbase and subgrade layers.</li>
+											<li>Full gear configurations (D, 2D, or 3D) are essential for accurate 3-D FE analysis of airfield pavements. Simplifying the gear to a single D configuration can significantly underestimate critical responses, especially in the unbound layers, and gear interaction becomes more noticeable in the AC as it gets thicker.</li>
+											<li>Load magnitude was the governing factor for critical responses: across all scenarios, higher loads induced higher critical responses. Because the AC is viscoelastic, successive axle passes compounded the critical strains.</li>
+											<li>The critical tensile strain at the bottom of the AC should be checked in both the longitudinal and transverse directions; it was longitudinal in the South section and transverse in the North section. A 3-D, nonuniform contact stress distribution should be considered.</li>
+											<li>The LPA significantly reduces the runtime of airfield simulations by letting axles enter and exit gradually instead of simulating the entire gear along the whole wheel path.</li>
+											<li>Assembling 817 highway pavement 3-D FE simulations into one database made it possible to visualize tire&ndash;pavement interaction across loading steps and depths; the axle load, layer configuration, and material characterization were the main drivers of critical responses.</li>
+											<li>By working on a graph representation of the FE nodes, the GNN outperformed traditional data-driven models. With one previous state and ten message-passing rounds, the one-step mean squared error (MSE) per node was as low as 1.21 &times; 10<sup>&minus;8</sup>.</li>
+											<li>The pretrained message-passing component was kept frozen during transfer learning, because the mechanics it mirrors are the same for highway and airfield pavements.</li>
+											<li>Both adaptation strategies reached acceptable testing errors (MSE of 1.24 &times; 10<sup>&minus;7</sup> for model scaling and 2.26 &times; 10<sup>&minus;7</sup> for graph pooling), with a trade-off in which layers each one predicts best.</li>
 										</ul>
 
 										<h3 class="entry-subtitle">Conclusions</h3>
 										<p style="margin-bottom: 0.50rem;">
 											The major conclusions of this project are as follows:
-										</p>	
-										
-										<ol class="entry-list-decimal" style="margin-bottom:0.25rem;">
-											<li>Analysis and visualization of FAA NAPTF data for construction cycles 1, 3, 5, and 7 provided 
-												insights into the behavior of pavement structures under aircraft loading.</li>
-											<li>Despite the additional complexities of airfield pavements, the relationship between load, 
-												thickness, material properties, and critical responses followed a similar pattern as those of 
-												highway pavements.</li>
-											<li>Overlooking the complexities of the aircraft-airfield pavement interaction during the 
-												analysis could greatly underpredict critical pavement responses. The FE airfield 
-												pavement model developed for this study accurately predicted pavement responses and 
-												could be used to generate an extensive database for any desired loading setup, pavement 
-												layer configuration, environmental condition, and material selection. Numerical analysis 
-											    could help extend the results of large-scale testing, provided that the data are used to 
-											    validate the FE model prior to conducting simulations.</li>
-											<li>Data-driven models such as physics-informed machine learning algorithms could be used 
-												to overcome computationally intensive processes while keeping the accuracy of the 
-												results given by a mechanistic analysis. By blending physics-based insights with machine 
-												learning, the GNN model exhibited superior predictive accuracy compared to traditional 
-												data-driven models, achieving low mean squared errors (MSE). Hyperparameter tuning is vital in 
-											    optimizing the GNN model for performance and computational efficiency. Adapting a 
-											    pre-trained GNN model enabled the successful application of highway pavement analysis 
-											    patterns to airfield pavements through transfer learning.</li>
+										</p>
+
+										<ol class="entry-list-decimal" style="margin-bottom:1.00rem;">
+											<li>Despite the added complexity of airfield pavements, the relationships between load, thickness, material properties, and critical responses followed patterns similar to those of highway pavements.</li>
+											<li>Overlooking the complexity of aircraft&ndash;pavement interaction can greatly underpredict critical responses. The validated FE airfield model can generate response databases for any loading setup, layer configuration, environmental condition, and material, and can extend the results of large-scale testing when those data are first used to validate it.</li>
+											<li>Physics-informed machine learning can bypass computationally intensive analyses while keeping the accuracy of mechanistic results. Hyperparameter tuning is vital for performance and cost, and adapting a pretrained GNN carried highway pavement response patterns over to airfield pavements through transfer learning.</li>
 										</ol>
+
+										<h3 class="entry-subtitle">Future Work</h3>
+										<ul style="margin-top: 0; padding-left: 1.5rem; margin-bottom: 1.00rem;">
+											<li>Develop a 3-D FE aircraft tire model so that contact stresses can be computed for any load and inflation pressure instead of being estimated empirically.</li>
+											<li>Expand the airfield FE dataset to more aircraft types, climates, and regions, and validate the model further with field-instrumented data from the latest NAPTF construction cycles.</li>
+											<li>Retrain the GNN periodically as the dataset grows, and test model scaling and graph pooling on a larger airfield dataset.</li>
+											<li>Use the GNN to generate augmented 3-D FE data and build a streamlined regression model for estimating critical responses in practice.</li>
+										</ul>
 
 										   <header>
 										   <hr class="entry-hr">
