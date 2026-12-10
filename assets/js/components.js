@@ -200,21 +200,16 @@
     function generateProjectCard(project, imageBasePath = '') {
         // Add status tag if present
         const statusTag = project.status ? `<span class="project-status-tag project-status-${project.status.toLowerCase()}">${project.status}</span>` : '';
-        // Disable Learn More button for ML-Based Prediction Models and Mechanistic Overload Permitting projects
-        const isMLProject = project.title && project.title.includes('ML‑Based Prediction Models');
+        // Disable Learn More button for the Mechanistic Overload Permitting project (results not yet public)
         const isOverloadProject = project.title && project.title.includes('Mechanistic Overload Permitting for Flexible Airfield Pavements via Damage Factors');
-        const learnMoreClass = (isMLProject || isOverloadProject) ? 'project-read-btn project-read-btn-disabled' : 'project-read-btn';
-        const learnMoreAttrs = (isMLProject || isOverloadProject) ? 'tabindex="-1" aria-disabled="true" onclick="return false;"' : '';
-        // Info icon for both
-        const infoIconML = `<span class="project-info-icon" tabindex="0"><i class="fas fa-info-circle"></i><span class="project-info-tooltip">The final report of this project is still under review and the results will become available once the document is published.</span></span>`;
+        const learnMoreClass = isOverloadProject ? 'project-read-btn project-read-btn-disabled' : 'project-read-btn';
+        const learnMoreAttrs = isOverloadProject ? 'tabindex="-1" aria-disabled="true" onclick="return false;"' : '';
         const infoIconOverload = `<span class="project-info-icon" tabindex="0"><i class="fas fa-info-circle"></i><span class="project-info-tooltip">This project is active, but access to the results is not yet enabled. Please check back soon for updates.</span></span>`;
         const pictureTag = `<picture><source srcset="${toWebP(imageBasePath + project.image)}" type="image/webp"><img src="${imageBasePath}${project.image}" alt="" loading="lazy" decoding="async" fetchpriority="low" /></picture>`;
-        const imageSection = isMLProject
-            ? `<div class="project-card-image">${infoIconML}${pictureTag}${statusTag}</div>`
-            : isOverloadProject
-                ? `<div class="project-card-image">${infoIconOverload}${pictureTag}${statusTag}</div>`
-                : `<div class="project-card-image"><a href="${basePath}${project.url}">${pictureTag}</a>${statusTag}</div>`;
-        const titleSection = (isMLProject || isOverloadProject)
+        const imageSection = isOverloadProject
+            ? `<div class="project-card-image">${infoIconOverload}${pictureTag}${statusTag}</div>`
+            : `<div class="project-card-image"><a href="${basePath}${project.url}">${pictureTag}</a>${statusTag}</div>`;
+        const titleSection = isOverloadProject
             ? `<h3>${project.title}</h3>`
             : `<h3><a href="${basePath}${project.url}">${project.title}</a></h3>`;
         return `
