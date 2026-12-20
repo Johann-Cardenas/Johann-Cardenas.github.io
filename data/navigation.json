@@ -66,8 +66,20 @@
       "type": "dropdown",
       "children": [
         {
+          "name": "Road Bike Project",
+          "url": "e-labs/road-bike/index.html"
+        },
+        {
           "name": "Gear3D",
           "url": "e-labs/gear3d/index.html"
+        },
+        {
+          "name": "PDF Studio",
+          "url": "e-labs/pdf-studio/index.html"
+        },
+        {
+          "name": "Cutline",
+          "url": "e-labs/cutline/index.html"
         },
         {
           "name": "QR Studio",

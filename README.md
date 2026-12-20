@@ -4,7 +4,7 @@
 [![License: CC BY 3.0](https://img.shields.io/badge/License-CC%20BY%203.0-lightgrey.svg?style=flat-square)](http://creativecommons.org/licenses/by/3.0/)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg?style=flat-square&logo=python)](https://www.python.org/)
 
-Welcome to the official repository of my personal website and scientific research tools. This project serves as both a professional portfolio and a collection of engineering applications — nine browser-based labs under `e-labs/`, plus Python utilities for civil engineering simulations and data visualization.
+Welcome to the official repository of my personal website and scientific research tools. This project serves as both a professional portfolio and a collection of engineering applications — twelve browser-based labs under `e-labs/`, plus Python utilities for civil engineering simulations and data visualization.
 
 Site lives at **[www.johanncardenas.com](https://www.johanncardenas.com)** — hosted on GitHub Pages from the `main` branch, served via the custom domain declared in `CNAME`.
 
@@ -99,13 +99,16 @@ Foundational runtime tokens declared on `:root` in `main.css`. Full list lives i
 
 ## 🧪 E-Labs
 
-Nine self-contained applications under `e-labs/`, each a standalone SPA with its
+Twelve self-contained applications under `e-labs/`, each a standalone SPA with its
 own stylesheet, its own theme bootstrap synced to the site's, and no build step.
 Everything runs in the browser — there is no API behind any of them, and the
 ones that take a file never upload it.
 
 | App | What it is | Notes |
 | :--- | :--- | :--- |
+| **Road Bike Project** | Digital twin of a Cannondale Synapse road bike — build, CAD, aero, structure, gearing, upgrades | Three.js; own LBM-LES wind tunnel and Abaqus frame model behind the data packs |
+| **PDF Studio** | Edit, convert, scan and protect PDFs — 32 tools | Local OCR and workflows, entirely on device |
+| **Cutline** | Short-form vertical video editor for TikTok, Reels and Shorts | WebGL2 compositor, beat sync, Whisper captions, WebCodecs MP4 export; nothing uploaded |
 | **Gear3D** | True-to-scale 3D visualizer of truck axle configurations and aircraft landing gear | Three.js. 22 FHWA trucks, 7 measured aircraft, 16 FAA gear configurations; FAA Order 5300.7 nomenclature implemented as a grammar |
 | **QR Studio** | Designed QR generator — shaped modules, gradients, logo excavation, frames | Its own ISO/IEC 18004 encoder; no runtime dependency |
 | **Stride Lab** | Running gait analysis from a phone clip — 40 biomechanical measurements | Pose estimation, gait-event detection and metrics computed **entirely on device**; ships an offline service worker |
