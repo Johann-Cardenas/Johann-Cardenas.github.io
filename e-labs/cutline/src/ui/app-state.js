@@ -213,6 +213,19 @@ export class App {
         });
     }
 
+    /** Put only the sound of a video on an audio track (extract audio). */
+    addAudioOf(m, at = this.T) {
+        return this.commit(`Audio of ${m.name}`, (p) => {
+            const c = createClip('audio', { mediaId: m.id, label: m.name.replace(/\.[^.]+$/, '') + ' (audio)' });
+            c.in = 0; c.out = m.duration; c.duration = m.duration;
+            let t = p.tracks.find((x) => x.kind === 'audio' && !x.locked);
+            if (!t) t = addTrack(p, 'audio');
+            placeClip(p, c, at, t.id);
+            this.sel = new Set([c.id]);
+            return c;
+        });
+    }
+
     async importFiles(files, { where = 'main', at, place = true } = {}) {
         const out = [];
         let k = 0;

@@ -8,6 +8,7 @@
 import { h, icon, iconBtn, clear, menu, select, promptBox, toast } from './dom.js';
 import { clipById, trackById, mainTrack, TRACK_ACCEPTS } from '../engine/project.js';
 import {
+    arrangeLayer, fadeClips, loopToFill,
     splitClip, trimClip, rollEdit, slipEdit, slideEdit, moveClip, deleteClips, duplicateClips, freezeFrame,
     detachAudio, linkToMain, setMagnetic, groupClips, ungroupClips, addTrack, snapCandidates, snapTime, addMarker,
     copyAttributes, pasteAttributes, mainClips, setTransition, clipsOn
@@ -29,8 +30,8 @@ export class TimelineView {
         this.pps = app.settings.zoom; // pixels per second
         this.clipboardAttrs = null;
         this.build();
-        app.on('change', () => this.render());
-        app.on('select', () => this.render());
+        app.on('change', () => this.schedule());
+        app.on('select', () => this.schedule());
         app.on('time', () => this.placePlayhead());
         app.on('strips', () => this.drawVisible());
         app.on('mix', () => this.drawRuler());
@@ -120,7 +121,14 @@ export class TimelineView {
     /* ---------- layout ---------- */
     contentWidth() { return Math.max(this.scroll.clientWidth - headW(), (this.app.duration() + 20) * this.pps); }
 
+    /** One rebuild per frame however many edits and selection changes land in it. */
+    schedule() {
+        if (this.raf) return;
+        this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); });
+    }
+
     render() {
+        if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
         const app = this.app, p = app.p;
         this.renderBar();
         const W = this.contentWidth();
@@ -128,6 +136,7 @@ export class TimelineView {
         clear(this.rows);
         this.laneEls = new Map();
         this.clipEls = new Map();
+        this.clipH = new Map();
         for (const t of p.tracks) {
             const ht = t.height || (t.kind === 'main' ? 64 : t.kind === 'audio' ? 48 : 40);
             const head = this.trackHead(t);
@@ -135,7 +144,7 @@ export class TimelineView {
             this.laneEls.set(t.id, lane);
             const row = h('div.cl-tl__row', { style: { height: ht + 'px' } }, head, lane);
             this.rows.appendChild(row);
-            for (const c of p.clips.filter((x) => x.trackId === t.id)) lane.appendChild(this.clipEl(c, t, ht));
+            for (const c of p.clips.filter((x) => x.trackId === t.id)) { lane.appendChild(this.clipEl(c, t, ht)); this.clipH.set(c.id, ht - 6); }   // box is ht-4 with a 1px border
             if (t.kind === 'main') this.addTransitionButtons(lane, ht);
         }
         // linked-audio guides
@@ -265,7 +274,7 @@ export class TimelineView {
             if (R < x0 || L > x1) continue;
             const cv = el.querySelector('canvas');
             const vis0 = Math.max(L, x0), vis1 = Math.min(R, x1);
-            const w = Math.max(1, Math.round(vis1 - vis0)), hh = el.clientHeight || 40;
+            const w = Math.max(1, Math.round(vis1 - vis0)), hh = this.clipH.get(id) || 40;   // not clientHeight: that forces a layout per clip
             const dpr = Math.min(2, devicePixelRatio || 1);
             cv.width = w * dpr; cv.height = hh * dpr;
             cv.style.width = w + 'px'; cv.style.height = hh + 'px';
@@ -339,9 +348,14 @@ export class TimelineView {
         const ctx = cv.getContext('2d');
         ctx.scale(dpr, dpr);
         const sx = this.scroll.scrollLeft;
-        const style = getComputedStyle(this.root);
-        const ink = style.getPropertyValue('--cl-muted').trim() || '#8aa';
-        const accent = style.getPropertyValue('--cl-accent').trim() || '#22d3d1';
+        // Reading computed style right after a rebuild forces a full style pass
+        // (8 ms here), so the two colours are read once per theme.
+        const theme = document.documentElement.dataset.theme || '';
+        if (!this.inks || this.inks.theme !== theme) {
+            const style = getComputedStyle(this.root);
+            this.inks = { theme, ink: style.getPropertyValue('--cl-muted').trim() || '#8aa', accent: style.getPropertyValue('--cl-accent').trim() || '#22d3d1' };
+        }
+        const { ink, accent } = this.inks;
         ctx.clearRect(0, 0, w, RULER_H);
         const steps = [1 / 30, 1 / 10, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
         const major = steps.find((s) => s * this.pps >= 70) || 600;
@@ -658,6 +672,25 @@ export class TimelineView {
         }
         if (!onMain && (c.kind === 'audio' || c.kind === 'video' || c.kind === 'text' || c.kind === 'sticker')) {
             items.push({ label: c.linkTo ? 'Unlink from main track' : 'Link to main track (moves with it)', icon: 'link', onClick: () => app.commit('Link', (q) => { const x = clipById(q, id); if (x.linkTo) x.linkTo = null; else linkToMain(q, id); }) });
+        }
+        if (!onMain && c.transform) {
+            const arr = (op, label) => () => app.commit(label, (q) => arrangeLayer(q, ids, op));
+            items.push('-',
+                { label: 'Bring to front', icon: 'angle-double-up', key: 'Ctrl+Shift+]', onClick: arr('front', 'Bring to front') },
+                { label: 'Bring forward', icon: 'angle-up', key: 'Ctrl+]', onClick: arr('forward', 'Bring forward') },
+                { label: 'Send backward', icon: 'angle-down', key: 'Ctrl+[', onClick: arr('backward', 'Send backward') },
+                { label: 'Send to back', icon: 'angle-double-down', key: 'Ctrl+Shift+[', onClick: arr('back', 'Send to back') });
+        }
+        if (c.anim || c.audio) {
+            items.push({ label: 'Fade in and out', icon: 'adjust', onClick: () => app.commit('Fade in and out', (q) => fadeClips(q, ids, { seconds: 0.5 })) },
+                { label: 'Animate…', icon: 'running', onClick: () => app.emit('panel', { tab: 'motion' }) });
+        }
+        if (!onMain && c.mediaId && (c.kind === 'audio' || c.kind === 'video')) {
+            items.push({ label: 'Loop to the end of the video', icon: 'redo', title: 'Repeats the clip end to end until the edit ends', onClick: () => {
+                let n = 0;
+                app.commit('Loop to fill', (q) => { n = loopToFill(q, id, Math.max(app.duration(), c.start + c.duration)).length; });
+                if (!n) toast('Nothing to fill: the clip already reaches the end, or the next clip on its row is in the way.', 'info', 3000);
+            } });
         }
         if (c.mediaId) items.push({ label: 'Replace media…', icon: 'exchange-alt', onClick: () => app.emit('replace-media', id) });
         items.push('-',

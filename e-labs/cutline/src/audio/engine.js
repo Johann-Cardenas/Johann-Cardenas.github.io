@@ -114,10 +114,16 @@ export class AudioEngine {
     play(T) {
         const ctx = this.ensureCtx();
         this.playing = true;
-        this.offset = T;
-        this.startedAt = ctx.currentTime;
-        this.perfStart = performance.now();
+        this.anchor(T);
         this.startSource(T);
+    }
+
+    /** Re-base the clock at timeline T on whichever clock is live now. */
+    anchor(T) {
+        this.offset = T;
+        this.perfStart = performance.now();
+        this.onCtx = !!(this.ctx && this.ctx.state === 'running');
+        this.startedAt = this.ctx ? this.ctx.currentTime : 0;
     }
 
     startSource(T) {
@@ -134,7 +140,7 @@ export class AudioEngine {
     restartSource() {
         if (!this.playing) return;
         const T = this.time();
-        this.offset = T; this.startedAt = this.ctx.currentTime; this.perfStart = performance.now();
+        this.anchor(T);
         this.startSource(T);
     }
 
@@ -145,7 +151,16 @@ export class AudioEngine {
     /** Master clock: the audio hardware clock when playing. */
     time() {
         if (!this.playing) return this.offset;
-        if (this.ctx && this.ctx.state === 'running') return this.offset + (this.ctx.currentTime - this.startedAt);
+        const running = !!(this.ctx && this.ctx.state === 'running');
+        // The context resumes asynchronously (autoplay policy). Its currentTime
+        // was frozen while suspended, so switching clocks without re-anchoring
+        // made the playhead jump on the first play after load.
+        if (running !== this.onCtx) {
+            const T = this.onCtx ? this.offset + (this.ctx.currentTime - this.startedAt) : this.offset + (performance.now() - this.perfStart) / 1000;
+            this.anchor(T);
+            if (running && this.mix) this.startSource(T);   // the source started while silent: restart it in sync
+        }
+        if (this.onCtx) return this.offset + (this.ctx.currentTime - this.startedAt);
         return this.offset + (performance.now() - this.perfStart) / 1000;
     }
 

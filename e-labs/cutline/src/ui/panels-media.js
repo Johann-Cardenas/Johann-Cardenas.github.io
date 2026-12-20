@@ -5,6 +5,7 @@ import { h, icon, btn, iconBtn, clear, menu, promptBox, toast, pickFiles, fmtByt
 import { LICENSE_SOURCES } from '../engine/platform.js';
 import { shortDuration } from '../engine/util.js';
 import { store } from '../media/store.js';
+import { classifyLink, fetchLink } from '../media/link.js';
 
 export const ACCEPT = 'video/*,image/*,audio/*,.srt,.vtt,.cube,.ttf,.otf,.woff,.woff2,.cutline,.json,.gif,.mkv,.mov,.m4a,.wav,.mp3,.ogg,.webm,.flac,.aac,.opus';
 const TAG_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#22d3d1', '#6366f1', '#e5e7eb'];
@@ -36,6 +37,7 @@ export function mediaPanel(app, root) {
             btn('Import', async () => { const fs = await pickFiles({ accept: ACCEPT }); if (fs.length) app.importAny(fs); }, { icon: 'file-import', primary: true }),
             btn('Record', () => app.emit('capture'), { icon: 'video', title: 'Record with the camera (multi-segment, teleprompter, timer)' }),
             btn('Voiceover', () => app.emit('voiceover'), { icon: 'microphone' })),
+        linkRow(app),
         search,
         h('div.cl-chips', null, [['all', 'All'], ['video', 'Video'], ['image', 'Images'], ['audio', 'Audio'], ['fav', 'Favourites'], ['unused', 'Unused']].map(([k, l]) =>
             h('button.cl-chip', { type: 'button', 'aria-pressed': st.filter === k ? 'true' : 'false', onclick: () => { st.filter = k; app.emit('panel-refresh'); } }, l))),
@@ -111,6 +113,8 @@ export function mediaMenu(app, m, x, y) {
         '-'
     ];
     if (m.hasAudio || m.kind === 'audio') {
+        if (m.kind !== 'audio') items.push({ label: 'Add its audio only', icon: 'music', onClick: () => app.addAudioOf(m, app.T) });
+        items.push({ label: 'Save audio as MP3', icon: 'file-audio', onClick: () => saveMP3(app, m) });
         items.push({ label: 'Transcribe (captions)', icon: 'closed-captioning', onClick: () => app.emit('panel', { tab: 'captions', transcribe: m.id }) });
         items.push({ label: 'Analyse beats, key and sections', icon: 'drum', onClick: () => app.analyzeMusic(m.id) });
     }
@@ -168,4 +172,56 @@ async function cleanup(app) {
             { label: 'Delete orphaned files', primary: true, onClick: async () => { for (const id of orphans) await store.deleteMedia(id); toast(`Deleted ${orphans.length} file(s).`, 'success'); app.emit('panel-refresh'); } }
         ]
     });
+}
+
+/* ---------------- import from a link ---------------- */
+
+function linkRow(app) {
+    const input = h('input.cl-input', { type: 'url', placeholder: 'Paste a link to a media file', 'aria-label': 'Media link', inputmode: 'url' });
+    const go = () => { const v = input.value.trim(); if (v) importLink(app, v).then((ok) => { if (ok) input.value = ''; }); };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    return h('div.cl-linkrow', null, input, iconBtn('link', 'Add from link', go));
+}
+
+/** Import a pasted link. Streaming-site links get an explanation instead. */
+export async function importLink(app, text) {
+    const info = classifyLink(text);
+    if (info.kind === 'invalid') { toast('That is not a web link.', 'error'); return false; }
+    if (info.kind === 'stream') { streamSiteDialog(info.site); return false; }
+    const t = toast('Downloading from the link…', 'info', 120000);
+    try {
+        const f = await fetchLink(text);
+        t.remove();
+        await app.importAny([f]);
+        return true;
+    } catch (e) {
+        t.remove();
+        toast(e.message, 'error', 8000);
+        return false;
+    }
+}
+
+function streamSiteDialog(site) {
+    const yt = site === 'YouTube';
+    modal(`${site} links can't be imported`, h('div', null,
+        h('p', null, `Cutline runs entirely in your browser on a static page. ${site} does not serve a downloadable file at its links, its streams are locked to its own player, and its terms do not allow downloading outside its apps. The only way around that is a server that rips the stream, which would also send your link to a third party, so Cutline does not do it.`),
+        h('p', null, h('strong', null, 'What works instead')),
+        h('ul.cl-list', null,
+            yt ? h('li', null, 'Your own uploads: YouTube Studio → Content → ⋮ → Download gives you the MP4. Drop it here.') : h('li', null, `Your own posts: ${site} lets you download your own content from its app or account data export.`),
+            yt ? h('li', null, 'Free music for videos: the YouTube Audio Library (YouTube Studio → Audio Library) downloads MP3s you may use.') : null,
+            h('li', null, 'Any audio or video file you have: drop it on the editor, or paste a direct file link (one ending in .mp3, .mp4, .wav …) from a site that allows downloads.'),
+            h('li', null, 'Then: right-click the media → "Add its audio only" to edit just the sound, and "Save audio as MP3" to get an MP3.'))));
+}
+
+async function saveMP3(app, m) {
+    const a = app.lib.getAudio(m.id);
+    if (!a) { toast('The audio for this file is not decoded yet.', 'error'); return; }
+    const t = toast('Encoding MP3…', 'info', 120000);
+    try {
+        const { encodeMP3 } = await import('../export/mp3.js');
+        const blob = await encodeMP3(a.channels, a.sr, { onProgress: (f) => { t.textContent = `Encoding MP3… ${Math.round(f * 100)}%`; } });
+        t.remove();
+        const { download } = await import('./dom.js');
+        download(blob, m.name.replace(/\.[^.]+$/, '') + '.mp3');
+    } catch (e) { t.remove(); toast(e.message, 'error', 8000); }
 }

@@ -9,7 +9,7 @@ import { num, bool, choice, color, labeled, valueAt, tauOf } from './fields.js';
 import { curveEditor, colorWheel } from './curve-editor.js';
 import { clipById, mainTrack, ASPECTS, FPS_CHOICES, HSL_BANDS, defaultColor, createClip } from '../engine/project.js';
 import { EFFECTS, BLEND_MODES, LOOKS, TEXT_PRESETS, FONTS, SHAPES, STICKER_EMOJI } from '../engine/catalog.js';
-import { ANIM_IN, ANIM_OUT, ANIM_LOOP, EASINGS } from '../engine/keyframes.js';
+import { ANIM_IN, ANIM_LABELS, ANIM_OUT, ANIM_LOOP, EASINGS } from '../engine/keyframes.js';
 import { SPEED_PRESETS, applyPresetOnBeat, SPEED_MIN, SPEED_MAX } from '../engine/time.js';
 import { retimeSnapped, relayout, LAYOUTS, applyLayout, ATTRIBUTE_GROUPS, pasteAttributes } from '../engine/timeline.js';
 import { VOICE_FX } from '../engine/mixer.js';
@@ -25,9 +25,11 @@ export class Inspector {
         this.root = root;
         this.open = new Map();
         this.tab = 'edit';
-        app.on('select', () => this.render());
-        app.on('change', () => this.render());
-        app.on('media', () => this.render());
+        // Rebuilds are batched to one per frame: a commit that also changes the
+        // selection used to rebuild the whole inspector twice, synchronously.
+        app.on('select', () => this.schedule(true));
+        app.on('change', () => this.schedule(false));
+        app.on('media', () => this.schedule(true));
         app.on('time', () => { if (!app.playing && this.hasKeyframes()) this.soon(); });
         app.on('play', (on) => { if (!on) this.soon(); });
         app.on('paste-attributes', (ids) => this.pasteDialog(ids));
@@ -35,7 +37,18 @@ export class Inspector {
     }
 
     hasKeyframes() { const c = this.app.primary(); return !!(c && Object.keys(c.keyframes || {}).length); }
-    soon() { clearTimeout(this.t); this.t = setTimeout(() => this.render(), 60); }
+    soon() { clearTimeout(this.t); this.t = setTimeout(() => this.render(true), 60); }
+    schedule(force) {
+        this.force = this.force || force;
+        if (this.raf) return;
+        this.raf = requestAnimationFrame(() => { this.raf = 0; const f = this.force; this.force = false; this.render(f); });
+    }
+    /** What the inspector shows, as a string: an edit elsewhere does not rebuild it. */
+    viewKey() {
+        const app = this.app, p = app.p, c = app.primary();
+        if (!c) return 'p' + JSON.stringify({ ...p, clips: p.clips.length, modified: 0, media: Object.keys(p.media) });
+        return 'c' + [...app.sel].join(',') + JSON.stringify([app.selected(), c.mediaId && p.media[c.mediaId], this.tab, app.beats().beats.length]);
+    }
 
     sec(title, body, opts = {}) {
         const key = (this.kindKey || '') + ':' + title;
@@ -44,8 +57,11 @@ export class Inspector {
         return s;
     }
 
-    render() {
+    render(force = true) {
         if (this.root.contains(document.activeElement) && document.activeElement.matches('input[type=text],textarea,input[type=number]')) return;
+        const key = this.viewKey();
+        if (!force && key === this.lastKey) return;
+        this.lastKey = key;
         const scroll = this.root.scrollTop;
         const app = this.app;
         const c = app.primary();
@@ -57,7 +73,7 @@ export class Inspector {
             this.root.appendChild(this.header(c, n));
             for (const s of this.sectionsFor(c)) if (s) this.root.appendChild(s);
         }
-        this.root.scrollTop = scroll;
+        if (scroll) this.root.scrollTop = scroll;
     }
 
     header(c, n) {
@@ -150,12 +166,12 @@ export class Inspector {
         const row = (key, list, label) => {
             const a = c.anim[key];
             return h('div.cl-anim', null,
-                labeled(label, select(list.map((x) => [x, PRETTY(x)]), a.type, (v) => app.commit(`${label} animation`, (q) => { for (const id of app.sel) { const x = clipById(q, id); if (x && x.anim) x.anim[key].type = v; } }))),
+                labeled(label, select(list.map((x) => [x, ANIM_LABELS[x] || PRETTY(x)]), a.type, (v) => app.commit(`${label} animation`, (q) => { for (const id of app.sel) { const x = clipById(q, id); if (x && x.anim) x.anim[key].type = v; } }))),
                 key === 'loop'
                     ? num(app, c, 'anim.loop.period', 'Period', { min: 0.2, max: 4, step: 0.05, unit: 's', kf: false, def: 1.2 })
                     : num(app, c, `anim.${key}.duration`, 'Length', { min: 0.1, max: Math.max(0.2, Math.min(3, c.duration)), step: 0.05, unit: 's', kf: false, def: 0.4 }));
         };
-        return this.sec('Animation', [row('in', ANIM_IN, 'In'), row('out', ANIM_OUT, 'Out'), row('loop', ANIM_LOOP, 'Loop')], { open: c.kind === 'text' || c.kind === 'sticker' });
+        return this.sec('Animation', [row('in', ANIM_IN, 'In'), row('out', ANIM_OUT, 'Out'), row('loop', ANIM_LOOP, 'Loop'), h('button.cl-linkbtn', { type: 'button', onclick: () => app.emit('panel', { tab: 'motion' }) }, icon('running'), ' Browse the motion library')], { open: c.kind === 'text' || c.kind === 'sticker' });
     }
 
     /* ---------------- speed ---------------- */

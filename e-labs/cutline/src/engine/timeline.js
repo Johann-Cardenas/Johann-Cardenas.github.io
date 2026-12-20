@@ -752,3 +752,128 @@ export function applyLayout(p, ids, key) {
         c.transform.x = 0; c.transform.y = 0; c.transform.scale = 1; c.transform.rotation = 0;
     });
 }
+
+/* ---------- layering ---------- */
+
+/** Stacking position of a track among the visual tracks: 0 is the top. */
+const visualTracks = (p) => p.tracks.filter((t) => t.kind !== 'audio');
+
+/**
+ * Change which layer a clip draws on. Layer order is track order (a track
+ * nearer the top of the list draws over the ones below it), so moving a
+ * clip forward means moving it just above the next clip it overlaps: onto
+ * an existing track when that one accepts the clip and has room, otherwise
+ * onto a new track inserted there. Clips that do not overlap in time are
+ * not "in the way", so they do not count.
+ * Main-track clips are the base layer and stay put. A track the move
+ * leaves empty is removed, so repeated presses do not pile up lanes.
+ * op: 'front' | 'forward' | 'backward' | 'back'. Returns ids moved.
+ */
+export function arrangeLayer(p, ids, op) {
+    const main = mainTrack(p);
+    const moved = [];
+    const list = ids.map((id) => clipById(p, id)).filter((c) => c && c.trackId !== main.id && trackKindFor(c.kind) !== 'audio');
+    // forward/front: handle the topmost first so clips keep their relative order
+    const vi = (c) => visualTracks(p).findIndex((t) => t.id === c.trackId);
+    list.sort((a, b) => (op === 'front' || op === 'forward' ? vi(a) - vi(b) : vi(b) - vi(a)));
+    for (const c of list) {
+        // effect rows (adjustment layers, effects) stay above content: they
+        // act on everything under them, so content never jumps over them
+        const fx = c.kind === 'effect' || c.kind === 'adjustment';
+        const vis = visualTracks(p).filter((t) => fx ? t.kind === 'effect' || t.kind === 'main' : t.kind !== 'effect');
+        const from = trackById(p, c.trackId);
+        const fi = vis.indexOf(from), mi = vis.indexOf(main);
+        const fits = (t) => t && t !== from && t.kind !== 'main' && !t.locked && TRACK_ACCEPTS[t.kind].includes(c.kind) && isFree(p, t.id, c.start, c.start + c.duration, new Set([c.id]));
+        // only clips that overlap this one in time are "in the way"
+        const blocks = (t) => p.clips.some((x) => x.trackId === t.id && x.id !== c.id && x.start < c.start + c.duration - 1e-6 && x.start + x.duration > c.start + 1e-6);
+        const above = vis.slice(0, fi).filter(blocks), below = vis.slice(fi + 1, mi).filter(blocks);
+        let target = null, insertAt = -1;
+        if (op === 'forward' || op === 'front') {
+            if (!above.length) continue;                            // already over everything it touches
+            const over = op === 'front' ? above[0] : above.at(-1);  // the blocker to go above
+            const bi = vis.indexOf(over);
+            if (bi > 0 && fits(vis[bi - 1]) && (op === 'forward' || bi - 1 === 0)) target = vis[bi - 1];
+            else insertAt = p.tracks.indexOf(over);
+        } else if (op === 'backward' || op === 'back') {
+            if (!below.length) continue;
+            const under = op === 'back' ? below.at(-1) : below[0];
+            const bi = vis.indexOf(under);
+            if (bi + 1 < mi && fits(vis[bi + 1]) && (op === 'backward' || bi + 1 === mi - 1)) target = vis[bi + 1];
+            else insertAt = p.tracks.indexOf(under) + 1;
+        } else continue;
+        if (!target) {
+            target = createTrack(trackKindFor(c.kind));
+            p.tracks.splice(insertAt, 0, target);
+        }
+        c.trackId = target.id;
+        moved.push(c.id);
+        if (!p.clips.some((x) => x.trackId === from.id) && !from.locked) p.tracks.splice(p.tracks.indexOf(from), 1);
+    }
+    return moved;
+}
+
+/* ---------- fades ---------- */
+
+/**
+ * Fade clips in and/or out: a visual fade through the clip's in/out
+ * animation and, for clips with sound, the audio fade. `seconds` is capped
+ * at half the clip so an in and an out fade never overlap.
+ */
+export function fadeClips(p, ids, { fadeIn = true, fadeOut = true, seconds = 0.5 } = {}) {
+    for (const id of ids) {
+        const c = clipById(p, id);
+        if (!c) continue;
+        const d = Math.max(0, Math.min(seconds, c.duration / 2));
+        if (c.anim) {
+            if (fadeIn) c.anim.in = { ...c.anim.in, type: d > 0 ? 'fade' : 'none', duration: d || c.anim.in.duration };
+            if (fadeOut) c.anim.out = { ...c.anim.out, type: d > 0 ? 'fade' : 'none', duration: d || c.anim.out.duration };
+        }
+        if (c.audio) {
+            if (fadeIn) c.audio.fadeIn = d;
+            if (fadeOut) c.audio.fadeOut = d;
+        }
+    }
+}
+
+/* ---------- loop to fill ---------- */
+
+/**
+ * Extend a media clip past the end of its source by repeating it: copies of
+ * the clip go end to end on the same track until `until` (seconds on the
+ * timeline), the last one trimmed to fit, all grouped with the original so
+ * they move together. Stops early at the next clip on the track. Each seam
+ * gets a short audio crossfade so the loop point does not click.
+ * Returns the ids of the copies.
+ */
+export function loopToFill(p, id, until, { seam = 0.02 } = {}) {
+    const c = clipById(p, id);
+    if (!c || !hasSourceRange(c) || c.freeze || c.trackId === mainTrack(p).id) return [];
+    const f = frame(p);
+    const next = clipsOn(p, c.trackId).find((x) => x.id !== c.id && x.start >= c.start + c.duration - 1e-6);
+    const limit = Math.min(until, next ? next.start : Infinity);
+    if (limit - (c.start + c.duration) < f) return [];
+    c.group = c.group || uid('g');
+    if (c.audio) c.audio.fadeOut = Math.max(c.audio.fadeOut || 0, seam);
+    const made = [];
+    let at = c.start + c.duration;
+    while (limit - at >= f && made.length < 500) {
+        const k = deepClone(c);
+        k.id = uid('c');
+        k.start = toFrame(at, p.canvas.fps);
+        k.transitionIn = null;
+        if (k.linkTo) k.linkOffset = (c.linkOffset || 0) + (k.start - c.start);
+        if (k.audio) { k.audio.fadeIn = seam; k.audio.fadeOut = seam; }
+        const room = limit - k.start;
+        if (room < k.duration - 1e-6) {
+            const v = meanSpeed(k);
+            k.duration = toFrame(room, p.canvas.fps);
+            if (!k.reverse) k.out = k.in + k.duration * v; else k.in = k.out - k.duration * v;
+            if (k.anim) k.anim.out = { ...k.anim.out };
+        }
+        if (k.duration < f) break;
+        p.clips.push(k);
+        made.push(k.id);
+        at = k.start + k.duration;
+    }
+    return made;
+}

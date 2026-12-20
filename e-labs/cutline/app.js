@@ -11,16 +11,17 @@ import { h, icon, btn, iconBtn, clear, toast, menu, pickFiles, download } from '
 import { TimelineView } from './src/ui/timeline-view.js';
 import { Preview } from './src/ui/preview.js';
 import { Inspector } from './src/ui/inspector.js';
-import { mediaPanel, ACCEPT } from './src/ui/panels-media.js';
+import { mediaPanel, ACCEPT, importLink } from './src/ui/panels-media.js';
 import { audioPanel } from './src/ui/panels-audio.js';
 import { textPanel, stickerPanel, effectsPanel, transitionsPanel, filtersPanel } from './src/ui/panels-create.js';
 import { captionsPanel } from './src/ui/panels-captions.js';
+import { motionPanel } from './src/ui/panels-motion.js';
 import { toolsPanel, templatesPanel, notesPanel } from './src/ui/panels-tools.js';
 import { exportDialog, projectsDialog, versionsDialog, loudnessDialog, shortcutsDialog } from './src/ui/dialogs.js';
 import { captureDialog, voiceoverDialog, ttsDialog } from './src/ui/capture.js';
 import { openPalette } from './src/ui/palette.js';
 import { clipById, createClip, mainTrack, trackById, createProject, migrate, validateProject } from './src/engine/project.js';
-import { duplicateClips, addMarker, placeClip, insertOnMain, trimClip, relayout, copyAttributes } from './src/engine/timeline.js';
+import { duplicateClips, addMarker, placeClip, insertOnMain, trimClip, relayout, copyAttributes, arrangeLayer } from './src/engine/timeline.js';
 import { mat3inv, applyH } from './src/engine/geometry.js';
 import { FONTS } from './src/engine/catalog.js';
 import { store } from './src/media/store.js';
@@ -34,6 +35,7 @@ const TABS = [
     ['captions', 'Captions', 'closed-captioning', captionsPanel],
     ['stickers', 'Stickers', 'smile', stickerPanel],
     ['effects', 'Effects', 'magic', effectsPanel],
+    ['motion', 'Motion', 'running', motionPanel],
     ['transitions', 'Transitions', 'exchange-alt', transitionsPanel],
     ['filters', 'Filters', 'palette', filtersPanel],
     ['templates', 'Templates', 'th-large', templatesPanel],
@@ -118,7 +120,7 @@ app.on('panel', (o) => { if (o.tab === 'inspector') { insp.classList.remove('is-
 app.on('panel-refresh', renderPanel);
 app.on('change', refreshPanel);
 app.on('media', refreshPanel);
-app.on('select', () => { if (['effects', 'transitions', 'filters', 'tools'].includes(currentTab)) refreshPanel(); });
+app.on('select', () => { if (['effects', 'motion', 'transitions', 'filters', 'tools'].includes(currentTab)) refreshPanel(); });
 app.on('strips', () => { if (currentTab === 'media') refreshPanel(); });
 
 /* ---------------- top bar state ---------------- */
@@ -341,6 +343,21 @@ function pasteClips() {
     });
 }
 
+/* Paste: a copied link imports from it, copied files import, otherwise clips. */
+document.addEventListener('paste', (e) => {
+    const tgt = e.target;
+    if (document.querySelector('.cl-modal-back')) return;
+    if (tgt.matches && tgt.matches('input, textarea, select, [contenteditable]')) return;
+    if (!root.contains(tgt) && tgt !== document.body) return;
+    const dt = e.clipboardData;
+    const files = dt ? [...dt.files] : [];
+    const text = dt ? dt.getData('text/plain').trim() : '';
+    e.preventDefault();
+    if (files.length) { app.importAny(files); return; }
+    if (/^https?:\/\/\S+$/i.test(text)) { importLink(app, text); return; }
+    pasteClips();
+});
+
 /* ---------------- keyboard ---------------- */
 document.addEventListener('keydown', (e) => {
     if (document.querySelector('.cl-modal-back')) return;
@@ -363,7 +380,13 @@ document.addEventListener('keydown', (e) => {
     if (mod && e.altKey && k.toLowerCase() === 'c') { const c = app.primary(); if (c) { app.attrClipboard = timeline.clipboardAttrs = copyAttributes(c); toast('Attributes copied', 'info', 1000); } return done(); }
     if (mod && e.altKey && k.toLowerCase() === 'v') { if (app.attrClipboard && app.sel.size) app.emit('paste-attributes', [...app.sel]); return done(); }
     if (mod && k.toLowerCase() === 'c') { copyClips(); return done(); }
-    if (mod && k.toLowerCase() === 'v') { pasteClips(); return done(); }
+    if (mod && k.toLowerCase() === 'v') return;   // handled by the paste event: clips, files or a link
+    if (mod && (e.code === 'BracketRight' || e.code === 'BracketLeft')) {
+        const fwd = e.code === 'BracketRight', op = e.shiftKey ? (fwd ? 'front' : 'back') : (fwd ? 'forward' : 'backward');
+        const ids = app.selected().map((c) => c.id);
+        if (ids.length) app.commit({ front: 'Bring to front', back: 'Send to back', forward: 'Bring forward', backward: 'Send backward' }[op], (q) => arrangeLayer(q, ids, op));
+        return done();
+    }
     if (mod && k.toLowerCase() === 'a') { app.select(app.p.clips.map((c) => c.id)); return done(); }
     if (mod) return;
     switch (k) {

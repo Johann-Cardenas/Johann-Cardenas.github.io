@@ -178,14 +178,31 @@ export function splitKeyframes(keyframes, t, rightDuration) {
 /* ---------- motion presets (in / out / loop) ----------
    Evaluated procedurally, not stored as keyframes, so changing a clip's
    length keeps the in-animation at the start and the out at the end. */
-export const ANIM_IN = ['none', 'fade', 'slideUp', 'slideDown', 'slideLeft', 'slideRight', 'zoomIn', 'zoomOut', 'pop', 'spin', 'blur', 'drop', 'typewriter', 'wipe'];
-export const ANIM_OUT = ['none', 'fade', 'slideUp', 'slideDown', 'slideLeft', 'slideRight', 'zoomIn', 'zoomOut', 'pop', 'spin', 'blur', 'drop', 'wipe'];
-export const ANIM_LOOP = ['none', 'pulse', 'float', 'wiggle', 'spin', 'flicker', 'breathe', 'shake'];
+export const ANIM_IN = ['none', 'fade', 'rise', 'slideUp', 'slideDown', 'slideLeft', 'slideRight', 'whip', 'zoomIn', 'zoomOut', 'pop', 'bounceIn', 'elastic', 'spin', 'roll', 'swing', 'flipX', 'flipY', 'blur', 'glitch', 'drop', 'typewriter', 'wipe'];
+export const ANIM_OUT = ['none', 'fade', 'rise', 'slideUp', 'slideDown', 'slideLeft', 'slideRight', 'whip', 'zoomIn', 'zoomOut', 'pop', 'bounceIn', 'elastic', 'spin', 'roll', 'swing', 'flipX', 'flipY', 'blur', 'glitch', 'drop', 'wipe'];
+export const ANIM_LOOP = ['none', 'pulse', 'heartbeat', 'float', 'sway', 'wiggle', 'tilt3d', 'spin', 'flicker', 'blink', 'breathe', 'shake'];
+/** Library grouping and display names (the UI reads these; the engine does not). */
+export const ANIM_GROUPS = {
+    Basic: ['fade', 'rise', 'blur', 'wipe', 'typewriter'],
+    Slide: ['slideUp', 'slideDown', 'slideLeft', 'slideRight', 'whip'],
+    Scale: ['zoomIn', 'zoomOut', 'pop', 'bounceIn', 'elastic'],
+    Rotate: ['spin', 'roll', 'swing', 'flipX', 'flipY'],
+    Stylized: ['glitch', 'drop']
+};
+export const ANIM_LABELS = {
+    fade: 'Fade', rise: 'Rise', slideUp: 'Slide up', slideDown: 'Slide down', slideLeft: 'Slide left', slideRight: 'Slide right', whip: 'Whip',
+    zoomIn: 'Zoom in', zoomOut: 'Zoom out', pop: 'Pop', bounceIn: 'Bounce', elastic: 'Elastic', spin: 'Spin', roll: 'Roll', swing: 'Swing',
+    flipX: 'Flip X', flipY: 'Flip Y', blur: 'Blur', glitch: 'Glitch', drop: 'Drop', typewriter: 'Typewriter', wipe: 'Wipe',
+    pulse: 'Pulse', heartbeat: 'Heartbeat', float: 'Float', sway: 'Sway', wiggle: 'Wiggle', tilt3d: '3D tilt', flicker: 'Flicker', blink: 'Blink', breathe: 'Breathe', shake: 'Shake', none: 'None'
+};
 
 /** Additive/multiplicative modifiers from presets at clip-local t.
     Returns { dx, dy, scale, rot, opacity, blur, reveal }. */
+/** Presets that carry their own easing curve. */
+const RAW_ANIM = new Set(['pop', 'drop', 'bounceIn', 'elastic', 'swing']);
+
 export function animState(clip, t) {
-    const out = { dx: 0, dy: 0, scale: 1, rot: 0, opacity: 1, blur: 0, reveal: 1, wipe: 1 };
+    const out = { dx: 0, dy: 0, scale: 1, rot: 0, rx: 0, ry: 0, opacity: 1, blur: 0, reveal: 1, wipe: 1 };
     const a = clip.anim;
     if (!a) return out;
     const D = clip.duration;
@@ -205,16 +222,29 @@ export function animState(clip, t) {
             case 'blur': out.blur = Math.max(out.blur, q); out.opacity *= Math.min(1, p * 1.4); break;
             case 'drop': out.dy -= 0.3 * (1 - EASINGS.bounce.fn(p)) * dir; break;
             case 'typewriter': out.reveal = Math.min(out.reveal, p); break;
+            case 'rise': out.dy += 0.04 * q * dir; out.opacity *= p; break;
+            case 'whip': out.dx += 0.6 * q * q * dir; out.blur = Math.max(out.blur, q); out.opacity *= Math.min(1, p * 2); break;
+            case 'bounceIn': out.scale *= Math.max(0.001, EASINGS.bounce.fn(p)); break;
+            case 'elastic': out.scale *= Math.max(0.001, EASINGS.elastic.fn(p)); out.opacity *= Math.min(1, p * 3); break;
+            case 'roll': out.rot -= 120 * q * dir; out.dx -= 0.35 * q * dir; out.opacity *= Math.min(1, p * 1.6); break;
+            case 'swing': out.rot += 25 * (1 - EASINGS.elastic.fn(p)) * dir; out.opacity *= Math.min(1, p * 2.5); break;
+            case 'flipX': out.rx += 90 * q * dir; out.opacity *= Math.min(1, p * 2); break;
+            case 'flipY': out.ry += 90 * q * dir; out.opacity *= Math.min(1, p * 2); break;
+            case 'glitch': {
+                // deterministic jitter: a hash of the progress step, so preview and export agree
+                const k = Math.floor(p * 14), r = Math.sin(k * 91.7) * 43758.5453, j = (r - Math.floor(r)) - 0.5;
+                out.dx += 0.08 * j * q; out.opacity *= p < 1 && (k % 3 === 1) ? 0.35 : Math.min(1, 0.4 + p); break;
+            }
             case 'wipe': out.wipe = Math.min(out.wipe, p); break;
         }
     };
     if (a.in && a.in.type !== 'none' && a.in.duration > 0 && t < a.in.duration) {
         const p = clamp(t / a.in.duration, 0, 1);
-        apply(a.in.type, a.in.type === 'pop' || a.in.type === 'drop' ? p : EASINGS.out.fn(p), 1);
+        apply(a.in.type, RAW_ANIM.has(a.in.type) ? p : EASINGS.out.fn(p), 1);
     }
     if (a.out && a.out.type !== 'none' && a.out.duration > 0 && t > D - a.out.duration) {
         const p = clamp((D - t) / a.out.duration, 0, 1);
-        apply(a.out.type, EASINGS.out.fn(p), -1);
+        apply(a.out.type, RAW_ANIM.has(a.out.type) ? p : EASINGS.out.fn(p), -1);
     }
     if (a.loop && a.loop.type !== 'none') {
         const per = Math.max(0.1, a.loop.period || 1.2);
@@ -227,6 +257,10 @@ export function animState(clip, t) {
             case 'flicker': out.opacity *= 0.75 + 0.25 * Math.abs(Math.sin(ph * 3.3) * Math.cos(ph * 1.7)); break;
             case 'breathe': out.scale *= 1 + 0.03 * Math.sin(ph); out.opacity *= 0.9 + 0.1 * Math.sin(ph); break;
             case 'shake': out.dx += 0.006 * Math.sin(ph * 7.1); out.dy += 0.006 * Math.cos(ph * 5.3); break;
+            case 'heartbeat': { const u = (t / per) % 1; out.scale *= 1 + 0.07 * (Math.exp(-((u - 0.1) ** 2) / 0.002) + 0.7 * Math.exp(-((u - 0.3) ** 2) / 0.002)); break; }
+            case 'sway': out.rot += 6 * Math.sin(ph); break;
+            case 'tilt3d': out.ry += 18 * Math.sin(ph); out.rx += 8 * Math.cos(ph); break;
+            case 'blink': out.opacity *= Math.sin(ph) > -0.6 ? 1 : 0.15; break;
         }
     }
     return out;

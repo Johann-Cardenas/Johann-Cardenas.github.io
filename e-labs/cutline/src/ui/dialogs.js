@@ -20,7 +20,7 @@ import { STARTERS } from '../engine/templates.js';
 
 const FORMATS = [
     ['mp4', 'Video (MP4)'], ['gif', 'Animated GIF'], ['png-seq', 'PNG sequence with alpha (ZIP)'], ['still', 'Still frame (PNG)'],
-    ['wav', 'Audio (WAV)'], ['m4a', 'Audio (AAC .m4a)'], ['fcpxml', 'Final Cut Pro XML (.fcpxml)'], ['project', 'Project file (.cutline.json)'], ['bundle', 'Project + media (ZIP)']
+    ['wav', 'Audio (WAV)'], ['mp3', 'Audio (MP3)'], ['m4a', 'Audio (AAC .m4a)'], ['fcpxml', 'Final Cut Pro XML (.fcpxml)'], ['project', 'Project file (.cutline.json)'], ['bundle', 'Project + media (ZIP)']
 ];
 
 export async function exportDialog(app) {
@@ -46,7 +46,7 @@ export async function exportDialog(app) {
                 st.format === 'mp4' || st.format === 'png-seq' ? [h('label', null, 'Frame rate'), select([[0, `${fps} fps (${P ? 'preset' : 'project'})`], [24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], st.fps, (v) => { st.fps = +v; st.bitrate = 0; draw(); })] : null,
                 st.format === 'mp4' ? [h('label', null, 'Codec'), select([['avc', 'H.264 (most compatible)'], ...(hevc ? [['hevc', 'HEVC / H.265 (smaller)']] : [])], st.codec, (v) => { st.codec = v; })] : null,
                 st.format === 'mp4' ? [h('label', null, 'Bitrate'), slider({ label: `${W}x${H}`, min: 2, max: 80, step: 0.5, value: mbps, unit: 'Mbps', onInput: (v) => { st.bitrate = v; } })] : null,
-                ['mp4', 'gif', 'png-seq', 'wav', 'm4a'].includes(st.format) ? [h('label', null, 'Range'), select([['all', `Whole edit (${shortDuration(dur)})`], ['markers', 'Between the first two markers'], ['playhead', 'From the playhead to the end']], st.range, (v) => { st.range = v; })] : null),
+                ['mp4', 'gif', 'png-seq', 'wav', 'mp3', 'm4a'].includes(st.format) ? [h('label', null, 'Range'), select([['all', `Whole edit (${shortDuration(dur)})`], ['markers', 'Between the first two markers'], ['playhead', 'From the playhead to the end']], st.range, (v) => { st.range = v; })] : null),
             st.format === 'mp4' ? h('div.cl-batch', null, h('div.cl-sub', null, 'Also export'), h('div.cl-row', null, Object.keys(ASPECTS).filter((a) => a !== aspect).map((a) => toggle(a, st.batch.has(a), (on) => (on ? st.batch.add(a) : st.batch.delete(a)))))) : null,
             st.format === 'mp4' ? toggle('This video contains AI-generated or AI-altered content', st.ai, (on) => { st.ai = on; }, { title: 'Written into the file\'s comment and reminds you to switch on the platform\'s AI label when posting' }) : null,
             h('div.cl-sub', null, 'Checks'), checks,
@@ -112,7 +112,7 @@ async function startExport(app, st) {
     }
     const job = task('Preparing export…');
     try {
-        const needsMix = ['mp4', 'gif', 'png-seq', 'wav', 'm4a'].includes(st.format);
+        const needsMix = ['mp4', 'gif', 'png-seq', 'wav', 'mp3', 'm4a'].includes(st.format);
         const mix = needsMix ? await app.audio.fullMix(p, projectDuration(p), p.mix.normalize).catch(() => null) : null;
         const cutout = p.clips.some((c) => c.segment && c.segment.enabled) ? await exportSegmenter() : null;
         const prog = (label) => (e) => job.progress(e.total ? e.done / e.total : 0, `${label}: ${e.stage}${e.total ? ` ${e.done}/${e.total}` : ''}${e.eta !== undefined ? `, ${Math.ceil(e.eta)} s left` : ''}`);
@@ -133,9 +133,9 @@ async function startExport(app, st) {
         } else if (st.format === 'still') {
             const r = await ex.exportStill(p, app.lib, app.T, { aspect, resolution: st.resolution, cutout, mix });
             results.push({ ...r, name: `${name}_${app.T.toFixed(2)}s.png` });
-        } else if (st.format === 'wav' || st.format === 'm4a') {
+        } else if (st.format === 'wav' || st.format === 'm4a' || st.format === 'mp3') {
             if (!mix) throw new Error('There is no sound in this edit.');
-            const r = await ex.exportAudio(mix, { format: st.format, range });
+            const r = await ex.exportAudio(mix, { format: st.format, range, signal: job.signal, onProgress: (f) => job.progress(f, `MP3: ${Math.round(f * 100)}%`) });
             results.push({ ...r, name: `${name}.${r.ext}` });
         }
         job.done();
@@ -237,7 +237,7 @@ export async function loudnessDialog(app) {
 export const SHORTCUTS = [
     ['Space / K', 'Play / pause'], ['J / L', 'Back / forward 1 s'], ['Left / Right', 'Previous / next frame'], ['Shift+Left / Right', 'Back / forward 1 s'],
     ['Home / End', 'Start / end'], ['S', 'Split at the playhead'], ['Delete', 'Delete selection'], ['Shift+Delete', 'Ripple delete'],
-    ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'], ['Ctrl+D', 'Duplicate'], ['Ctrl+C / Ctrl+V', 'Copy / paste clips'], ['Ctrl+Alt+C / V', 'Copy / paste attributes'],
+    ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'], ['Ctrl+D', 'Duplicate'], ['Ctrl+C / Ctrl+V', 'Copy / paste clips (paste a link or a file to import it)'], ['Ctrl+] / Ctrl+[', 'Bring forward / send backward'], ['Ctrl+Shift+] / [', 'Bring to front / send to back'], ['Ctrl+Alt+C / V', 'Copy / paste attributes'],
     ['Ctrl+A', 'Select all'], ['Esc', 'Clear selection'], ['M', 'Add marker'], ['B', 'Tap a beat'], ['T', 'Add text'], ['I / O', 'Trim clip start / end to the playhead'],
     ['+ / -', 'Zoom the timeline'], ['Ctrl+K', 'Command palette'], ['Ctrl+E', 'Export'], ['Ctrl+S', 'Save a version'], ['F', 'Fit the timeline'], ['?', 'This list'],
     ['Alt+wheel on the preview', 'Scale the selected layer'], ['Pinch (touch)', 'Zoom the timeline / scale and rotate a layer']

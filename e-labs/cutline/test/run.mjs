@@ -6,7 +6,8 @@ const suites = [
     './audio.test.mjs',
     './media.test.mjs',
     './mix.test.mjs',
-    './render.test.mjs'
+    './render.test.mjs',
+    './library.test.mjs'
 ];
 
 for (const s of suites) {

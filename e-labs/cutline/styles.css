@@ -111,6 +111,8 @@
 .Cutline .cl-side { display: grid; grid-template-columns: 64px minmax(0, 1fr); min-height: 0; border-right: 1px solid var(--cl-line); background: var(--cl-bg1); }
 .Cutline .cl-tabs { display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; border-right: 1px solid var(--cl-line-soft); overflow-y: auto; scrollbar-width: none; }
 .Cutline .cl-panel { overflow-y: auto; overflow-x: hidden; padding: 0.75em; min-height: 0; display: flex; flex-direction: column; gap: 0.6em; }
+/* a scrolling flex column must not squash its children (the seg control collapsed to 1px) */
+.Cutline .cl-panel > * { flex-shrink: 0; }
 .Cutline .cl-panel__top { display: flex; flex-direction: column; gap: 0.5em; }
 .Cutline .cl-panel__foot { display: flex; align-items: center; gap: 0.5em; margin-top: auto; padding-top: 0.5em; border-top: 1px solid var(--cl-line-soft); }
 
@@ -591,3 +593,23 @@
  * button class cannot fall through. Buttons outside those containers
  * (the site's theme toggle, back-to-top) keep the site look.
  * ===================================================================== */
+
+/* ---------- Motion library ---------- */
+.Cutline .cl-mo__target { display: flex; align-items: center; gap: 0.35em; margin: 0 0 0.6em; color: var(--cl-ink); }
+.Cutline .cl-mo__target i { color: var(--cl-accent); }
+.Cutline .cl-mo__cur { color: var(--cl-ink2); }
+.Cutline .cl-mo__tiles { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 0.3em; }
+.Cutline .cl-panel .cl-seg { display: flex; }
+.Cutline .cl-panel .cl-seg .cl-seg__b { flex: 1; justify-content: center; gap: 0.35em; }
+.Cutline :is(.cl-root, .cl-modal-back) .cl-mo__tile,
+[data-theme="dark"] .Cutline :is(.cl-root, .cl-modal-back) .cl-mo__tile { padding: 0.3em 0.25em 0.35em; min-height: 0; gap: 0.25em; font-size: 0.72em; }
+.Cutline .cl-mo__tile[aria-pressed="true"] { border-color: var(--cl-accent); box-shadow: inset 0 0 0 1px var(--cl-accent); }
+.Cutline .cl-mo__stage { display: grid; place-items: center; width: 100%; height: 34px; border-radius: 5px; background: var(--cl-bg0); overflow: hidden; }
+.Cutline .cl-mo__chip { display: inline-grid; place-items: center; width: 30px; height: 22px; border-radius: 5px; background: linear-gradient(135deg, var(--cl-accent), #6366f1); color: #fff; font-weight: 700; font-size: 11px; line-height: 1; will-change: transform, opacity; }
+.Cutline .cl-mo__arrange { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35em; margin-bottom: 0.5em; }
+.Cutline .cl-mo__arrange .cl-btn { justify-content: center; padding-inline: 0.3em; font-size: 0.8em; }
+.Cutline .cl-linkrow { display: flex; gap: 0.35em; }
+.Cutline .cl-linkrow .cl-input { flex: 1; min-width: 0; }
+.Cutline .cl-list { margin: 0.3em 0 0.6em 1.1em; padding: 0; }
+.Cutline .cl-list li { margin: 0.25em 0; }
+@media (prefers-reduced-motion: reduce) { .Cutline .cl-mo__chip { transition: none; } }

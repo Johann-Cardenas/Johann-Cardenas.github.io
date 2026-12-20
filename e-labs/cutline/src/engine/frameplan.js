@@ -102,7 +102,7 @@ export function resolveLayer(p, c, T, ctx, W, H) {
     for (const k of TRANSFORM_KEYS) tr[k] = evalParam(c, `transform.${k}`, tau, ctx) ?? (k === 'scale' || k === 'opacity' ? 1 : 0);
     tr.crop = {};
     for (const k of ['l', 't', 'r', 'b']) tr.crop[k] = clamp(evalParam(c, `transform.crop.${k}`, tau, ctx) ?? 0, 0, 0.95);
-    tr.x += a.dx; tr.y += a.dy; tr.scale *= a.scale; tr.rotation += a.rot;
+    tr.x += a.dx; tr.y += a.dy; tr.scale *= a.scale; tr.rotation += a.rot; tr.rotX += a.rx || 0; tr.rotY += a.ry || 0;
     const L = {
         clipId: c.id, kind: c.kind, tau, transform: tr, opacity: clamp(tr.opacity * a.opacity, 0, 1),
         blend: c.blend || 'normal', animBlur: a.blur, reveal: a.reveal, wipe: a.wipe,

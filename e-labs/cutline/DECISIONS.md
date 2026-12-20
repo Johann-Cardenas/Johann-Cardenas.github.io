@@ -25,3 +25,13 @@ Short records of choices that are not obvious from the code, and why.
 **D11. Safe zones are data with sources.** `platform.js` holds the TikTok, Reels and Shorts UI rectangles in 1080x1920 px with where each came from and when it was checked. Platforms change their UI; update the numbers and the date together.
 
 **D12. Text explains through tips.** As in the other E-Labs apps, panels keep text to labels; explanations sit behind info icons.
+
+**D13. No YouTube (or TikTok, Instagram …) ripping.** A static page can only download what the other server allows (CORS). Streaming sites serve no file at their links and sign their streams for their own players; the only route is a server-side ripper, which would see every link pasted and runs against those sites' terms. Cutline imports direct file links from hosts that allow it and, for a streaming-site link, explains this and names the legitimate routes. Once a file is in, its audio can be put on its own track, cut, looped to length and saved as MP3.
+
+**D14. Layer order is track order.** "Bring forward" moves the clip onto a row above the next clip it overlaps in time, adding a row when there is no room, and removes the row it leaves if that is now empty. Clips that do not overlap are not "in the way". Effect rows (adjustment layers) are excluded, so content never jumps over the filters meant to act on it.
+
+**D15. Tile previews run the engine.** Motion-library tiles animate with `animState()`, the same function the renderer uses, so a preview cannot show a different motion from the export. Previews only run on hover/focus and not at all under reduced motion.
+
+**D16. One rebuild per frame.** The inspector and timeline rebuild on the next animation frame, coalescing edits and selection changes, and the inspector skips the rebuild when nothing it shows changed. Timeline drawing avoids reading layout or computed style mid-build (clip heights are known; ruler colours are cached per theme). Edit-to-paint work fell from ~60 ms to ~25 ms on a 38-clip project.
+
+**D17. The playback clock re-anchors when audio starts.** The AudioContext resumes asynchronously after the first click. Switching from the performance clock to the audio clock without re-anchoring made the playhead jump on the first play; `time()` now re-bases whenever the clock source changes and restarts the mix source in sync.

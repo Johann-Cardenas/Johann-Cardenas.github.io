@@ -338,9 +338,13 @@ export async function exportStill(p0, lib, T, { aspect, resolution = 1080, cutou
     } finally { r.close(); }
 }
 
-export async function exportAudio(mix, { format = 'wav', range } = {}) {
+export async function exportAudio(mix, { format = 'wav', range, onProgress, signal } = {}) {
     let ch = mix.channels;
     if (range) { const s0 = Math.round(range[0] * 48000), s1 = Math.round(range[1] * 48000); ch = ch.map((c) => c.slice(s0, s1)); }
+    if (format === 'mp3') {
+        const { encodeMP3 } = await import('./mp3.js');
+        return { blob: await encodeMP3(ch, 48000, { kbps: 192, onProgress, signal }), ext: 'mp3', method: 'LAME 192 kbps' };
+    }
     if (format === 'm4a') {
         const conf = await pickAudioConfig();
         if (conf) {

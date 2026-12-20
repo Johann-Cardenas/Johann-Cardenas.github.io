@@ -22,12 +22,12 @@ src/engine/   pure, no DOM — tested in Node
   silence, captions, mixer, vision (stabilize, track, shots, colour), mp4mux,
   formats (WAV/GIF/ZIP/.cube/SRT/VTT), fcpxml, platform (safe zones, presets, preflight)
 src/render/   WebGL2 compositor + GLSL, Canvas2D text/sticker rasters, scopes
-src/media/    IndexedDB store, WebCodecs decoding, frame sources
+src/media/    IndexedDB store, WebCodecs decoding, frame sources, import from a link
 src/audio/    mix worker, playback engine, voice recorder
 src/ai/       Whisper (transformers.js), MediaPipe vision, editing assistants
-src/export/   WebCodecs + MP4 export, GIF, PNG sequence, audio, stills
+src/export/   WebCodecs + MP4 export, GIF, PNG sequence, audio (WAV/MP3/AAC), stills
 src/ui/       panels, inspector, timeline, preview, dialogs, capture, palette
-test/         node test/run.mjs — 433 checks, no dependencies
+test/         node test/run.mjs — 466 checks, no dependencies
 tools/banner.html   draws the E-Labs card banner
 ```
 
@@ -46,6 +46,7 @@ The render suite fails if a catalogue entry (effect, transition, blend mode) has
 | Auto captions | Whisper base / base.en (`onnx-community/whisper-base_timestamped`) via transformers.js 3, WASM |
 | Background removal, reframe | MediaPipe Tasks Vision 0.10.18 (selfie segmenter, BlazeFace) |
 | Text to speech | Kokoro-82M (`onnx-community/Kokoro-82M-v1.0-ONNX`) via kokoro-js 1.2.1 |
+| MP3 export | LAME via lamejs 1.2.1 (LGPL) |
 
 Without a network the editor still works; these features say they are unavailable.
 
