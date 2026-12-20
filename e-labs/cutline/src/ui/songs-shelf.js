@@ -207,7 +207,8 @@ export function songsSection(app) {
                 { label: 'Restore the starting list', icon: 'undo', onClick: () => { for (const s of SONG_SHELF) if (!entryOf(app, s.id)) app.shelf.push({ ...s, hasFile: false, analysis: null }); save(app); } }
             ].filter(Boolean)))),
         slots ? h('div.cl-row', null,
-            btn(`Fill ${slots} slots with files…`, () => fillWithFiles(app), { icon: 'film', primary: true, title: 'Pick clips or photos; they go into the beat slots in order, each trimmed to its slot' })) : null,
+            btn(`Fill ${slots} slots…`, () => app.emit('fill-slots'), { icon: 'th', primary: true, title: 'Pick a clip from your library for each slot and choose the part of it to use' }),
+            btn('From files, in order', () => fillWithFiles(app), { icon: 'film', title: 'Pick clips or photos; they go into the beat slots in order, each cut from the start to its slot' })) : null,
         h('p.cl-note', null, 'Add each song once. The file stays in this browser and every project can use it. ', h('a', { href: '#', onclick: (ev) => { ev.preventDefault(); explainDownloads(); } }, 'Using files from a download tool')));
     return root;
 }

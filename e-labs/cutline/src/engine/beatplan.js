@@ -373,11 +373,12 @@ export function buildBeatLayout(p, { media, analysis, extract, layout, sources =
  * stopped; footage too short for its slot is slowed down to fit (never
  * below 0.1x). Images fill their slot as stills. The footage's own sound
  * is muted unless `muteFootage` is false: the song carries the edit.
+ * `onlyEmpty` leaves slots that already hold footage alone.
  * @param sources [{mediaId, in?, out?}]
  */
-export function fillSlots(p, sources, { fitFor, muteFootage = true } = {}) {
+export function fillSlots(p, sources, { fitFor, muteFootage = true, onlyEmpty = false } = {}) {
     const main = mainTrack(p);
-    const slots = p.clips.filter((c) => c.trackId === main.id && c.slot).sort((a, b) => a.start - b.start);
+    const slots = p.clips.filter((c) => c.trackId === main.id && c.slot && !(onlyEmpty && c.mediaId)).sort((a, b) => a.start - b.start);
     if (!slots.length || !sources.length) return [];
     const cursor = new Map();
     const made = [];
@@ -389,7 +390,34 @@ export function fillSlots(p, sources, { fitFor, muteFootage = true } = {}) {
     return made;
 }
 
-/** Put one source into one slot (the clip menu's "Replace media" on a slot). */
+/** How far a picked segment may be sped up or slowed to fill its slot. */
+export const SEGMENT_SPEED = { min: 0.1, max: 4 };
+
+/**
+ * A segment of `len` seconds starting near `start`, kept inside a source of
+ * `mediaDur` seconds (shortened to the source if the source is shorter).
+ */
+export function clampSegment(start, len, mediaDur) {
+    const D = Number.isFinite(mediaDur) && mediaDur > 0 ? mediaDur : Infinity;
+    const L = Math.max(1e-3, Math.min(Number.isFinite(len) ? len : D, D));
+    const a = Math.max(0, Math.min(Number.isFinite(start) ? start : 0, D - L));
+    return { in: a, out: a + L };
+}
+
+/** Playback speed that makes `segLen` seconds of source fill `slotDur` seconds. */
+export function segmentSpeed(segLen, slotDur) {
+    if (!(slotDur > 0)) return 1;
+    return Math.max(SEGMENT_SPEED.min, Math.min(SEGMENT_SPEED.max, segLen / slotDur));
+}
+
+/** The empty slots on the main track, in order. */
+export function emptySlots(p) {
+    const main = mainTrack(p);
+    return p.clips.filter((c) => c.trackId === main.id && c.slot && !c.mediaId).sort((a, b) => a.start - b.start);
+}
+
+/** Put one source into one slot (the clip menu's "Replace media" on a slot).
+    `source.exact` uses source.in..out as picked, retimed to the slot. */
 export function replaceSlot(p, slotId, source, opts = {}) {
     const s = p.clips.find((c) => c.id === slotId);
     if (!s || !s.slot) return null;
@@ -406,7 +434,14 @@ function slotFrom(p, s, src, cursor, { fitFor, muteFootage }) {
     const c = createClip(kind, { mediaId: m.id, label: m.name.replace(/\.[^.]+$/, '') });
     c.slot = { ...s.slot, duration: dur };
     if (kind === 'image') { c.in = 0; c.out = 0; c.duration = dur; }
-    else {
+    else if (src.exact) {
+        // a segment the user picked in the trimmer: used exactly, sped up or
+        // slowed so it fills the slot (SEGMENT_SPEED bounds the change)
+        const seg = clampSegment(src.in || 0, (src.out ?? m.duration) - (src.in || 0), m.duration);
+        const speed = segmentSpeed(seg.out - seg.in, dur);
+        c.in = seg.in; c.out = seg.in + dur * speed;
+        c.speed = { mode: 'constant', value: +speed.toFixed(6), points: null, preservePitch: true };
+    } else {
         const lo = src.in || 0, hi = Math.min(m.duration || Infinity, src.out ?? m.duration ?? Infinity);
         let from = cursor.has(src.mediaId) ? cursor.get(src.mediaId) : lo;
         if (hi - from < dur * 0.5) from = lo;                            // used up: start again

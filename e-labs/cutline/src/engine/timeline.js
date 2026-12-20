@@ -835,6 +835,41 @@ export function fadeClips(p, ids, { fadeIn = true, fadeOut = true, seconds = 0.5
     }
 }
 
+/** Add an effect (catalogue defaults) to every clip in `ids` that takes effects. */
+export function addEffect(p, ids, effectId, catalog) {
+    const d = catalog[effectId];
+    if (!d) return 0;
+    let n = 0;
+    for (const id of ids) {
+        const x = clipById(p, id);
+        if (!x || !Array.isArray(x.effects)) continue;
+        const params = {};
+        for (const [k, pd] of Object.entries(d.params)) params[k] = pd.def;
+        x.effects.push({ id: effectId, uid: uid('e'), enabled: true, params });
+        n++;
+    }
+    return n;
+}
+
+/** Remove every effect (and the effects' keyframes) from the clips. */
+export function clearEffects(p, ids) {
+    for (const id of ids) {
+        const x = clipById(p, id);
+        if (!x || !Array.isArray(x.effects)) continue;
+        x.effects = [];
+        for (const k of Object.keys(x.keyframes || {})) if (k.startsWith('effects.')) delete x.keyframes[k];
+    }
+}
+
+/** Current fade lengths of a clip (0 = none), visual fade first, else audio. */
+export function fadeState(c) {
+    const v = (a) => (a && a.type === 'fade' ? a.duration : 0);
+    return {
+        in: c.anim ? v(c.anim.in) : (c.audio ? c.audio.fadeIn || 0 : 0),
+        out: c.anim ? v(c.anim.out) : (c.audio ? c.audio.fadeOut || 0 : 0)
+    };
+}
+
 /* ---------- loop to fill ---------- */
 
 /**

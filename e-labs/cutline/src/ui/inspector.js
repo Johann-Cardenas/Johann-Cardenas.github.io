@@ -11,7 +11,7 @@ import { clipById, mainTrack, ASPECTS, FPS_CHOICES, HSL_BANDS, defaultColor, cre
 import { EFFECTS, BLEND_MODES, LOOKS, TEXT_PRESETS, FONTS, SHAPES, STICKER_EMOJI } from '../engine/catalog.js';
 import { ANIM_IN, ANIM_LABELS, ANIM_OUT, ANIM_LOOP, EASINGS } from '../engine/keyframes.js';
 import { SPEED_PRESETS, applyPresetOnBeat, SPEED_MIN, SPEED_MAX } from '../engine/time.js';
-import { retimeSnapped, relayout, LAYOUTS, applyLayout, ATTRIBUTE_GROUPS, pasteAttributes } from '../engine/timeline.js';
+import { retimeSnapped, relayout, LAYOUTS, applyLayout, ATTRIBUTE_GROUPS, pasteAttributes, addEffect as addEffectTo } from '../engine/timeline.js';
 import { VOICE_FX } from '../engine/mixer.js';
 import { uid, deepClone, getPath, setPath, timecode } from '../engine/util.js';
 import { ensureFont } from '../render/raster.js';
@@ -287,15 +287,7 @@ export class Inspector {
 
     addEffect(c, id) {
         const d = EFFECTS[id];
-        this.app.commit(`Effect: ${d.label}`, (q) => {
-            for (const sid of this.app.sel.size ? this.app.sel : [c.id]) {
-                const x = clipById(q, sid);
-                if (!x || !x.effects) continue;
-                const params = {};
-                for (const [n, pd] of Object.entries(d.params)) params[n] = pd.def;
-                x.effects.push({ id, uid: uid('e'), enabled: true, params });
-            }
-        });
+        this.app.commit(`Effect: ${d.label}`, (q) => addEffectTo(q, this.app.sel.size ? [...this.app.sel] : [c.id], id, EFFECTS));
     }
     remapFxKeys(x, a, b) {
         const ka = `effects.${a}.`, kb = `effects.${b}.`;

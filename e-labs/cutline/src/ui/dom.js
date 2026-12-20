@@ -53,7 +53,7 @@ export function toast(msg, kind = 'info', ms = 3200) {
 /* ---------- modal ---------- */
 export function modal(title, body, { actions = [], wide = false, onClose } = {}) {
     const close = () => { back.remove(); document.removeEventListener('keydown', esc); onClose && onClose(); };
-    const esc = (e) => { if (e.key === 'Escape') close(); };
+    const esc = (e) => { if (e.key !== 'Escape') return; const all = document.querySelectorAll('.cl-modal-back'); if (all[all.length - 1] === back) close(); };   // only the top dialog
     const dlg = h('div.cl-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title, class: wide ? 'cl-modal--wide' : '' },
         h('div.cl-modal__head', null, h('h2', null, title), iconBtn('times', 'Close', close)),
         h('div.cl-modal__body', null, body),
@@ -81,20 +81,78 @@ export function promptBox(title, value = '', { multiline = false, placeholder = 
     });
 }
 
-/* ---------- context menu ---------- */
-let menuEl = null;
-export function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+/* ---------- context menu ----------
+   items: '-' | { label, icon, key, disabled, checked, title, onClick } |
+   { label, icon, submenu: items | () => items }. A submenu opens beside
+   its row on hover, click or ArrowRight; ArrowLeft/Escape goes back. */
+let menuEls = [];
+export function closeMenu() { for (const m of menuEls) m.remove(); menuEls = []; document.removeEventListener('pointerdown', outside, true); }
+function outside(e) { if (!menuEls.some((m) => m.contains(e.target))) closeMenu(); }
+function place(el, x, y, alt) {
+    const r = el.getBoundingClientRect();
+    let left = x, top = y;
+    if (left + r.width > innerWidth - 8) left = alt !== undefined ? Math.max(8, alt - r.width) : innerWidth - r.width - 8;
+    if (top + r.height > innerHeight - 8) top = Math.max(8, innerHeight - r.height - 8);
+    el.style.left = Math.max(8, left) + 'px';
+    el.style.top = top + 'px';
+}
+function buildMenu(items, depth) {
+    const el = h('div.cl-menu', { role: 'menu' });
+    el.dataset.depth = depth;
+    const dropBelow = () => { for (const m of menuEls.filter((x) => +x.dataset.depth > depth)) m.remove(); menuEls = menuEls.filter((x) => +x.dataset.depth <= depth); };
+    const openSub = (row, it, focus) => {
+        dropBelow();
+        const list = typeof it.submenu === 'function' ? it.submenu() : it.submenu;
+        const sub = buildMenu(list, depth + 1);
+        sub.parentRow = row;
+        (document.querySelector('.Cutline') || document.body).appendChild(sub);
+        menuEls.push(sub);
+        const r = row.getBoundingClientRect();
+        place(sub, r.right + 2, r.top - 4, r.left - 2);
+        row.setAttribute('aria-expanded', 'true');
+        if (focus) sub.querySelector('button:not(:disabled)')?.focus();
+    };
+    for (const it of items) {
+        if (!it) continue;
+        if (it === '-') { el.appendChild(h('hr')); continue; }
+        const row = h('button.cl-menu__item', { type: 'button', role: 'menuitem', disabled: it.disabled, title: it.title || null, class: it.checked ? 'is-checked' : '' },
+            it.icon ? icon(it.icon) : h('span.cl-menu__sp'), h('span', null, it.label),
+            it.key ? h('kbd', null, it.key) : null,
+            it.submenu ? icon('chevron-right', 'cl-menu__more') : it.checked ? icon('check', 'cl-menu__more') : null);
+        if (it.submenu) {
+            row.setAttribute('aria-haspopup', 'menu');
+            let t = 0;
+            row.addEventListener('pointerenter', () => { clearTimeout(t); t = setTimeout(() => openSub(row, it, false), 120); });
+            row.addEventListener('pointerleave', () => clearTimeout(t));
+            row.addEventListener('click', () => openSub(row, it, true));
+            row.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); openSub(row, it, true); } });
+        } else {
+            row.addEventListener('pointerenter', dropBelow);
+            row.addEventListener('click', () => { closeMenu(); it.onClick && it.onClick(); });
+        }
+        el.appendChild(row);
+    }
+    el.addEventListener('keydown', (e) => {
+        const rows = [...el.querySelectorAll(':scope > button:not(:disabled)')];
+        const i = rows.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = rows.length; if (!n) return; rows[e.key === 'ArrowDown' ? (i < 0 ? 0 : (i + 1) % n) : (i < 0 ? n - 1 : (i - 1 + n) % n)].focus(); }
+        else if (e.key === 'Escape' || (e.key === 'ArrowLeft' && depth > 0)) {
+            e.preventDefault(); e.stopPropagation();
+            if (depth === 0) closeMenu();
+            else { const back = el.parentRow; el.remove(); menuEls = menuEls.filter((x) => x !== el); back?.removeAttribute('aria-expanded'); back?.focus(); }
+        }
+    });
+    return el;
+}
 export function menu(x, y, items) {
     closeMenu();
-    menuEl = h('div.cl-menu', { role: 'menu' }, items.map((it) => it === '-' ? h('hr') :
-        h('button.cl-menu__item', { type: 'button', role: 'menuitem', disabled: it.disabled, onclick: () => { closeMenu(); it.onClick(); } }, it.icon ? icon(it.icon) : h('span.cl-menu__sp'), h('span', null, it.label), it.key ? h('kbd', null, it.key) : null)));
-    (document.querySelector('.Cutline') || document.body).appendChild(menuEl);
-    const r = menuEl.getBoundingClientRect();
-    menuEl.style.left = Math.min(x, innerWidth - r.width - 8) + 'px';
-    menuEl.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
-    setTimeout(() => document.addEventListener('pointerdown', (e) => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, { once: true }), 0);
-    menuEl.querySelector('button')?.focus();
-    return menuEl;
+    const el = buildMenu(items, 0);
+    (document.querySelector('.Cutline') || document.body).appendChild(el);
+    menuEls = [el];
+    place(el, x, y);
+    setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+    el.querySelector('button:not(:disabled)')?.focus();
+    return el;
 }
 
 /* ---------- fields ---------- */

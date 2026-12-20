@@ -210,4 +210,22 @@ export default function run() {
         check('migrate keeps a valid project', validateProject(migrate(p)).length === 0);
         check('main track exists', !!mainTrack(p));
     }
+
+    group('timeline: clip menu effects and fades (v1.3)');
+    {
+        const { p, clips } = project(2);
+        const EFX = { blur: { label: 'Blur', group: 'Blur', params: { amount: { def: 0.35 } } } };
+        const n = TL.addEffect(p, [clips[0].id, clips[1].id], 'blur', EFX);
+        check('effect added to each selected clip', n === 2 && clips.every((c) => c.effects.at(-1).id === 'blur' && c.effects.at(-1).params.amount === 0.35));
+        check('unknown effect adds nothing', TL.addEffect(p, [clips[0].id], 'nope', EFX) === 0);
+        clips[0].keyframes['effects.0.params.amount'] = [{ t: 0, v: 0.2 }];
+        TL.clearEffects(p, [clips[0].id]);
+        check('clear removes effects and their keyframes', clips[0].effects.length === 0 && !clips[0].keyframes['effects.0.params.amount'] && clips[1].effects.length === 1);
+        check('no fades to start with', TL.fadeState(clips[0]).in === 0 && TL.fadeState(clips[0]).out === 0);
+        TL.fadeClips(p, [clips[0].id], { fadeOut: false, seconds: 0.5 });
+        const f = TL.fadeState(clips[0]);
+        check('fade state reads the fade in', Math.abs(f.in - 0.5) < 1e-9 && f.out === 0, JSON.stringify(f));
+        TL.fadeClips(p, [clips[0].id], { fadeIn: false, seconds: 9 });
+        checkNear('fade out capped at half the clip', TL.fadeState(clips[0]).out, clips[0].duration / 2, 1e-9);
+    }
 }

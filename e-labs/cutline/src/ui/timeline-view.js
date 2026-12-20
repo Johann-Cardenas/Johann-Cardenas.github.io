@@ -11,8 +11,9 @@ import {
     arrangeLayer, fadeClips, loopToFill,
     splitClip, trimClip, rollEdit, slipEdit, slideEdit, moveClip, deleteClips, duplicateClips, freezeFrame,
     detachAudio, linkToMain, setMagnetic, groupClips, ungroupClips, addTrack, snapCandidates, snapTime, addMarker,
-    copyAttributes, pasteAttributes, mainClips, setTransition, clipsOn
+    copyAttributes, pasteAttributes, mainClips, setTransition, clipsOn, addEffect, clearEffects, fadeState
 } from '../engine/timeline.js';
+import { EFFECTS, TRANSITIONS } from '../engine/catalog.js';
 import { timecode } from '../engine/util.js';
 
 const HEAD_W = 132;
@@ -485,9 +486,38 @@ export class TimelineView {
             e.preventDefault();
             this.clipMenu(el.dataset.id, e.clientX, e.clientY);
         });
-        this.rows.addEventListener('dblclick', (e) => {
+        // media dragged from the library: onto a beat slot fills it, elsewhere adds it
+        const MT = 'application/x-cutline-media';
+        let hot = null;
+        const mark = (el) => { if (hot === el) return; hot?.classList.remove('is-drop-target'); hot = el; hot?.classList.add('is-drop-target'); };
+        this.rows.addEventListener('dragover', (e) => {
+            if (![...e.dataTransfer.types].includes(MT)) return;
+            e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
             const el = e.target.closest('.cl-clip');
-            if (el) this.app.emit('panel', { tab: 'inspector' });
+            const c = el && clipById(this.app.p, el.dataset.id);
+            mark(c && c.slot ? el : null);
+        });
+        this.rows.addEventListener('dragleave', (e) => { if (!this.rows.contains(e.relatedTarget)) mark(null); });
+        this.rows.addEventListener('drop', (e) => {
+            const id = e.dataTransfer.getData(MT);
+            if (!id) return;
+            e.preventDefault();
+            mark(null);
+            const m = this.app.p.media[id];
+            if (!m) return;
+            const el = e.target.closest('.cl-clip');
+            const c = el && clipById(this.app.p, el.dataset.id);
+            if (c && c.slot) this.app.emit('fill-slot-with', { slotId: c.id, mediaId: id });
+            else this.app.addMedia(m, 'main', this.timeAtClient(e.clientX));
+        });
+        // on the scroller: pointer capture on it retargets the clicks there
+        this.scroll.addEventListener('dblclick', (e) => {
+            // the first click may have rebuilt the clip element: look under the pointer
+            const el = e.target.closest('.cl-clip') || document.elementFromPoint(e.clientX, e.clientY)?.closest('.cl-clip');
+            if (!el) return;
+            const c = clipById(this.app.p, el.dataset.id);
+            if (c && c.slot) this.app.emit('fill-slots', c.id);       // a beat slot: open the slot filler on it
+            else this.app.emit('panel', { tab: 'inspector' });
         });
     }
 
@@ -654,50 +684,111 @@ export class TimelineView {
         const sel = app.selected();
         const ids = sel.map((s) => s.id);
         const onMain = c.trackId === mainTrack(app.p).id;
+        const media = c.mediaId ? app.p.media[c.mediaId] : null;
+        const many = sel.length > 1 ? ` (${sel.length} clips)` : '';
         const items = [
             { label: 'Split at playhead', icon: 'cut', key: 'S', disabled: !this.splittable().length, onClick: () => this.splitAtPlayhead() },
             { label: 'Duplicate', icon: 'clone', key: 'Ctrl+D', onClick: () => app.commit('Duplicate', (q) => duplicateClips(q, ids)) },
             { label: 'Delete', icon: 'trash-alt', key: 'Del', onClick: () => this.deleteSel(false) },
-            { label: 'Ripple delete', icon: 'trash', key: 'Shift+Del', onClick: () => this.deleteSel(true) },
-            '-',
-            { label: 'Copy attributes', icon: 'copy', key: 'Ctrl+Alt+C', onClick: () => { this.clipboardAttrs = copyAttributes(c); app.attrClipboard = this.clipboardAttrs; toast('Attributes copied', 'info', 1200); } },
-            { label: 'Paste attributes…', icon: 'paste', key: 'Ctrl+Alt+V', disabled: !app.attrClipboard, onClick: () => app.emit('paste-attributes', ids) }
+            { label: 'Ripple delete', icon: 'trash', key: 'Shift+Del', onClick: () => this.deleteSel(true) }
         ];
+
+        // footage: what is in the clip, and which part of it
+        const src = [];
+        if (c.slot) {
+            src.push({ label: `Fill slot ${c.slot.index + 1} from the library…`, icon: 'th', key: 'Dbl-click', title: 'All slots and your clips side by side; choose the part of each clip', onClick: () => app.emit('fill-slots', id) });
+            if (media && media.kind === 'video') src.push({ label: 'Change the part used…', icon: 'crop-alt', title: `Choose which ${c.duration.toFixed(2)} s of ${media.name} plays in this slot`, onClick: () => app.emit('retrim-slot', id) });
+            src.push({ label: 'Fill from a file…', icon: 'file-import', title: 'Import a clip or photo and put it in this slot', onClick: () => app.emit('replace-media', id) });
+        } else if (media) {
+            if (media.kind === 'video') src.push({ label: 'Choose the part used…', icon: 'crop-alt', title: 'Pick the segment of the source this clip plays', onClick: () => app.emit('choose-segment', id) });
+            src.push({ label: 'Replace media…', icon: 'exchange-alt', onClick: () => app.emit('replace-media', id) });
+        }
+        if (src.length) items.push('-', ...src);
+
+        // fades, effects, transitions, motion
+        const look = [];
+        if (c.anim || c.audio) {
+            const fs = fadeState(c);
+            const lens = [0.25, 0.5, 1, 2];
+            const cap = (sec) => Math.min(sec, c.duration / 2);
+            const fadeMenu = (which) => () => [
+                ...lens.map((sec) => ({
+                    label: `${sec} s`, disabled: sec > c.duration / 2 + 1e-9 && sec !== lens[0],
+                    checked: which === 'both' ? Math.abs(fs.in - cap(sec)) < 1e-3 && Math.abs(fs.out - cap(sec)) < 1e-3 : Math.abs(fs[which] - cap(sec)) < 1e-3,
+                    onClick: () => app.commit(which === 'in' ? 'Fade in' : which === 'out' ? 'Fade out' : 'Fade in and out', (q) => fadeClips(q, ids, { fadeIn: which !== 'out', fadeOut: which !== 'in', seconds: sec }))
+                })),
+                '-',
+                { label: 'None', icon: 'times', onClick: () => app.commit('Remove fade', (q) => { for (const s of ids) { const x = clipById(q, s); if (!x) continue; const f = fadeState(x); if (which !== 'out' && f.in) fadeClips(q, [s], { fadeIn: true, fadeOut: false, seconds: 0 }); if (which !== 'in' && f.out) fadeClips(q, [s], { fadeIn: false, fadeOut: true, seconds: 0 }); } }) }
+            ];
+            look.push(
+                { label: `Fade in${fs.in ? ` · ${+fs.in.toFixed(2)} s` : ''}${many}`, icon: 'sign-in-alt', submenu: fadeMenu('in') },
+                { label: `Fade out${fs.out ? ` · ${+fs.out.toFixed(2)} s` : ''}${many}`, icon: 'sign-out-alt', submenu: fadeMenu('out') },
+                { label: 'Fade in and out', icon: 'adjust', submenu: fadeMenu('both') });
+        }
+        if (Array.isArray(c.effects)) {
+            look.push({ label: `Effects${c.effects.length ? ` · ${c.effects.length}` : ''}`, icon: 'magic', submenu: () => {
+                const groups = {};
+                for (const [k, d] of Object.entries(EFFECTS)) (groups[d.group] = groups[d.group] || []).push([k, d]);
+                const add = (k, d) => app.commit(`Effect: ${d.label}`, (q) => addEffect(q, ids, k, EFFECTS));
+                return [
+                    ...Object.entries(groups).map(([g, list]) => ({ label: g, submenu: list.map(([k, d]) => ({ label: d.label, checked: c.effects.some((e) => e.id === k), onClick: () => add(k, d) })) })),
+                    '-',
+                    { label: 'Edit effects…', icon: 'sliders-h', onClick: () => app.emit('panel', { tab: 'inspector' }) },
+                    { label: 'Remove all effects', icon: 'times', disabled: !sel.some((s) => s.effects && s.effects.length), onClick: () => app.commit('Clear effects', (q) => clearEffects(q, ids)) }
+                ];
+            } });
+        }
+        const list = onMain ? mainClips(app.p) : [];
+        if (onMain && list.length > 1 && list[0].id !== id) {
+            look.push({ label: `Transition in${c.transitionIn ? ` · ${TRANSITIONS[c.transitionIn.type]?.label || c.transitionIn.type}` : ''}`, icon: 'exchange-alt', submenu: () => {
+                const groups = {};
+                for (const [k, d] of Object.entries(TRANSITIONS)) (groups[d.group] = groups[d.group] || []).push([k, d]);
+                const set = (spec, label) => app.commit(label, (q) => { for (const s of ids) setTransition(q, s, spec); });
+                return [
+                    { label: 'None (hard cut)', icon: 'times', checked: !c.transitionIn, onClick: () => set(null, 'Remove transition') },
+                    '-',
+                    ...Object.entries(groups).map(([g, gl]) => ({ label: g, submenu: gl.map(([k, d]) => ({ label: d.label, checked: c.transitionIn?.type === k, onClick: () => set({ type: k, duration: c.transitionIn?.duration || 0.4 }, `Transition: ${d.label}`) })) }))
+                ];
+            } });
+        }
+        if (c.anim) look.push({ label: 'Animate…', icon: 'running', onClick: () => app.emit('panel', { tab: 'motion' }) });
+        if (look.length) items.push('-', ...look);
+
+        const more = [];
         if (c.kind === 'video') {
-            items.push('-',
+            more.push({ label: 'Video', icon: 'film', submenu: [
                 { label: 'Freeze frame', icon: 'snowflake', onClick: () => app.commit('Freeze frame', (q) => freezeFrame(q, id, app.T, 2)) },
                 { label: c.reverse ? 'Un-reverse' : 'Reverse', icon: 'undo', onClick: () => app.commit('Reverse', (q) => { clipById(q, id).reverse = !c.reverse; }) },
-                { label: 'Detach audio', icon: 'unlink', disabled: !app.p.media[c.mediaId]?.hasAudio || c.audio?.detached, onClick: () => app.commit('Detach audio', (q) => detachAudio(q, id)) },
-                { label: 'Extract frame (PNG)', icon: 'image', onClick: () => app.emit('extract-frame') });
-        }
-        if (!onMain && (c.kind === 'audio' || c.kind === 'video' || c.kind === 'text' || c.kind === 'sticker')) {
-            items.push({ label: c.linkTo ? 'Unlink from main track' : 'Link to main track (moves with it)', icon: 'link', onClick: () => app.commit('Link', (q) => { const x = clipById(q, id); if (x.linkTo) x.linkTo = null; else linkToMain(q, id); }) });
+                { label: 'Detach audio', icon: 'unlink', disabled: !media?.hasAudio || c.audio?.detached, onClick: () => app.commit('Detach audio', (q) => detachAudio(q, id)) },
+                { label: 'Extract frame (PNG)', icon: 'image', onClick: () => app.emit('extract-frame') }
+            ] });
         }
         if (!onMain && c.transform) {
             const arr = (op, label) => () => app.commit(label, (q) => arrangeLayer(q, ids, op));
-            items.push('-',
+            more.push({ label: 'Arrange', icon: 'layer-group', submenu: [
                 { label: 'Bring to front', icon: 'angle-double-up', key: 'Ctrl+Shift+]', onClick: arr('front', 'Bring to front') },
                 { label: 'Bring forward', icon: 'angle-up', key: 'Ctrl+]', onClick: arr('forward', 'Bring forward') },
                 { label: 'Send backward', icon: 'angle-down', key: 'Ctrl+[', onClick: arr('backward', 'Send backward') },
-                { label: 'Send to back', icon: 'angle-double-down', key: 'Ctrl+Shift+[', onClick: arr('back', 'Send to back') });
+                { label: 'Send to back', icon: 'angle-double-down', key: 'Ctrl+Shift+[', onClick: arr('back', 'Send to back') }
+            ] });
         }
-        if (c.anim || c.audio) {
-            items.push({ label: 'Fade in and out', icon: 'adjust', onClick: () => app.commit('Fade in and out', (q) => fadeClips(q, ids, { seconds: 0.5 })) },
-                { label: 'Animate…', icon: 'running', onClick: () => app.emit('panel', { tab: 'motion' }) });
+        if (!onMain && (c.kind === 'audio' || c.kind === 'video' || c.kind === 'text' || c.kind === 'sticker')) {
+            more.push({ label: c.linkTo ? 'Unlink from main track' : 'Link to main track (moves with it)', icon: 'link', onClick: () => app.commit('Link', (q) => { const x = clipById(q, id); if (x.linkTo) x.linkTo = null; else linkToMain(q, id); }) });
         }
         if (!onMain && c.mediaId && (c.kind === 'audio' || c.kind === 'video')) {
-            items.push({ label: 'Loop to the end of the video', icon: 'redo', title: 'Repeats the clip end to end until the edit ends', onClick: () => {
+            more.push({ label: 'Loop to the end of the video', icon: 'redo', title: 'Repeats the clip end to end until the edit ends', onClick: () => {
                 let n = 0;
                 app.commit('Loop to fill', (q) => { n = loopToFill(q, id, Math.max(app.duration(), c.start + c.duration)).length; });
                 if (!n) toast('Nothing to fill: the clip already reaches the end, or the next clip on its row is in the way.', 'info', 3000);
             } });
         }
-        if (c.slot) items.push({ label: c.mediaId ? 'Replace the slot\'s footage…' : `Fill slot ${c.slot.index + 1} (${c.duration.toFixed(2)} s)…`, icon: 'film', title: 'Pick a clip or photo; it is cut to this slot\'s exact length', onClick: () => app.emit('replace-media', id) });
-        else if (c.mediaId) items.push({ label: 'Replace media…', icon: 'exchange-alt', onClick: () => app.emit('replace-media', id) });
+        if (more.length) items.push('-', ...more);
         items.push('-',
+            { label: 'Copy attributes', icon: 'copy', key: 'Ctrl+Alt+C', onClick: () => { this.clipboardAttrs = copyAttributes(c); app.attrClipboard = this.clipboardAttrs; toast('Attributes copied', 'info', 1200); } },
+            { label: 'Paste attributes…', icon: 'paste', key: 'Ctrl+Alt+V', disabled: !app.attrClipboard, onClick: () => app.emit('paste-attributes', ids) },
             { label: sel.length > 1 ? 'Group' : (c.group ? 'Ungroup' : 'Group (select 2+)'), icon: 'object-group', disabled: sel.length < 2 && !c.group, onClick: () => app.commit('Group', (q) => (c.group && sel.length < 2 ? ungroupClips(q, ids) : groupClips(q, ids))) },
             { label: 'Add marker at playhead', icon: 'map-marker-alt', onClick: () => app.commit('Marker', (q) => addMarker(q, app.T)) },
-            { label: 'Clip colour…', icon: 'palette', onClick: () => menu(x, y, [null, '#2f6f73', '#4b5ba8', '#7a5c2e', '#6b3a4a', '#3f6b45'].map((col) => ({ label: col || 'Default', icon: 'circle', onClick: () => app.commit('Clip colour', (q) => { for (const s of ids) clipById(q, s).color = col; }, { remix: false }) }))) });
+            { label: 'Clip colour', icon: 'palette', submenu: [null, '#2f6f73', '#4b5ba8', '#7a5c2e', '#6b3a4a', '#3f6b45'].map((col) => ({ label: col || 'Default', icon: 'circle', checked: (c.color || null) === col, onClick: () => app.commit('Clip colour', (q) => { for (const s of ids) clipById(q, s).color = col; }, { remix: false }) })) });
         menu(x, y, items);
     }
 }

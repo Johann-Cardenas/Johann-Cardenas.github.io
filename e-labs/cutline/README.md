@@ -30,7 +30,7 @@ src/ai/       Whisper (transformers.js), MediaPipe vision, editing assistants
 src/export/   WebCodecs + MP4 export, GIF, PNG sequence, audio (WAV/MP3/AAC), stills
 src/ui/       panels, inspector, timeline, preview, dialogs, capture, palette,
               songs-shelf.js (My songs), beat-layout.js (the beat layout dialog)
-test/         node test/run.mjs — 614 checks, no dependencies
+test/         node test/run.mjs — 636 checks, no dependencies
 tools/banner.html   draws the E-Labs card banner
 ```
 
@@ -47,6 +47,10 @@ The render suite fails if a catalogue entry (effect, transition, blend mode) has
 Audio → My songs lists the songs you use often. Cutline ships the titles, never the recordings: add your own copy of each once (from your library or from what your own download tool saved) and it stays in this browser for every project. Adding many files at once matches each to its song by the title/artist tags inside the file, else by its name; downloader names such as `AC⧸DC - Thunderstruck (Official Video) [v2AC41dglnM].mp3` are cleaned first. In Chrome/Edge, link the folder your tool saves to and press Rescan after each download.
 
 Beat layout (the grid button on a song) takes an extract you choose (snapped to whole bars) and proposes clip layouts whose cuts all land on detected beats: one clip per bar or per two beats, a build-up, a fast hook, a stutter ending, cuts on the strongest accents, a change of pace at a section boundary, or exactly as many clips as you have. Audition plays the extract with the cuts flashing; Build puts slots on the main track and the extract on a Music track, ready to fill with footage (each piece cut to its slot). Beat times are refined to the attack (about 1.5 ms mean error on generated songs) and cuts lean early on the frame grid (at 30 fps at most ~8 ms after their beat). See DECISIONS D18–D22.
+
+**Filling the slots (v1.3).** Build opens the slot filler: every slot with its length on top, your clips and photos below. Pick a slot, pick a clip, and the segment picker shows a window of exactly the slot's length over the clip's filmstrip: drag it to the part you want, loop it, and put it in. A shorter or longer window is slowed or sped up to fill the slot (0.1x–4x) and the preview plays at that speed. Double-click a slot on the timeline, or drag a clip from Media onto it, to do the same for one slot; right-click a filled slot → Change the part used. Any video can also be trimmed before it is added (Media → Choose a part and add…). See DECISIONS D23–D24.
+
+**Right-click a clip** for fades (in, out, both, with lengths), effects by group, the transition into it, and the rest, in submenus.
 
 ## Optional downloads (first use only, from public CDNs)
 

@@ -35,7 +35,7 @@ async function openDialog(app, songId) {
     app.layoutUi = app.layoutUi || {};
     const st = app.layoutUi[e.id] = app.layoutUi[e.id] || {
         start: e.lastExtract ? e.lastExtract.start : (sugg[0] ? sugg[0].start : A.times[0]),
-        len: e.lastExtract ? e.lastExtract.len : 12, pace: 'balanced', clips: 0, pick: null, fill: 'placeholders', mute: true
+        len: e.lastExtract ? e.lastExtract.len : 12, pace: 'balanced', clips: 0, pick: null, fill: 'library', mute: true
     };
     let ex, layouts, sel, align;
     const recompute = () => {
@@ -66,7 +66,7 @@ async function openDialog(app, songId) {
     const playBtn = btn('Play extract', () => (playing ? stop() : play()), { icon: 'play', primary: true, title: 'Hear the extract with the cuts flashing (Space)' });
     const info = h('p.cl-note.cl-bl__info');
     const mainN = mainClips(app.p).filter((c) => c.mediaId && c.kind !== 'color').length;
-    const fillSel = select([['placeholders', 'Empty slots, fill later'], ['main', `The ${mainN} clip(s) on the main track`], ['files', 'Choose clips or photos…']].filter(([k]) => k !== 'main' || mainN), st.fill, (v) => { st.fill = v; });
+    const fillSel = select([['library', 'Pick a clip and its part for each slot'], ['placeholders', 'Empty slots, fill later'], ['main', `The ${mainN} clip(s) on the main track`], ['files', 'Choose clips or photos…']].filter(([k]) => k !== 'main' || mainN), st.fill, (v) => { st.fill = v; });
     const muteT = toggle('Mute the clips\' own sound', st.mute, (on) => { st.mute = on; });
 
     const body = h('div.cl-bl', null,
@@ -238,8 +238,12 @@ async function openDialog(app, songId) {
         app.seek(0);
         app.emit('media');
         app.emit('fit-timeline');
-        toast(`${L.count} slots on the beat of ${e.title} (${mmss(X.start)}–${mmss(X.end)}). ${sources.length ? 'Filled with your clips.' : 'Fill them: Audio → My songs → Fill slots, or right-click a slot → Replace media.'}`, 'success', 7000);
         void r;
+        if (st.fill === 'library') {
+            app.emit('fill-slots');
+            return true;
+        }
+        toast(`${L.count} slots on the beat of ${e.title} (${mmss(X.start)}–${mmss(X.end)}). ${sources.length ? 'Filled with your clips. Right-click a slot to change the part it uses.' : 'Double-click a slot (or drag a clip from Media onto it) to fill it.'}`, 'success', 7000);
         return true;
     }
 

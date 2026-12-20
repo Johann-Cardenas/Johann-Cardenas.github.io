@@ -2,7 +2,7 @@
 import { group, check, checkNear } from './harness.mjs';
 import { createProject, createMedia, mainTrack, clipById } from '../src/engine/project.js';
 import { SONG_SHELF, cleanTitle, matchScore, matchFiles, readAudioTags, titleFromName, songSlug, shelfMediaId, isShelfMediaId } from '../src/engine/songs.js';
-import { beatGrid, snapExtract, suggestExtracts, planLayouts, alignCuts, buildBeatLayout, fillSlots, replaceSlot, PACES, SYNC_DETECT } from '../src/engine/beatplan.js';
+import { beatGrid, snapExtract, suggestExtracts, planLayouts, alignCuts, buildBeatLayout, fillSlots, replaceSlot, PACES, SYNC_DETECT, clampSegment, segmentSpeed, emptySlots, SEGMENT_SPEED } from '../src/engine/beatplan.js';
 import { analyzeMusic, refineBeats } from '../src/engine/beats.js';
 import { mixToMono } from '../src/engine/dsp.js';
 import { clickTrack, generateTrack } from '../src/engine/music.js';
@@ -230,6 +230,45 @@ export default function run() {
         const swapped = replaceSlot(p, third.id, { mediaId: 'im' });
         check('one slot refilled: same start and length', swapped && swapped.kind === 'image' && Math.abs(swapped.start - third.start) < 1e-9 && Math.abs(swapped.duration - third.duration) < 1e-9);
         check('refilling one slot leaves the others alone', p.clips.filter((c) => c.trackId === main.id).length === after.length);
+
+        // v1.3: the part of a clip picked in the segment picker
+        const fps = p.canvas.fps;
+        const slot = p.clips.filter((c) => c.trackId === main.id).sort((a, b) => a.start - b.start)[1];
+        const sd = slot.duration;
+        const exact = replaceSlot(p, slot.id, { mediaId: 'v1', in: 2.2, out: 2.2 + sd, exact: true });
+        check('picked part used exactly at 1x', Math.abs(exact.in - 2.2) < 0.5 / fps + 1e-9 && Math.abs(exact.speed.value - 1) < 1e-9, `in ${exact.in}, speed ${exact.speed.value}`);
+        check('picked part keeps the slot\'s start and length', Math.abs(exact.start - slot.start) < 1e-9 && Math.abs(exact.duration - sd) < 1e-9);
+        const slow = replaceSlot(p, exact.id, { mediaId: 'v1', in: 1, out: 1 + sd / 2, exact: true });
+        check('half-length part plays at 0.5x to fill the slot', Math.abs(slow.speed.value - 0.5) < 1e-6 && Math.abs(slow.duration - sd) < 1e-9, `speed ${slow.speed.value}`);
+        const fast = replaceSlot(p, slow.id, { mediaId: 'v1', in: 0, out: sd * 2, exact: true });
+        check('double-length part plays at 2x', Math.abs(fast.speed.value - 2) < 1e-6 && Math.abs(fast.out - sd * 2) < 1e-6, `speed ${fast.speed.value}, out ${fast.out}`);
+        const late = replaceSlot(p, fast.id, { mediaId: 'v1', in: 4.9, out: 4.9 + sd, exact: true });
+        check('a part past the end of the clip is pulled back inside it', late.out <= 5 + 1e-9 && Math.abs(late.out - late.in - sd) < 1e-6, `in ${late.in}, out ${late.out}`);
+        check('still a slot after picking a part', !!late.slot && late.slot.index === slot.slot.index);
+
+        // only the empty slots
+        buildBeatLayout(p, { media: song, analysis: A, extract: ex, layout: lay2 });
+        const all = emptySlots(p);
+        check('a fresh layout: every slot empty', all.length === lay2.count);
+        replaceSlot(p, all[0].id, { mediaId: 'im' });
+        check('filling one leaves one fewer empty', emptySlots(p).length === lay2.count - 1);
+        const firstMedia = p.clips.filter((c) => c.trackId === main.id).sort((a, b) => a.start - b.start)[0].mediaId;
+        const nEmpty = fillSlots(p, [{ mediaId: 'v1' }], { onlyEmpty: true }).length;
+        check('onlyEmpty fills the rest and leaves the filled one alone', nEmpty === lay2.count - 1 && firstMedia === 'im' && p.clips.filter((c) => c.trackId === main.id).sort((a, b) => a.start - b.start)[0].mediaId === 'im');
+        check('no empty slots left', emptySlots(p).length === 0);
+    }
+
+    group('segments: clamp and speed');
+    {
+        const a = clampSegment(3, 1, 3.5);
+        check('window pulled back inside the source', Math.abs(a.in - 2.5) < 1e-9 && Math.abs(a.out - 3.5) < 1e-9, JSON.stringify(a));
+        const b = clampSegment(-2, 1, 5);
+        check('negative start clamps to 0', b.in === 0 && b.out === 1);
+        const c = clampSegment(1, 9, 2);
+        check('window longer than the source becomes the whole source', c.in === 0 && c.out === 2);
+        check('segment speed: 0.8 s of source for a 0.8 s slot is 1x', segmentSpeed(0.8, 0.8) === 1);
+        check('segment speed bounded below', segmentSpeed(0.01, 1) === SEGMENT_SPEED.min);
+        check('segment speed bounded above', segmentSpeed(100, 1) === SEGMENT_SPEED.max);
     }
 
     group('analysis: beat timing (cuts land on the hit)');

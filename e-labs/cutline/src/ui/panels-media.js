@@ -6,6 +6,7 @@ import { LICENSE_SOURCES } from '../engine/platform.js';
 import { shortDuration } from '../engine/util.js';
 import { store } from '../media/store.js';
 import { classifyLink, fetchLink } from '../media/link.js';
+import { emptySlots } from '../engine/beatplan.js';
 
 export const ACCEPT = 'video/*,image/*,audio/*,.srt,.vtt,.cube,.ttf,.otf,.woff,.woff2,.cutline,.json,.gif,.mkv,.mov,.m4a,.wav,.mp3,.ogg,.webm,.flac,.aac,.opus';
 const TAG_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#22d3d1', '#6366f1', '#e5e7eb'];
@@ -92,6 +93,10 @@ function card(app, m, isUsed, q) {
             m.kind !== 'audio' ? iconBtn('plus', m.kind === 'gif' ? 'Add as overlay' : 'Add to the main track', (e) => { e.stopPropagation(); app.addMedia(m, 'main', Infinity); }) : iconBtn('plus', 'Add at the playhead', (e) => { e.stopPropagation(); app.addMedia(m, 'audio', app.T); }),
             m.kind !== 'audio' ? iconBtn('layer-group', 'Add as overlay at the playhead', (e) => { e.stopPropagation(); app.addMedia(m, 'overlay', app.T); }) : null,
             iconBtn('ellipsis-h', 'More', (e) => { e.stopPropagation(); mediaMenu(app, m, e.clientX, e.clientY); })));
+    if (m.kind === 'video' || m.kind === 'image') {     // drag onto a beat slot (or anywhere on the timeline)
+        el.draggable = true;
+        el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-cutline-media', m.id); e.dataTransfer.effectAllowed = 'copy'; });
+    }
     el.addEventListener('dblclick', () => app.addMedia(m, m.kind === 'audio' ? 'audio' : 'main', m.kind === 'audio' ? app.T : Infinity));
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); mediaMenu(app, m, e.clientX, e.clientY); });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter') app.addMedia(m, m.kind === 'audio' ? 'audio' : 'main', m.kind === 'audio' ? app.T : Infinity); });
@@ -112,6 +117,15 @@ export function mediaMenu(app, m, x, y) {
         { label: 'Details', icon: 'info-circle', onClick: () => details(app, m) },
         '-'
     ];
+    if (m.kind === 'video') {
+        items.push({ label: 'Choose a part and add…', icon: 'crop-alt', title: 'Trim before it goes on the timeline', onClick: () => app.emit('trim-and-add', { mediaId: m.id }) });
+        items.push({ label: 'Choose a part, add as overlay…', icon: 'layer-group', onClick: () => app.emit('trim-and-add', { mediaId: m.id, where: 'overlay' }) });
+    }
+    if (m.kind === 'video' || m.kind === 'image') {
+        const empty = emptySlots(app.p);
+        if (empty.length) items.push({ label: `Put in slot ${empty[0].slot.index + 1} (${empty[0].duration.toFixed(2)} s)…`, icon: 'th', title: 'The next empty beat slot; choose the part first', onClick: () => app.emit('fill-slot-with', { slotId: empty[0].id, mediaId: m.id }) });
+    }
+    if (m.kind === 'video' || m.kind === 'image' || m.hasAudio) items.push('-');
     if (m.hasAudio || m.kind === 'audio') {
         if (m.kind !== 'audio') items.push({ label: 'Add its audio only', icon: 'music', onClick: () => app.addAudioOf(m, app.T) });
         items.push({ label: 'Save audio as MP3', icon: 'file-audio', onClick: () => saveMP3(app, m) });

@@ -21,7 +21,7 @@ import { exportDialog, projectsDialog, versionsDialog, loudnessDialog, shortcuts
 import { captureDialog, voiceoverDialog, ttsDialog } from './src/ui/capture.js';
 import { openPalette } from './src/ui/palette.js';
 import { clipById, createClip, mainTrack, trackById, createProject, migrate, validateProject } from './src/engine/project.js';
-import { duplicateClips, addMarker, placeClip, insertOnMain, trimClip, relayout, copyAttributes, arrangeLayer } from './src/engine/timeline.js';
+import { duplicateClips, addMarker, placeClip, insertOnMain, trimClip, relayout, retimeSnapped, copyAttributes, arrangeLayer } from './src/engine/timeline.js';
 import { mat3inv, applyH } from './src/engine/geometry.js';
 import { FONTS } from './src/engine/catalog.js';
 import { store } from './src/media/store.js';
@@ -262,17 +262,43 @@ app.on('replace-media', async (id) => {
     if (!f) return;
     const [m] = await app.importFiles([f], { place: false });
     if (!m || !m.id) return;
-    if (c.slot) {   // a beat-layout slot keeps its length exactly
-        const { replaceSlot } = await import('./src/engine/beatplan.js');
-        app.commit('Fill slot', (q) => replaceSlot(q, id, { mediaId: m.id }, { fitFor: (mm) => app.fitFor(mm) }));
-        return;
-    }
+    if (c.slot) { app.emit('fill-slot-with', { slotId: id, mediaId: m.id }); return; }   // keeps the slot's length; pick the part first
     app.commit('Replace media', (q) => {
         const x = clipById(q, id);
         x.mediaId = m.id;
         if (m.kind === 'image') { x.kind = 'image'; x.in = 0; x.out = 0; }
         else if (m.duration) { const span = Math.min(x.out - x.in, m.duration); x.in = Math.min(x.in, m.duration - span); x.out = x.in + span; }
         relayout(q);
+    });
+});
+/* beat slots and segments: pick the part of a clip before it goes in */
+const slotUi = () => import('./src/ui/slot-filler.js');
+app.on('fill-slots', async (id) => (await slotUi()).slotFillerDialog(app, id || null));
+app.on('retrim-slot', async (id) => (await slotUi()).retrimSlot(app, id));
+app.on('fill-slot-with', async ({ slotId, mediaId }) => { const m = app.p.media[mediaId]; if (m) (await slotUi()).fillSlotFrom(app, slotId, m); });
+app.on('choose-segment', async (id) => {
+    const c = clipById(app.p, id), m = c && app.p.media[c.mediaId];
+    if (!m || m.kind !== 'video') return;
+    if (c.slot) { app.emit('retrim-slot', id); return; }
+    if (c.speed && c.speed.mode !== 'constant') { toast('This clip has a speed curve; change its part by slipping it on the timeline (Y).', 'info', 4000); return; }
+    const { segmentPicker } = await import('./src/ui/segment-picker.js');
+    const seg = await segmentPicker(app, m, { start: c.in, len: c.out - c.in, okLabel: 'Use this part', title: `Part of ${m.name} in this clip` });
+    if (!seg) return;
+    app.commit('Choose part', (q) => { const x = clipById(q, id); if (!x) return; x.in = seg.in; x.out = seg.out; retimeSnapped(q, x); relayout(q); });
+});
+app.on('trim-and-add', async ({ mediaId, where = 'main' }) => {
+    const m = app.p.media[mediaId];
+    if (!m || m.kind !== 'video') return;
+    const { segmentPicker } = await import('./src/ui/segment-picker.js');
+    const seg = await segmentPicker(app, m, { len: Math.min(m.duration, 3), okLabel: where === 'overlay' ? 'Add as overlay' : 'Add to the main track', title: `Choose the part of ${m.name}` });
+    if (!seg) return;
+    app.commit(`Add part of ${m.name}`, (q) => {
+        const c = app.clipForMedia(m);
+        c.in = seg.in; c.out = seg.out; c.duration = seg.out - seg.in;
+        retimeSnapped(q, c);
+        if (where === 'overlay') { c.transform.scale = 0.5; c.transform.fit = 'contain'; placeClip(q, c, app.T); }
+        else insertOnMain(q, [c], Infinity);
+        app.sel = new Set([c.id]);
     });
 });
 app.on('brand-save', async (id) => {
@@ -432,6 +458,12 @@ shell.addEventListener('drop', (e) => {
     const files = [...(e.dataTransfer.files || [])];
     if (!files.length) return;
     const overTl = tlEl.contains(e.target);
+    const slotEl = overTl && e.target.closest && e.target.closest('.cl-clip');
+    const slot = slotEl && clipById(app.p, slotEl.dataset.id);
+    if (slot && slot.slot) {     // a file dropped on a beat slot fills that slot
+        app.importFiles(files.slice(0, 1), { place: false }).then(([m]) => { if (m && m.id && (m.kind === 'video' || m.kind === 'image')) app.emit('fill-slot-with', { slotId: slot.id, mediaId: m.id }); });
+        return;
+    }
     if (overTl) app.importFiles(files, { where: 'main', at: Infinity });
     else app.importAny(files);
 });
