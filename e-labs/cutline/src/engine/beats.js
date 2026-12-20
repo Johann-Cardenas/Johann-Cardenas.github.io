@@ -235,7 +235,8 @@ export function analyzeMusic(channels, sr, { sensitivity = 0.5, bpmHint = null }
     const { env, low, hi, rate, x } = onsetEnvelope(mono, sr);
     const t = bpmHint ? { bpm: bpmHint, confidence: 1 } : estimateTempo(env, rate);
     const frames = trackBeats(env, rate, t.bpm);
-    const times = frames.map((f) => +(f / rate).toFixed(4));
+    // the tracker works on 11.6 ms frames; put each beat on its attack
+    const times = refineBeats(x, ANALYSIS_SR, frames.map((f) => f / rate)).times;
     const cf = chromaFrames(x);
     const phase = downbeatPhase(times, frames, env, low, hi, cf);
     const downbeats = times.filter((_, i) => i % 4 === phase);
@@ -245,15 +246,107 @@ export function analyzeMusic(channels, sr, { sensitivity = 0.5, bpmHint = null }
     iv.sort((a, b) => a - b);
     const bpm = iv.length ? 60 / iv[iv.length >> 1] : t.bpm;
     const onsets = pickOnsets(env, rate, sensitivity);
+    const strength = beatStrength(frames, env, low);
     const dec = Math.max(1, Math.round(rate / 50));
     const envOut = [];
     let mx = 0;
     for (let i = 0; i < env.length; i += dec) { const v = env[i]; envOut.push(v); if (v > mx) mx = v; }
     return {
         bpm: +bpm.toFixed(2), confidence: +t.confidence.toFixed(3),
-        times, downbeats, onsets,
+        times, downbeats, onsets, strength,
         envelope: { rate: rate / dec, values: envOut.map((v) => +(v / (mx || 1)).toFixed(3)) }
     };
+}
+
+/**
+ * Move each tracked beat onto the attack it belongs to, at 0.5 ms
+ * resolution. The tracker places beats on 11.6 ms envelope frames and
+ * lands up to ~20 ms off the hit.
+ *
+ * 1. Each beat looks within +/-25 ms for the steepest rise of short-time
+ *    (2 ms) log energy over 4 ms.
+ * 2. Strong rises (drum hits: at least 0.6 x the 90th-percentile rise,
+ *    and 3 dB) are anchors. A robust line through the anchors of the
+ *    12 beats either side (Theil-Sen; wider where fewer than 4 anchors
+ *    are that close) is the local beat grid.
+ * 3. An anchor keeps its attack unless it is more than 20 ms off that
+ *    grid (then it was some other event). A weaker beat keeps its attack
+ *    only if it is within 8 ms of the grid, else it takes the grid time:
+ *    without drums (intros, breaks) the nearest rise is often a chord or
+ *    a vocal, not the beat. With too few anchors nearby, a beat keeps its
+ *    attack if it rose by 3 dB, else its tracked time.
+ * On generated songs with known beats this takes the median error from
+ * 5-13 ms to under 1 ms (test/songs.test.mjs measures it).
+ * @returns {{ times: number[], moved: number, rise: number[] (dB) }}
+ */
+export function refineBeats(x, sr, times, { search = 0.025, minRiseDb = 3, window = 12, tol = 0.008 } = {}) {
+    const L = Math.max(4, Math.round(0.002 * sr)), half = L >> 1;
+    const H = Math.max(1, Math.round(0.0005 * sr));
+    const r = Math.max(1, Math.round((0.002 * sr) / H));
+    const W = Math.round(search * sr);
+    const n = times.length;
+    const att = new Array(n).fill(null), rise = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) {
+        const c = Math.round(times[i] * sr);
+        const a = Math.max(half, c - W - r * H), b = Math.min(x.length - half - 1, c + W + r * H);
+        if (b - a < 4 * H) continue;
+        const E = [];
+        for (let s0 = a; s0 <= b; s0 += H) {
+            let e = 0;
+            for (let k = s0 - half; k < s0 + half; k++) e += x[k] * x[k];
+            E.push(Math.log(e / L + 1e-12));
+        }
+        let best = -Infinity, bk = -1;
+        for (let k = r; k < E.length - r; k++) { const d = E[k + r] - E[k - r]; if (d > best) { best = d; bk = k; } }
+        if (bk < 0) continue;
+        rise[i] = (best * 10) / Math.LN10;
+        att[i] = (a + bk * H) / sr;
+    }
+    const sorted = rise.filter((v) => v > 0).sort((p, q) => p - q);
+    const p90 = sorted.length ? sorted[Math.floor(sorted.length * 0.9)] : 0;
+    const anchorDb = Math.max(minRiseDb, 0.6 * p90);
+    const isAnchor = rise.map((v, i) => att[i] !== null && v >= anchorDb);
+    const out = new Array(n);
+    let moved = 0;
+    for (let i = 0; i < n; i++) {
+        let pts = [];
+        for (const w of [window, 2 * window, 4 * window]) {       // widen at the edges of drumless parts
+            pts = [];
+            for (let j = Math.max(0, i - w); j <= Math.min(n - 1, i + w); j++) if (j !== i && isAnchor[j]) pts.push([j, att[j]]);
+            if (pts.length >= 4) break;
+        }
+        let pred = null;
+        if (pts.length >= 4) {
+            const slopes = [];
+            for (let u = 0; u < pts.length; u++) for (let v = u + 1; v < pts.length; v++) slopes.push((pts[v][1] - pts[u][1]) / (pts[v][0] - pts[u][0]));
+            slopes.sort((p, q) => p - q);
+            const m = slopes[slopes.length >> 1];
+            const ints = pts.map(([j, t]) => t - m * j).sort((p, q) => p - q);
+            pred = ints[ints.length >> 1] + m * i;
+        }
+        let t;
+        if (att[i] !== null && isAnchor[i] && (pred === null || Math.abs(att[i] - pred) <= 0.02)) t = att[i];
+        else if (pred !== null) t = att[i] !== null && rise[i] >= minRiseDb && Math.abs(att[i] - pred) <= tol ? att[i] : pred;
+        else t = att[i] !== null && rise[i] >= minRiseDb ? att[i] : times[i];
+        if (Math.abs(t - times[i]) > 1e-4) moved++;
+        out[i] = +t.toFixed(4);
+    }
+    for (let i = 1; i < n; i++) if (out[i] <= out[i - 1]) out[i] = +(out[i - 1] + 1 / sr).toFixed(5);
+    return { times: out, moved, rise: rise.map((v) => +v.toFixed(1)) };
+}
+
+/**
+ * How hard each beat hits, 0..1: the onset peak within ±2 frames (±23 ms)
+ * of the beat, half full-band flux and half low-band (kick) flux, each
+ * scaled by its 95th percentile so one huge hit does not flatten the rest.
+ * Used to put cuts on the accents rather than on every beat.
+ */
+export function beatStrength(frames, env, low) {
+    const peak = (arr, f) => { let m = 0; for (let k = Math.max(0, f - 2); k <= Math.min(arr.length - 1, f + 2); k++) if (arr[k] > m) m = arr[k]; return m; };
+    const a = frames.map((f) => peak(env, f)), b = frames.map((f) => peak(low, f));
+    const p95 = (v) => { const s = [...v].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * 0.95))] || 1; };
+    const na = p95(a), nb = p95(b);
+    return frames.map((_, i) => +Math.min(1, 0.5 * a[i] / na + 0.5 * b[i] / nb).toFixed(3));
 }
 
 /* ---------- key ---------- */

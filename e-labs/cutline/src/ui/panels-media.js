@@ -210,6 +210,7 @@ function streamSiteDialog(site) {
             yt ? h('li', null, 'Your own uploads: YouTube Studio → Content → ⋮ → Download gives you the MP4. Drop it here.') : h('li', null, `Your own posts: ${site} lets you download your own content from its app or account data export.`),
             yt ? h('li', null, 'Free music for videos: the YouTube Audio Library (YouTube Studio → Audio Library) downloads MP3s you may use.') : null,
             h('li', null, 'Any audio or video file you have: drop it on the editor, or paste a direct file link (one ending in .mp3, .mp4, .wav …) from a site that allows downloads.'),
+            h('li', null, 'Songs you saved with another tool: add them under Audio → My songs. Downloader-style names ("Artist - Title (Official Video) [id].mp3") and the tags inside the file are matched to your songs, and in Chrome or Edge you can link the folder the tool saves to and rescan it.'),
             h('li', null, 'Then: right-click the media → "Add its audio only" to edit just the sound, and "Save audio as MP3" to get an MP3.'))));
 }
 

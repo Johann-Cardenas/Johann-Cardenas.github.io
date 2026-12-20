@@ -29,7 +29,7 @@ self.onmessage = (e) => {
             const beats = analyzeMusic(a.channels, a.sr, { sensitivity: m.sensitivity ?? 0.5, bpmHint: m.bpmHint || null });
             const key = detectKey(mono, a.sr);
             const sections = detectSections(mono, a.sr, beats.times);
-            self.postMessage({ type: 'analyzed', seq: m.seq, id: m.id, beats: { bpm: beats.bpm, confidence: beats.confidence, times: beats.times, downbeats: beats.downbeats, onsets: beats.onsets }, key: { key: key.key, confidence: key.confidence }, sections });
+            self.postMessage({ type: 'analyzed', seq: m.seq, id: m.id, beats: { bpm: beats.bpm, confidence: beats.confidence, times: beats.times, downbeats: beats.downbeats, onsets: beats.onsets, strength: beats.strength }, key: { key: key.key, confidence: key.confidence }, sections });
             return;
         }
         if (m.type === 'sync') {

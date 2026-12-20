@@ -102,7 +102,8 @@ export const store = {
         const [ids, projects] = await Promise.all([this.listMediaIds(), this.listProjects()]);
         const used = new Set(projects.flatMap((p) => p.mediaIds || []));
         const sizes = await this.mediaSizes();
-        return sizes.filter((m) => !used.has(m.id) && ids.includes(m.id));
+        // song-shelf files (song_*) belong to every project, never orphans
+        return sizes.filter((m) => !used.has(m.id) && ids.includes(m.id) && !String(m.id).startsWith('song_'));
     },
 
     async estimate() {

@@ -9,6 +9,7 @@ import { clipById, createClip, mainTrack, trackById } from '../engine/project.js
 import { placeClip, addTrack, autoCutToBeats, mainClips, setTransitionAll, relayout, clipsOn } from '../engine/timeline.js';
 import { uid } from '../engine/util.js';
 import { TRANSITIONS } from '../engine/catalog.js';
+import { songsSection } from './songs-shelf.js';
 
 export function audioPanel(app, root) {
     const st = app.audioUi = app.audioUi || { mood: 'upbeat', bpm: 0, bars: 16, key: 0, seed: 7 };
@@ -37,7 +38,8 @@ export function audioPanel(app, root) {
         h('p.cl-note', null, 'Recordings punch in at the playhead on a voice track, so music ducks under them when ducking is on.')
     ];
     clear(root).append(
-        section('Music', music()),
+        section('My songs', songsSection(app)),
+        section('Generate music', music(), { open: false }),
         section('Sound effects', [sfx], { open: false }),
         section('Voice', voice, { open: false }),
         section('Beat sync', beatTools(app)),

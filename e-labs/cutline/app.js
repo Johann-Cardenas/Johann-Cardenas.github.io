@@ -218,6 +218,8 @@ app.on('shortcuts', () => shortcutsDialog());
 app.on('palette', () => openPalette(app));
 app.on('capture', (o) => captureDialog(app, o || {}));
 app.on('voiceover', () => voiceoverDialog(app));
+app.on('beat-layout', async (id) => (await import('./src/ui/beat-layout.js')).beatLayoutDialog(app, id));
+app.on('fit-timeline', () => requestAnimationFrame(() => timeline.fit()));
 app.on('tts', (id) => ttsDialog(app, id));
 app.on('import', async () => { const fs = await pickFiles({ accept: ACCEPT }); if (fs.length) app.importAny(fs); });
 app.on('split', () => timeline.splitAtPlayhead());
@@ -260,6 +262,11 @@ app.on('replace-media', async (id) => {
     if (!f) return;
     const [m] = await app.importFiles([f], { place: false });
     if (!m || !m.id) return;
+    if (c.slot) {   // a beat-layout slot keeps its length exactly
+        const { replaceSlot } = await import('./src/engine/beatplan.js');
+        app.commit('Fill slot', (q) => replaceSlot(q, id, { mediaId: m.id }, { fitFor: (mm) => app.fitFor(mm) }));
+        return;
+    }
     app.commit('Replace media', (q) => {
         const x = clipById(q, id);
         x.mediaId = m.id;

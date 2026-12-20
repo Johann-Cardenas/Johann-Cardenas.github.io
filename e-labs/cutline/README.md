@@ -21,13 +21,16 @@ src/engine/   pure, no DOM — tested in Node
   dsp, fft, stretch (WSOLA), loudness (BS.1770-4), beats, music (generator + SFX),
   silence, captions, mixer, vision (stabilize, track, shots, colour), mp4mux,
   formats (WAV/GIF/ZIP/.cube/SRT/VTT), fcpxml, platform (safe zones, presets, preflight)
+  songs.js          My songs: the starting list, file-name/tag matching, ID3/MP4 tag reader
+  beatplan.js       beat layouts: extract snapping, layout generators, frame alignment, slots
 src/render/   WebGL2 compositor + GLSL, Canvas2D text/sticker rasters, scopes
 src/media/    IndexedDB store, WebCodecs decoding, frame sources, import from a link
 src/audio/    mix worker, playback engine, voice recorder
 src/ai/       Whisper (transformers.js), MediaPipe vision, editing assistants
 src/export/   WebCodecs + MP4 export, GIF, PNG sequence, audio (WAV/MP3/AAC), stills
-src/ui/       panels, inspector, timeline, preview, dialogs, capture, palette
-test/         node test/run.mjs — 466 checks, no dependencies
+src/ui/       panels, inspector, timeline, preview, dialogs, capture, palette,
+              songs-shelf.js (My songs), beat-layout.js (the beat layout dialog)
+test/         node test/run.mjs — 614 checks, no dependencies
 tools/banner.html   draws the E-Labs card banner
 ```
 
@@ -38,6 +41,12 @@ node test/run.mjs
 ```
 
 The render suite fails if a catalogue entry (effect, transition, blend mode) has no shader or frame-plan case, so a menu item cannot silently render nothing.
+
+## My songs and beat layouts
+
+Audio → My songs lists the songs you use often. Cutline ships the titles, never the recordings: add your own copy of each once (from your library or from what your own download tool saved) and it stays in this browser for every project. Adding many files at once matches each to its song by the title/artist tags inside the file, else by its name; downloader names such as `AC⧸DC - Thunderstruck (Official Video) [v2AC41dglnM].mp3` are cleaned first. In Chrome/Edge, link the folder your tool saves to and press Rescan after each download.
+
+Beat layout (the grid button on a song) takes an extract you choose (snapped to whole bars) and proposes clip layouts whose cuts all land on detected beats: one clip per bar or per two beats, a build-up, a fast hook, a stutter ending, cuts on the strongest accents, a change of pace at a section boundary, or exactly as many clips as you have. Audition plays the extract with the cuts flashing; Build puts slots on the main track and the extract on a Music track, ready to fill with footage (each piece cut to its slot). Beat times are refined to the attack (about 1.5 ms mean error on generated songs) and cuts lean early on the frame grid (at 30 fps at most ~8 ms after their beat). See DECISIONS D18–D22.
 
 ## Optional downloads (first use only, from public CDNs)
 

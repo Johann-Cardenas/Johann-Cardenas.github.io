@@ -613,3 +613,74 @@
 .Cutline .cl-list { margin: 0.3em 0 0.6em 1.1em; padding: 0; }
 .Cutline .cl-list li { margin: 0.25em 0; }
 @media (prefers-reduced-motion: reduce) { .Cutline .cl-mo__chip { transition: none; } }
+
+/* ---------- My songs shelf ---------- */
+.Cutline .cl-shelf-wrap { display: flex; flex-direction: column; gap: 0.55em; }
+.Cutline .cl-shelf { display: flex; flex-direction: column; border: 1px solid var(--cl-line); border-radius: 9px; overflow: hidden; background: var(--cl-bg2); }
+.Cutline .cl-shelf.is-drop { border-color: var(--cl-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cl-accent) 25%, transparent); }
+.Cutline .cl-shelf__row { display: grid; grid-template-columns: 2.1em minmax(0, 1fr) auto auto; align-items: center; gap: 0.35em; padding: 0.3em 0.35em 0.3em 0.3em; border-top: 1px solid var(--cl-line-soft); min-height: 2.9em; }
+.Cutline .cl-shelf__row:first-child { border-top: 0; }
+.Cutline .cl-shelf__row.is-empty .cl-shelf__title { color: var(--cl-ink2); }
+.Cutline .cl-shelf__dot { display: grid; place-items: center; width: 2.1em; color: var(--cl-muted); font-size: 0.8em; }
+.Cutline .cl-shelf__text { min-width: 0; }
+.Cutline .cl-shelf__title { font-size: 0.86em; font-weight: 600; color: var(--cl-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.Cutline .cl-shelf__meta { display: flex; gap: 0.6em; font-size: 0.72em; color: var(--cl-muted); white-space: nowrap; overflow: hidden; }
+.Cutline .cl-shelf__meta > span:not(:first-child) { font-family: var(--cl-mono); }
+.Cutline .cl-shelf__missing { font-family: inherit !important; font-style: italic; }
+.Cutline :is(.cl-root, .cl-modal-back) .cl-shelf__row .cl-icon-btn { width: 2.2em; min-height: 2.2em; padding: 0; }
+.Cutline :is(.cl-root, .cl-modal-back) .cl-shelf__row .cl-shelf__go { color: var(--cl-accent) !important; border-color: color-mix(in srgb, var(--cl-accent) 40%, var(--cl-line)); }
+.Cutline .cl-shelf-wrap .cl-note a { color: var(--cl-accent); }
+
+/* ---------- Beat layout dialog ---------- */
+.Cutline .cl-modal--layout { width: min(1060px, 100%); }
+.Cutline .cl-bl { display: flex; flex-direction: column; gap: 0.7em; }
+.Cutline .cl-bl__song { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2em 0.4em; color: var(--cl-ink); }
+.Cutline .cl-bl__song > span { color: var(--cl-ink2); }
+.Cutline .cl-bl__stats { margin-left: auto; display: flex; gap: 0.9em; font-family: var(--cl-mono); font-size: 0.78em; color: var(--cl-ink2); }
+.Cutline .cl-bl__stats i { color: var(--cl-accent); }
+.Cutline .cl-bl__over { width: 100%; height: 64px; display: block; border-radius: 8px; background: var(--cl-bg2); border: 1px solid var(--cl-line); cursor: grab; touch-action: none; }
+.Cutline .cl-bl__over:active { cursor: grabbing; }
+.Cutline .cl-bl__over:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: 2px; }
+.Cutline .cl-bl__detail { width: 100%; height: 92px; display: block; border-radius: 8px; background: var(--cl-bg0); border: 1px solid var(--cl-line); }
+.Cutline .cl-chips { display: flex; flex-wrap: wrap; gap: 0.35em; }
+.Cutline :is(.cl-root, .cl-modal-back) button.cl-chip { font-size: 0.76em; min-height: 2em; padding: 0.2em 0.7em; border: 1px solid var(--cl-line); border-radius: 999px; background: var(--cl-bg2); color: var(--cl-ink2) !important; }
+.Cutline .cl-bl__ctl { display: grid; grid-template-columns: minmax(0, 1.3fr) auto auto; gap: 0.6em 1.2em; align-items: end; }
+.Cutline .cl-bl__ctl .cl-field { margin: 0; }
+.Cutline .cl-bl__pace, .Cutline .cl-bl__clips { display: flex; flex-direction: column; gap: 0.25em; margin: 0; }
+.Cutline .cl-bl__n { width: 5em; font-family: var(--cl-mono); }
+.Cutline .cl-bl__main { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 0.9em; align-items: start; }
+.Cutline .cl-bl__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.45em; max-height: 330px; overflow-y: auto; padding: 2px; }
+.Cutline :is(.cl-root, .cl-modal-back) button.cl-bl__card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0.35em; padding: 0.55em 0.6em; white-space: normal; text-align: left; background: var(--cl-bg2); border: 1px solid var(--cl-line); border-radius: 9px; color: var(--cl-ink) !important; font-size: 0.84em; }
+.Cutline :is(.cl-root, .cl-modal-back) button.cl-bl__card[aria-checked="true"] { border-color: var(--cl-accent); box-shadow: 0 0 0 1px var(--cl-accent); background: color-mix(in srgb, var(--cl-accent) 8%, var(--cl-bg2)); }
+.Cutline .cl-bl__name { font-weight: 600; display: flex; align-items: center; gap: 0.3em; flex-wrap: wrap; }
+.Cutline .cl-bl__best { margin-left: 0 !important; background: color-mix(in srgb, var(--cl-accent) 22%, var(--cl-bg3)) !important; color: var(--cl-ink) !important; font-weight: 600; }
+.Cutline .cl-bl__sum { font-family: var(--cl-mono); font-size: 0.86em; color: var(--cl-ink2); }
+.Cutline .cl-bl__strip { display: flex; gap: 2px; height: 18px; border-radius: 4px; overflow: hidden; }
+.Cutline .cl-bl__strip i { flex-basis: 0; min-width: 2px; display: grid; place-items: center; font-style: normal; font-size: 9.5px; font-weight: 600; color: rgba(255, 255, 255, 0.85); overflow: hidden; }
+.Cutline .cl-bl__aud { display: flex; flex-direction: column; gap: 0.5em; align-items: stretch; position: sticky; top: 0; }
+.Cutline .cl-bl__box { position: relative; aspect-ratio: 9 / 16; border-radius: 10px; background: var(--cl-bg3); border: 1px solid var(--cl-line); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; transition: background 0.04s; }
+.Cutline .cl-bl__num { font-size: 2.6em; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.Cutline .cl-bl__dur { font-family: var(--cl-mono); font-size: 0.78em; opacity: 0.85; margin-top: 0.3em; }
+.Cutline .cl-bl__bar { position: absolute; left: 10%; right: 10%; bottom: 10%; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.Cutline .cl-bl__bar i { display: block; height: 100%; width: 0; background: #fff; }
+.Cutline .cl-bl__flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.Cutline .cl-bl__flash.is-on { animation: cl-bl-flash 0.16s ease-out; }
+.Cutline .cl-bl__beat { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: 0.18; }
+.Cutline .cl-bl__beat.is-on { animation: cl-bl-beat 0.18s ease-out; }
+@keyframes cl-bl-flash { from { opacity: 0.55; } to { opacity: 0; } }
+@keyframes cl-bl-beat { from { opacity: 1; transform: scale(1.5); } to { opacity: 0.18; transform: scale(1); } }
+.Cutline .cl-bl__info { font-size: 0.8em; }
+.Cutline .cl-bl__fill { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 0.9em; }
+.Cutline .cl-bl__fill .cl-select { width: auto; min-width: 16em; }
+@media (prefers-reduced-motion: reduce) { .Cutline .cl-bl__flash.is-on, .Cutline .cl-bl__beat.is-on { animation-duration: 0.01s; } }
+@media (max-width: 720px) {
+    .Cutline .cl-bl__ctl { grid-template-columns: minmax(0, 1fr) auto; }
+    .Cutline .cl-bl__pace .cl-seg { flex-wrap: nowrap; }
+    .Cutline .cl-bl__ctl > .cl-field { grid-column: 1 / -1; }
+    .Cutline .cl-bl__main { grid-template-columns: 1fr; }
+    .Cutline .cl-bl__aud { flex-direction: row; align-items: center; position: static; }
+    .Cutline .cl-bl__box { width: 84px; flex: none; }
+    .Cutline .cl-bl__num { font-size: 1.6em; }
+    .Cutline .cl-bl__cards { max-height: none; grid-template-columns: 1fr; }
+    .Cutline .cl-bl__stats { margin-left: 0; width: 100%; }
+}

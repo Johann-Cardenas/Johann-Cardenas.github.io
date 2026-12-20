@@ -692,7 +692,8 @@ export class TimelineView {
                 if (!n) toast('Nothing to fill: the clip already reaches the end, or the next clip on its row is in the way.', 'info', 3000);
             } });
         }
-        if (c.mediaId) items.push({ label: 'Replace media…', icon: 'exchange-alt', onClick: () => app.emit('replace-media', id) });
+        if (c.slot) items.push({ label: c.mediaId ? 'Replace the slot\'s footage…' : `Fill slot ${c.slot.index + 1} (${c.duration.toFixed(2)} s)…`, icon: 'film', title: 'Pick a clip or photo; it is cut to this slot\'s exact length', onClick: () => app.emit('replace-media', id) });
+        else if (c.mediaId) items.push({ label: 'Replace media…', icon: 'exchange-alt', onClick: () => app.emit('replace-media', id) });
         items.push('-',
             { label: sel.length > 1 ? 'Group' : (c.group ? 'Ungroup' : 'Group (select 2+)'), icon: 'object-group', disabled: sel.length < 2 && !c.group, onClick: () => app.commit('Group', (q) => (c.group && sel.length < 2 ? ungroupClips(q, ids) : groupClips(q, ids))) },
             { label: 'Add marker at playhead', icon: 'map-marker-alt', onClick: () => app.commit('Marker', (q) => addMarker(q, app.T)) },
