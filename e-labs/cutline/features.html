@@ -1,0 +1,237 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+    <script>
+        (function () {
+            var theme = localStorage.getItem('theme-preference') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('theme-preference', theme);
+        })();
+    </script>
+    <title>Cutline | Feature map</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="What Cutline implements from the short-form editor feature reference, what it does with a non-AI substitute, and what it deliberately leaves out." />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../../assets/css/main.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .Cutline .fm { max-width: 1100px; margin: 0 auto; padding: 1.6em 1em 3em; color: var(--cl-ink); }
+        .Cutline .fm h1 { font-size: 1.8em; margin: 0.3em 0 0.2em; color: var(--cl-ink); }
+        .Cutline .fm h2 { font-size: 1.05em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cl-ink2); margin: 2em 0 0.6em; border-bottom: 1px solid var(--cl-line); padding-bottom: 0.4em; }
+        .Cutline .fm p, .Cutline .fm li { color: var(--cl-ink2); font-size: 0.95em; line-height: 1.6; }
+        .Cutline .fm table { width: 100%; border-collapse: collapse; font-size: 0.9em; margin: 0; }
+        .Cutline .fm th, .Cutline .fm td { text-align: left; vertical-align: top; padding: 0.45em 0.6em; border-bottom: 1px solid var(--cl-line-soft); background: none; color: var(--cl-ink); }
+        .Cutline .fm td:first-child { width: 34%; font-weight: 600; }
+        .Cutline .fm td:nth-child(2) { width: 9.5em; white-space: nowrap; }
+        .Cutline .fm td:last-child { color: var(--cl-ink2); }
+        .Cutline .st { display: inline-block; font-size: 0.78em; padding: 0.1em 0.6em; border-radius: 999px; border: 1px solid var(--cl-line); }
+        .Cutline .st--yes { color: var(--cl-ok); border-color: color-mix(in srgb, var(--cl-ok) 45%, transparent); }
+        .Cutline .st--sub { color: var(--cl-accent); border-color: color-mix(in srgb, var(--cl-accent) 45%, transparent); }
+        .Cutline .st--part { color: var(--cl-warn); border-color: color-mix(in srgb, var(--cl-warn) 45%, transparent); }
+        .Cutline .st--no { color: var(--cl-muted); }
+        .Cutline .fm .legend { display: flex; flex-wrap: wrap; gap: 0.6em 1.4em; font-size: 0.88em; color: var(--cl-ink2); }
+        .Cutline .fm a { color: var(--cl-accent); }
+        @media (max-width: 719px) { .Cutline .fm td:first-child { width: auto; } .Cutline .fm td:nth-child(2) { white-space: normal; } }
+    </style>
+</head>
+<body class="Cutline is-preload">
+<div id="page-wrapper">
+    <section id="header">
+        <h1><a href="../../index.html">Johann Cardenas</a></h1>
+        <nav id="nav">
+            <ul>
+                <li><a href="../../index.html">Home</a></li>
+                <li>
+                    <a href="../../Projects.html">Projects</a>
+                    <ul>
+                        <li><a href="../../projects/IDOT_Traffic.html">Traffic Factors for ME Pavement Design</a></li>
+                        <li><a href="../../projects/CCAT_Hydroplaning.html">Quantification of Hydroplaning Risks</a></li>
+                        <li><a href="../../projects/ACRP_FEM.html">ME Overload Permitting for Airfields</a></li>
+                        <li><a href="../../projects/EV_Trucks.html">Impact of HDEVs on Flexible Pavements</a></li>
+                        <li><a href="../../projects/FAA_Data.html">ML-Based Models for Airfield Pavements</a></li>
+                        <li><a href="../../projects/MS_Thesis.html">Impact of DWL on Flexible Pavements</a></li>
+                    </ul>
+                </li>
+                <li><a href="../../Publications.html">Publications</a></li>
+                <li><a href="../../Resume.html">Resume</a></li>
+                <li><a href="../../Blog.html">Blog</a></li>
+                <li><a href="../../News.html">News</a></li>
+                <li class="current">
+                    <a href="../../E-Labs.html">E-Labs</a>
+                    <ul>
+                        <li><a href="../../e-labs/road-bike/index.html">Road Bike Project</a></li>
+                        <li><a href="../../e-labs/gear3d/index.html">Gear3D</a></li>
+                        <li><a href="../../e-labs/pdf-studio/index.html">PDF Studio</a></li>
+                        <li><a href="../../e-labs/cutline/index.html">Cutline</a></li>
+                        <li><a href="../../e-labs/qr-studio/index.html">QR Studio</a></li>
+                        <li><a href="../../e-labs/leaps/index.html">LEAPS</a></li>
+                        <li><a href="../../e-labs/stride-lab/index.html">Stride Lab</a></li>
+                        <li><a href="../../e-labs/cross-section-studio/index.html">Cross-Section Studio</a></li>
+                        <li><a href="../../e-labs/finite-elemented/index.html">Finite-Elemented</a></li>
+                        <li><a href="../../e-labs/frontier/index.html">Frontier</a></li>
+                        <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" target="_blank" rel="noopener">AirCrafter</a></li>
+                        <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" target="_blank" rel="noopener">Asphera</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </nav>
+    </section>
+
+    <section id="main">
+    <div class="fm">
+        <a href="index.html" class="cl-back"><i class="fas fa-arrow-left"></i> Back to Cutline</a>
+        <h1>Feature map</h1>
+        <p>Cutline was built against a December 2026 reference list of what short-form editors (CapCut, Edits, Premiere mobile, VN, LumaFusion and others) offer. This page states, row by row, what Cutline does. Everything runs in this browser tab; nothing is uploaded. Where a feature is normally machine learning and Cutline uses a classic signal-processing or rule-based method instead, it says so. Features that need a server, generative models, or a platform account are listed as not built, rather than faked.</p>
+        <div class="legend">
+            <span><span class="st st--yes">Built</span> works as described</span>
+            <span><span class="st st--sub">Substitute</span> built with a non-ML or simpler method, named</span>
+            <span><span class="st st--part">Partial</span> a useful subset</span>
+            <span><span class="st st--no">Not built</span> out of scope, with the reason</span>
+        </div>
+
+        <h2>1. Project &amp; media</h2>
+        <table>
+            <tr><td>Project library, duplicates, rename, sort, thumbnails</td><td><span class="st st--yes">Built</span></td><td>IndexedDB; Projects dialog with search and sort.</td></tr>
+            <tr><td>Auto-save and version history</td><td><span class="st st--yes">Built</span></td><td>Saves 1.2 s after each edit; a snapshot every 3 min and on Ctrl+S; restore keeps a "Before restore" copy.</td></tr>
+            <tr><td>Unlimited undo/redo</td><td><span class="st st--yes">Built</span></td><td>300 steps; a drag is one step.</td></tr>
+            <tr><td>Media import</td><td><span class="st st--part">Partial</span></td><td>Files, drag and drop, camera. Cloud drives only through the OS file picker.</td></tr>
+            <tr><td>Bins, tags, colour tags, favourites, notes, metadata</td><td><span class="st st--yes">Built</span></td><td>Folders, tags, notes, licence, details.</td></tr>
+            <tr><td>Smart media search</td><td><span class="st st--sub">Substitute</span></td><td>Searches names, tags, notes and spoken words from transcripts. No visual content search.</td></tr>
+            <tr><td>Ideas / storyboard</td><td><span class="st st--yes">Built</span></td><td>Script, shot list, markers with review status (Notes panel).</td></tr>
+            <tr><td>Cloud sync, cross-device handoff</td><td><span class="st st--no">Not built</span></td><td>Needs an account and a server. Projects export as JSON or a ZIP bundle instead.</td></tr>
+            <tr><td>Proxy editing</td><td><span class="st st--part">Partial</span></td><td>Preview renders at reduced resolution (Auto/half/quarter); no transcoded proxies.</td></tr>
+            <tr><td>Asset cleanup</td><td><span class="st st--yes">Built</span></td><td>Finds media no project uses; shows storage use.</td></tr>
+        </table>
+
+        <h2>2. Capture</h2>
+        <table>
+            <tr><td>Multi-segment recording, per-segment delete</td><td><span class="st st--yes">Built</span></td><td>MediaRecorder; segments land on the main track.</td></tr>
+            <tr><td>Countdown, auto-stop, teleprompter, ghost overlay, grid, level meter</td><td><span class="st st--yes">Built</span></td><td>Teleprompter with speed and mirror.</td></tr>
+            <tr><td>Recording speed</td><td><span class="st st--sub">Substitute</span></td><td>Applied as clip speed after recording; browsers cannot change capture rate.</td></tr>
+            <tr><td>Pro camera controls</td><td><span class="st st--part">Partial</span></td><td>Whatever the device exposes through <code>getCapabilities()</code> (exposure, ISO, white balance, focus, zoom, torch), plus resolution and frame rate. No Log/HDR.</td></tr>
+            <tr><td>Front and back cameras at once</td><td><span class="st st--part">Partial</span></td><td>Picture-in-picture composite when the device allows two streams.</td></tr>
+            <tr><td>Live beauty, AR filters, live green screen</td><td><span class="st st--no">Not built</span></td><td>Effects and background removal are applied in the editor instead.</td></tr>
+        </table>
+
+        <h2>3–4. Timeline and clip editing</h2>
+        <table>
+            <tr><td>Magnetic main track and free mode</td><td><span class="st st--yes">Built</span></td><td>Toggle in the timeline bar.</td></tr>
+            <tr><td>Stacked tracks: video/PiP, image, GIF, text, sticker, shape, effect, adjustment, audio</td><td><span class="st st--yes">Built</span></td><td>Tracks hide, lock, mute, solo, rename, reorder, resize.</td></tr>
+            <tr><td>Frame-accurate scrubbing, pinch zoom, snapping (playhead, edges, markers, beats)</td><td><span class="st st--yes">Built</span></td><td>Haptic tick on snap where supported.</td></tr>
+            <tr><td>Linked/detached audio; link to main</td><td><span class="st st--yes">Built</span></td><td>Linked clips keep their offset when earlier footage is removed.</td></tr>
+            <tr><td>Groups, markers, multi-select, batch edit, copy/paste attributes</td><td><span class="st st--yes">Built</span></td><td>Groups move together; no nested editing.</td></tr>
+            <tr><td>Multicam</td><td><span class="st st--part">Partial</span></td><td>Angles synced by audio cross-correlation and placed on tracks; no live angle switching.</td></tr>
+            <tr><td>Trim, split, delete, duplicate, replace, ripple, roll, slip, slide</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+            <tr><td>Reverse, freeze frame, crop, rotate, flip, transform, opacity</td><td><span class="st st--yes">Built</span></td><td>On-canvas handles plus numbers.</td></tr>
+            <tr><td>Canvas aspect, blurred/solid/gradient/image background</td><td><span class="st st--yes">Built</span></td><td>9:16, 4:5, 1:1, 16:9; transparent for overlays.</td></tr>
+            <tr><td>Stabilization</td><td><span class="st st--sub">Substitute</span></td><td>Phase correlation and path smoothing with a crop zoom. Translation only.</td></tr>
+            <tr><td>Lens correction, split-screen layouts, extract frame</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+        </table>
+
+        <h2>5–6. Speed, keyframes, motion</h2>
+        <table>
+            <tr><td>Constant speed 0.1–100x, speed curves, ramp presets</td><td><span class="st st--yes">Built</span></td><td>Presets can be centred on the nearest beat.</td></tr>
+            <tr><td>Pitch preservation</td><td><span class="st st--yes">Built</span></td><td>WSOLA time stretch.</td></tr>
+            <tr><td>Optical-flow slow motion</td><td><span class="st st--no">Not built</span></td><td>Slow motion repeats frames.</td></tr>
+            <tr><td>Keyframes on transform, crop, opacity, volume, grade and effect parameters</td><td><span class="st st--yes">Built</span></td><td>Easing presets and a Bézier editor.</td></tr>
+            <tr><td>Motion presets, 3D transforms, camera shake, motion blur</td><td><span class="st st--yes">Built</span></td><td>Motion blur is simulated from animation speed.</td></tr>
+            <tr><td>Point tracking (attach text/stickers, mask follow)</td><td><span class="st st--sub">Substitute</span></td><td>Template matching on a picked point; not planar or body tracking.</td></tr>
+            <tr><td>Auto zoom, auto reframe</td><td><span class="st st--sub">Substitute</span></td><td>Reframe follows faces (MediaPipe) or the person-mask centroid; zoom keys off emphasis words or beats.</td></tr>
+        </table>
+
+        <h2>7. Compositing</h2>
+        <table>
+            <tr><td>Chroma and luma key with eyedropper, feather, spill</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+            <tr><td>Background removal</td><td><span class="st st--yes">Built</span></td><td>MediaPipe selfie segmenter, on device (people only).</td></tr>
+            <tr><td>Shape masks (linear, mirror, circle, rectangle, heart, star), feather, invert</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+            <tr><td>17 blend modes</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+            <tr><td>Brush masks, rotoscoping, any-object masks, depth effects, clone</td><td><span class="st st--no">Not built</span></td><td></td></tr>
+            <tr><td>Object removal (inpainting)</td><td><span class="st st--no">Not built</span></td><td>Generative.</td></tr>
+        </table>
+
+        <h2>8–9. Music, beats and audio</h2>
+        <table>
+            <tr><td>Music library, trending sounds, commercial library</td><td><span class="st st--sub">Substitute</span></td><td>No licensed catalogue. A procedural generator makes royalty-free tracks by mood, tempo, key and bars; you own the result.</td></tr>
+            <tr><td>Import audio, extract audio from video, favourites</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+            <tr><td>Manual beat markers (tap), automatic beat/downbeat/onset detection, BPM, key</td><td><span class="st st--sub">Substitute</span></td><td>Spectral-flux onsets, tempo by autocorrelation, Krumhansl key profiles. Signal processing, not a neural model.</td></tr>
+            <tr><td>Snap to beat, auto-cut to beat, beat templates, beat-reactive effects, audio-reactive parameters</td><td><span class="st st--yes">Built</span></td><td>Any parameter can follow beats or a level/frequency band.</td></tr>
+            <tr><td>Section detection, fit song to length</td><td><span class="st st--sub">Substitute</span></td><td>Self-similarity novelty; fitting cuts at downbeats.</td></tr>
+            <tr><td>Stem separation</td><td><span class="st st--sub">Substitute</span></td><td>Centre-channel cancel (karaoke) only.</td></tr>
+            <tr><td>Mixer, volume keyframes, fades, EQ, compressor, limiter, ducking</td><td><span class="st st--yes">Built</span></td><td>Ducking is level-driven from voice-role tracks.</td></tr>
+            <tr><td>Loudness normalization</td><td><span class="st st--yes">Built</span></td><td>ITU-R BS.1770-4 integrated loudness to −14 LUFS, −1 dBTP true peak (4x oversampled).</td></tr>
+            <tr><td>Noise reduction, voice enhance</td><td><span class="st st--sub">Substitute</span></td><td>Spectral subtraction and an EQ/compression chain. No de-reverb.</td></tr>
+            <tr><td>Voiceover with count-in and monitoring; voice effects; SFX library</td><td><span class="st st--yes">Built</span></td><td>SFX are synthesized.</td></tr>
+            <tr><td>Text-to-speech</td><td><span class="st st--yes">Built</span></td><td>Kokoro-82M in the browser (English voices), downloaded on first use.</td></tr>
+            <tr><td>Waveform sync of external audio</td><td><span class="st st--yes">Built</span></td><td>Cross-correlation.</td></tr>
+            <tr><td>Voice cloning, AI dubbing, AI music or SFX generation, lip-sync</td><td><span class="st st--no">Not built</span></td><td>Generative and consent-sensitive.</td></tr>
+        </table>
+
+        <h2>10–12. Transitions, effects, colour</h2>
+        <table>
+            <tr><td>Basic, motion, stylized, shape and 3D transitions with duration, easing, direction, apply to all, randomize, place on beats</td><td><span class="st st--yes">Built</span></td><td>27 transitions, all WebGL.</td></tr>
+            <tr><td>Match-cut assistant</td><td><span class="st st--sub">Substitute</span></td><td>Finds the closest frames by image difference.</td></tr>
+            <tr><td>Morph cut, generated and infinite-zoom transitions</td><td><span class="st st--no">Not built</span></td><td></td></tr>
+            <tr><td>Looks with intensity, retro/analog, glitch, light, blur (incl. region blur for privacy), glow, sharpen, denoise; adjustment layers</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+            <tr><td>Subject-only effects, face retouch, style transfer, relighting, upscaling</td><td><span class="st st--no">Not built</span></td><td></td></tr>
+            <tr><td>Basic adjustments, HSL, curves, wheels, .cube LUTs, scopes, copy grade</td><td><span class="st st--yes">Built</span></td><td>Histogram, waveform and vectorscope.</td></tr>
+            <tr><td>Auto colour, colour match</td><td><span class="st st--sub">Substitute</span></td><td>Statistics (grey world, percentile stretch, mean/variance transfer).</td></tr>
+            <tr><td>HDR / Log workflows</td><td><span class="st st--no">Not built</span></td><td>Browser video pipelines are SDR here.</td></tr>
+        </table>
+
+        <h2>13–14. Captions, text, graphics</h2>
+        <table>
+            <tr><td>Auto captions, editable transcript, translation to English</td><td><span class="st st--yes">Built</span></td><td>Whisper base through transformers.js on WASM, run in &le;28 s windows that end in silence (word timestamps break with the library's own chunking, <a href="https://github.com/huggingface/transformers.js/issues/1358" rel="noopener">#1358</a>). Translated captions have estimated word timing and say so.</td></tr>
+            <tr><td>Word-by-word highlight, style presets, animations, keyword emphasis, emoji, filler and profanity filtering, SRT/VTT in and out</td><td><span class="st st--yes">Built</span></td><td>Emphasis and emoji are rule based.</td></tr>
+            <tr><td>Lyrics captions</td><td><span class="st st--no">Not built</span></td><td>Needs licensed lyrics.</td></tr>
+            <tr><td>Fonts (incl. import), styling, animations, templates, text-to-speech from text, brand kit</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+            <tr><td>Text on path, 3D text</td><td><span class="st st--part">Partial</span></td><td>3D rotation of text layers; no text on a path.</td></tr>
+            <tr><td>Stickers, GIFs, shapes, callouts, progress bars, countdowns, overlay packs, PiP layouts, logo watermark</td><td><span class="st st--yes">Built</span></td><td>No online GIF search.</td></tr>
+            <tr><td>In-video links, platform interactive stickers</td><td><span class="st st--no">Not built</span></td><td>Only the platforms' own apps can add these.</td></tr>
+        </table>
+
+        <h2>15–17. Assistants, generative, templates</h2>
+        <table>
+            <tr><td>Text-based editing, silence and filler removal</td><td><span class="st st--yes">Built</span></td><td>Delete words in the transcript to cut the video.</td></tr>
+            <tr><td>Scene detection, highlight auto-edit</td><td><span class="st st--sub">Substitute</span></td><td>Histogram distance; motion and contrast scoring.</td></tr>
+            <tr><td>Hook analysis</td><td><span class="st st--sub">Substitute</span></td><td>A checklist of measurable things in the first 3 s (cut, text, speech, motion), not a prediction.</td></tr>
+            <tr><td>Natural-language commands</td><td><span class="st st--sub">Substitute</span></td><td>The command palette (Ctrl+K) matches a fixed phrase list ("speed 2x", "zoom on beats", "make it 1:1"). It is not a chat model.</td></tr>
+            <tr><td>Long-to-short clipping, B-roll, script-to-video, content ideas, caption/hashtag writer</td><td><span class="st st--no">Not built</span></td><td>Need a language model.</td></tr>
+            <tr><td>Text/image-to-video, generative extend/fill, avatars, text-to-image</td><td><span class="st st--no">Not built</span></td><td>Generative.</td></tr>
+            <tr><td>Content credentials (C2PA)</td><td><span class="st st--part">Partial</span></td><td>An AI-content flag is written into the MP4 comment; no signed C2PA manifest.</td></tr>
+            <tr><td>Template library, one-tap fill, save/share your own templates</td><td><span class="st st--yes">Built</span></td><td>Templates export as JSON. No trend feed.</td></tr>
+        </table>
+
+        <h2>18–19. Publishing and export</h2>
+        <table>
+            <tr><td>Safe-zone overlays</td><td><span class="st st--yes">Built</span></td><td>TikTok, Reels and Shorts guides, from published UI measurements (Ignite Social Media for TikTok, Meta's Reels diagram, and the Shorts guide on adaptlypost). Export preflight flags text inside them.</td></tr>
+            <tr><td>Duration guidance, cover frame, music compliance check</td><td><span class="st st--yes">Built</span></td><td>The licence check uses the flags you set on each asset.</td></tr>
+            <tr><td>Direct posting, drafts handoff, scheduling, insights</td><td><span class="st st--no">Not built</span></td><td>Need platform accounts and APIs. Export offers the system share sheet where the browser has one.</td></tr>
+            <tr><td>720p–4K, 24–60 fps, bitrate, H.264/HEVC, platform presets, batch aspects, background export</td><td><span class="st st--yes">Built</span></td><td>WebCodecs plus an in-page MP4 muxer; HEVC only where the browser encodes it. MediaRecorder fallback.</td></tr>
+            <tr><td>GIF, PNG sequence (transparent), WAV/M4A, still</td><td><span class="st st--yes">Built</span></td><td></td></tr>
+            <tr><td>ProRes, HDR export</td><td><span class="st st--no">Not built</span></td><td>No browser encoder.</td></tr>
+            <tr><td>Project interchange</td><td><span class="st st--yes">Built</span></td><td>FCPXML, project JSON, ZIP bundle with media.</td></tr>
+        </table>
+
+        <h2>20–22. Collaboration, reliability, rights</h2>
+        <table>
+            <tr><td>Shared projects, review comments, roles, cloud storage, stock libraries</td><td><span class="st st--no">Not built</span></td><td>Need a server. Markers carry review notes inside the project file.</td></tr>
+            <tr><td>Hardware-accelerated playback and export, offline editing, crash recovery</td><td><span class="st st--yes">Built</span></td><td>WebGL2 compositor; a service worker caches the app; autosave restores the last project.</td></tr>
+            <tr><td>Accessibility</td><td><span class="st st--part">Partial</span></td><td>Keyboard shortcuts, labelled controls, captions-first workflow, haptics on snap. Not audited with a screen reader.</td></tr>
+            <tr><td>Per-asset licence flags, whole-project licence check, business-account restriction</td><td><span class="st st--yes">Built</span></td><td>One personal-only asset makes the export personal-only.</td></tr>
+            <tr><td>Ownership and AI training</td><td><span class="st st--yes">Built</span></td><td>Nothing is uploaded. Model weights are downloaded from public CDNs; your media never goes the other way.</td></tr>
+        </table>
+    </div>
+    </section>
+
+    <div id="footer-placeholder"></div>
+</div>
+<script src="../../assets/js/components.js" defer></script>
+<script src="../../assets/js/jquery.min.js" defer></script>
+<script src="../../assets/js/jquery.dropotron.min.js" defer></script>
+<script src="../../assets/js/breakpoints.min.js" defer></script>
+<script src="../../assets/js/util.js" defer></script>
+<script src="../../assets/js/main.js" defer></script>
+<script src="../../assets/js/theme-toggle.js" defer></script>
+</body>
+</html>

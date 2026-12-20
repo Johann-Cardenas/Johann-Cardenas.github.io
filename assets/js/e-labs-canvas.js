@@ -1,6 +1,6 @@
 /**
  * E-Labs Canvas Animations
- * Seven hover-gated Canvas 2D animation engines for the app cards.
+ * Hover-gated Canvas 2D animation engines for the app cards.
  * Each engine exposes init(w,h)→state and draw(ctx,state,w,h,timestamp).
  */
 (function () {
@@ -1083,6 +1083,174 @@
   };
 
   /* ===========================================================
+     Cutline: a vertical preview that cuts and punches in on the
+     beat, a karaoke caption, and a mini timeline whose clip edges
+     sit on the beat grid while the playhead sweeps it. 120 BPM,
+     slowed to 96 for legibility. The banner is a capture of this
+     scene (e-labs/cutline/tools/banner.html).
+     =========================================================== */
+  var cutline = {
+    init: function () {
+      return {
+        bpm: 96,
+        beatsPerClip: [4, 2, 2, 4, 2, 2],   // the cut pattern, in beats
+        words: ['CUT', 'ON', 'THE', 'BEAT'],
+        shots: 3
+      };
+    },
+    draw: function (ctx, st, w, h, ts) {
+      var TEAL = '#22d3d1', INDIGO = '#6366f1', INK = '#e6edf7', INK2 = '#9aabc6', LINE = '#22324c';
+      var beatLen = 60 / st.bpm;
+      var t = ts * 0.001 + 3.1;                      // ts = 0 lands on a composed frame
+      var total = 0, i;
+      for (i = 0; i < st.beatsPerClip.length; i++) total += st.beatsPerClip[i];
+      var loop = total * beatLen;
+      var tl = t % loop;                            // timeline time
+      var beat = tl / beatLen, since = (beat - Math.floor(beat)) * beatLen;
+
+      ctx.fillStyle = '#070d18';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(34,50,76,0.45)';
+      ctx.lineWidth = 1;
+      for (var gx = 0; gx < w; gx += 24) { ctx.beginPath(); ctx.moveTo(gx + 0.5, 0); ctx.lineTo(gx + 0.5, h); ctx.stroke(); }
+      for (var gy = 0; gy < h; gy += 24) { ctx.beginPath(); ctx.moveTo(0, gy + 0.5); ctx.lineTo(w, gy + 0.5); ctx.stroke(); }
+
+      // which clip is under the playhead
+      var acc = 0, clip = 0;
+      for (i = 0; i < st.beatsPerClip.length; i++) { if (beat < acc + st.beatsPerClip[i]) { clip = i; break; } acc += st.beatsPerClip[i]; }
+      var shot = clip % st.shots;
+
+      // ---- 9:16 preview ------------------------------------------
+      var ph = h * 0.8, pw = ph * 9 / 16, px = w * 0.27 - pw / 2, py = (h - ph) / 2;
+      var punch = 1 + 0.07 * Math.exp(-since * 7);  // beat zoom
+      ctx.save();
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, 6); else ctx.rect(px, py, pw, ph);
+      ctx.clip();
+      ctx.translate(px + pw / 2, py + ph / 2); ctx.scale(punch, punch); ctx.translate(-(px + pw / 2), -(py + ph / 2));
+      var g;
+      if (shot === 0) {                             // dusk over hills
+        g = ctx.createLinearGradient(0, py, 0, py + ph);
+        g.addColorStop(0, '#1e2a4f'); g.addColorStop(0.55, '#3f5f8a'); g.addColorStop(1, '#0f766e');
+        ctx.fillStyle = g; ctx.fillRect(px, py, pw, ph);
+        ctx.fillStyle = 'rgba(253,230,190,0.85)';
+        ctx.beginPath(); ctx.arc(px + pw * 0.62, py + ph * 0.42, pw * 0.13, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = '#0b3b3a';
+        ctx.beginPath(); ctx.moveTo(px, py + ph * 0.62);
+        for (var k = 0; k <= 12; k++) ctx.lineTo(px + pw * k / 12, py + ph * (0.6 + 0.05 * Math.sin(k * 1.3 + t * 0.4)));
+        ctx.lineTo(px + pw, py + ph); ctx.lineTo(px, py + ph); ctx.fill();
+      } else if (shot === 1) {                      // skyline
+        g = ctx.createLinearGradient(0, py, 0, py + ph);
+        g.addColorStop(0, '#111a2e'); g.addColorStop(1, '#312e81');
+        ctx.fillStyle = g; ctx.fillRect(px, py, pw, ph);
+        for (var b = 0; b < 7; b++) {
+          var bw = pw / 7, bh = ph * (0.25 + 0.3 * ((b * 37) % 7) / 7);
+          ctx.fillStyle = b % 2 ? '#1e293b' : '#273449';
+          ctx.fillRect(px + b * bw, py + ph - bh, bw - 1, bh);
+          ctx.fillStyle = 'rgba(34,211,209,0.55)';
+          for (var wy = py + ph - bh + 6; wy < py + ph - 8; wy += 9) if (((b + wy) | 0) % 3) ctx.fillRect(px + b * bw + bw * 0.3, wy, 2, 3);
+        }
+      } else {                                      // sea
+        g = ctx.createLinearGradient(0, py, 0, py + ph);
+        g.addColorStop(0, '#5eead4'); g.addColorStop(0.45, '#0e7490'); g.addColorStop(1, '#0b1220');
+        ctx.fillStyle = g; ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = 'rgba(230,237,247,0.35)'; ctx.lineWidth = 1;
+        for (var r = 0; r < 7; r++) {
+          var yy = py + ph * (0.5 + r * 0.07);
+          ctx.beginPath();
+          for (var xx = 0; xx <= pw; xx += 4) ctx.lineTo(px + xx, yy + 2 * Math.sin(xx * 0.12 + t * 2 + r));
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+      ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px + 0.5, py + 0.5, pw - 1, ph - 1, 6); else ctx.rect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+      ctx.stroke();
+
+      // karaoke caption, one word lit per beat
+      var fs = pw * 0.105, widths, gap, tw;
+      ctx.textBaseline = 'middle';
+      for (var fit = 0; fit < 6; fit++) {           // shrink until the line sits inside the frame
+        ctx.font = '800 ' + fs + 'px Inter, "Source Sans Pro", sans-serif';
+        widths = st.words.map(function (wd) { return ctx.measureText(wd).width; });
+        gap = fs * 0.3; tw = widths.reduce(function (a, b2) { return a + b2; }, 0) + gap * (st.words.length - 1);
+        if (tw <= pw * 0.86) break;
+        fs *= pw * 0.86 / tw;
+      }
+      var cx0 = px + (pw - tw) / 2, cy0 = py + ph * 0.76, lit = Math.floor(beat) % st.words.length;
+      ctx.lineJoin = 'round';
+      for (i = 0; i < st.words.length; i++) {
+        ctx.lineWidth = fs * 0.22; ctx.strokeStyle = 'rgba(7,13,24,0.85)';
+        ctx.strokeText(st.words[i], cx0, cy0);
+        ctx.fillStyle = i === lit ? TEAL : '#ffffff';
+        ctx.fillText(st.words[i], cx0, cy0);
+        cx0 += widths[i] + gap;
+      }
+      // progress bar
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(px + 6, py + ph - 6, pw - 12, 2);
+      ctx.fillStyle = TEAL; ctx.fillRect(px + 6, py + ph - 6, (pw - 12) * tl / loop, 2);
+
+      // ---- mini timeline -----------------------------------------
+      var x0 = w * 0.5, x1 = w - 16, y0 = h * 0.3, span = x1 - x0;   // top-right corner stays clear for the card's badge
+      var pps = span / total;                        // px per beat
+      ctx.font = '600 8px ui-monospace, Menlo, Consolas, monospace';
+      ctx.textBaseline = 'alphabetic';
+      for (i = 0; i <= total; i++) {                 // beat ruler
+        var bx = x0 + i * pps;
+        ctx.strokeStyle = i % 4 === 0 ? INDIGO : 'rgba(99,102,241,0.45)';
+        ctx.lineWidth = i % 4 === 0 ? 1.5 : 1;
+        ctx.beginPath(); ctx.moveTo(bx, y0); ctx.lineTo(bx, y0 + (i % 4 === 0 ? 7 : 4)); ctx.stroke();
+      }
+      ctx.fillStyle = INK2;
+      ctx.fillText(st.bpm + ' BPM', x0, y0 - 5);
+      var rowH = Math.max(14, h * 0.13), ry = y0 + 12;
+      // text track
+      ctx.fillStyle = '#5b4a24';
+      ctx.fillRect(x0 + 0.5, ry, pps * 4 - 2, rowH * 0.7);
+      ctx.fillStyle = '#f2e6c7'; ctx.fillText('Hook', x0 + 4, ry + rowH * 0.5);
+      ry += rowH * 0.7 + 4;
+      // main track, clips on the beat grid
+      var shotCol = ['#24515a', '#312e81', '#0e7490'];
+      acc = 0;
+      for (i = 0; i < st.beatsPerClip.length; i++) {
+        var cxs = x0 + acc * pps, cw = st.beatsPerClip[i] * pps - 2;
+        ctx.fillStyle = shotCol[i % 3];
+        ctx.fillRect(cxs + 0.5, ry, cw, rowH);
+        if (i === clip) { ctx.strokeStyle = TEAL; ctx.lineWidth = 1.5; ctx.strokeRect(cxs + 1, ry + 0.5, cw - 1, rowH - 1); }
+        acc += st.beatsPerClip[i];
+      }
+      ry += rowH + 4;
+      // audio track: waveform with a kick on every beat
+      ctx.fillStyle = '#1d2547';
+      ctx.fillRect(x0 + 0.5, ry, span, rowH);
+      ctx.fillStyle = 'rgba(34,211,209,0.75)';
+      for (var sx = 0; sx < span; sx += 2) {
+        var bb = sx / pps, ph2 = bb - Math.floor(bb);
+        var amp = 0.18 + 0.75 * Math.exp(-ph2 * 5) + 0.08 * Math.sin(sx * 1.7);
+        var ah = Math.max(1, rowH * 0.9 * Math.min(1, amp));
+        ctx.fillRect(x0 + sx, ry + (rowH - ah) / 2, 1.2, ah);
+      }
+      ry += rowH;
+      // playhead
+      var phx = x0 + beat * pps;
+      ctx.strokeStyle = TEAL; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(phx, y0 - 2); ctx.lineTo(phx, ry + 4); ctx.stroke();
+      ctx.fillStyle = TEAL;
+      ctx.beginPath(); ctx.moveTo(phx - 4, y0 - 4); ctx.lineTo(phx + 4, y0 - 4); ctx.lineTo(phx, y0 + 1); ctx.fill();
+
+      // timecode + on-device mark
+      var sec = tl, mm = Math.floor(sec / 60), ss = sec - mm * 60;
+      ctx.fillStyle = INK;
+      ctx.font = '600 9px ui-monospace, Menlo, Consolas, monospace';
+      ctx.fillText(mm + ':' + (ss < 10 ? '0' : '') + ss.toFixed(2), x0, ry + 18);
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath(); ctx.arc(x0 + 2, ry + 31, 2.5, 0, 6.2832); ctx.fill();
+      ctx.fillText('ON-DEVICE', x0 + 9, ry + 34);
+    }
+  };
+
+  /* ===========================================================
      Controller: DPR-aware sizing, hover-gated rAF loop
      =========================================================== */
   var pdfStudio = {
@@ -1115,8 +1283,11 @@
     'finite-elemented': finiteElemented,
     'cross-section-studio': crossSectionStudio,
     'leaps': leaps,
-    'stride-lab': strideLab
+    'stride-lab': strideLab,
+    'cutline': cutline
   };
+  // banner tools draw a card scene at poster size (e-labs/cutline/tools/banner.html)
+  window.ELabsCanvasEngines = engines;
 
   function initCard(card) {
     var type = card.getAttribute('data-animation');

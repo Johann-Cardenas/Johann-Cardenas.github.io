@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  Cutline card banner: the E-Labs card's own hover scene (assets/js/e-labs-canvas.js,
+  engine "cutline") drawn at poster size. Open over a local server and capture the
+  canvas at 1310x790 -> images/e-labs/E-Labs_Cutline.png.
+  The card crops between 1.60 and 1.87 and paints its status badge top-right, so the
+  scene keeps that corner clear.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cutline banner</title>
+<style>html, body { margin: 0; background: #070d18; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="c" width="1310" height="790"></canvas>
+<script src="../../../assets/js/e-labs-canvas.js"></script>
+<script>
+    (async function () {
+        await document.fonts.ready;
+        var W = 1310, H = 790, k = 2.5;            // logical 524 x 316, drawn at 2.5x
+        var e = window.ELabsCanvasEngines.cutline;
+        var ctx = document.getElementById('c').getContext('2d');
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        var st = e.init(W / k, H / k);
+        var ts = Number(new URLSearchParams(location.search).get('t') || 900);
+        e.draw(ctx, st, W / k, H / k, ts);
+        document.body.dataset.ready = '1';
+    })();
+</script>
+</body>
+</html>

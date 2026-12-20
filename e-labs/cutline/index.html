@@ -1,0 +1,125 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+    <script>
+        (function () {
+            // Follow the global site theme; default to dark like the other E-Labs apps
+            var theme = localStorage.getItem('theme-preference') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('theme-preference', theme);
+        })();
+    </script>
+    <title>Cutline | Short-form video editor in the browser</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="A vertical video editor for TikTok, Reels and Shorts that runs entirely in your browser: multi-track timeline, keyframes, beat sync, captions, colour, effects and MP4 export. Your media never leaves your device." />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0b1220">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Cutline | Short-form video editor in the browser">
+    <meta property="og:description" content="Multi-track vertical video editing, beat sync, Whisper captions, colour, effects and WebCodecs MP4 export, all on your device.">
+    <meta property="og:image" content="https://www.johanncardenas.com/images/e-labs/E-Labs_Cutline.png">
+    <meta property="og:url" content="https://www.johanncardenas.com/e-labs/cutline/index.html">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Cutline | Short-form video editor in the browser">
+    <meta name="twitter:description" content="Vertical video editing in the browser. Nothing is uploaded.">
+    <meta name="twitter:image" content="https://www.johanncardenas.com/images/e-labs/E-Labs_Cutline.png">
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" href="../../assets/css/main.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="canonical" href="https://www.johanncardenas.com/e-labs/cutline/">
+</head>
+<body class="Cutline is-preload">
+<div id="page-wrapper">
+
+    <!-- Header -->
+    <section id="header">
+        <h1><a href="../../index.html">Johann Cardenas</a></h1>
+        <nav id="nav">
+            <ul>
+                <li><a href="../../index.html">Home</a></li>
+                <li>
+                    <a href="../../Projects.html">Projects</a>
+                    <ul>
+                        <li><a href="../../projects/IDOT_Traffic.html">Traffic Factors for ME Pavement Design</a></li>
+                        <li><a href="../../projects/CCAT_Hydroplaning.html">Quantification of Hydroplaning Risks</a></li>
+                        <li><a href="../../projects/ACRP_FEM.html">ME Overload Permitting for Airfields</a></li>
+                        <li><a href="../../projects/EV_Trucks.html">Impact of HDEVs on Flexible Pavements</a></li>
+                        <li><a href="../../projects/FAA_Data.html">ML-Based Models for Airfield Pavements</a></li>
+                        <li><a href="../../projects/MS_Thesis.html">Impact of DWL on Flexible Pavements</a></li>
+                    </ul>
+                </li>
+                <li><a href="../../Publications.html">Publications</a></li>
+                <li><a href="../../Resume.html">Resume</a></li>
+                <li><a href="../../Blog.html">Blog</a></li>
+                <li><a href="../../News.html">News</a></li>
+                <li class="current">
+                    <a href="../../E-Labs.html">E-Labs</a>
+                    <ul>
+                        <li><a href="../../e-labs/road-bike/index.html">Road Bike Project</a></li>
+                        <li><a href="../../e-labs/gear3d/index.html">Gear3D</a></li>
+                        <li><a href="../../e-labs/pdf-studio/index.html">PDF Studio</a></li>
+                        <li><a href="../../e-labs/cutline/index.html">Cutline</a></li>
+                        <li><a href="../../e-labs/qr-studio/index.html">QR Studio</a></li>
+                        <li><a href="../../e-labs/leaps/index.html">LEAPS</a></li>
+                        <li><a href="../../e-labs/stride-lab/index.html">Stride Lab</a></li>
+                        <li><a href="../../e-labs/cross-section-studio/index.html">Cross-Section Studio</a></li>
+                        <li><a href="../../e-labs/finite-elemented/index.html">Finite-Elemented</a></li>
+                        <li><a href="../../e-labs/frontier/index.html">Frontier</a></li>
+                        <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" target="_blank" rel="noopener">AirCrafter</a></li>
+                        <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" target="_blank" rel="noopener">Asphera</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </nav>
+    </section>
+
+    <!-- Main App -->
+    <section id="main">
+        <div class="cl-app" id="main-content" tabindex="-1">
+
+            <div class="cl-header">
+                <div class="cl-header__nav">
+                    <a href="../../E-Labs.html" class="cl-back"><i class="fas fa-arrow-left"></i> Back to E-Labs</a>
+                    <div class="cl-header__badges">
+                        <a href="features.html" class="cl-hbadge cl-hbadge--link"><i class="fas fa-list-ul"></i> Feature map</a>
+                        <span class="cl-hbadge" title="Media, projects and models stay in this browser. Nothing is uploaded."><i class="fas fa-lock"></i> On-device</span>
+                        <span class="cl-hbadge"><i class="fas fa-code-branch"></i> v1.0</span>
+                    </div>
+                </div>
+                <div class="cl-header__title">
+                    <h1><span class="cl-logo"><i class="fas fa-cut"></i></span> <span>Cut<span class="cl-hl">line</span></span></h1>
+                    <p>Vertical video for TikTok, Reels and Shorts, edited in your browser.</p>
+                </div>
+            </div>
+
+            <!-- Built by app.js -->
+            <div class="cl-root" id="cl-root" aria-live="off">
+                <div class="cl-boot" id="cl-boot">
+                    <i class="fas fa-circle-notch fa-spin"></i>
+                    <span>Loading the editor…</span>
+                </div>
+                <noscript><p class="cl-boot">Cutline needs JavaScript (ES modules).</p></noscript>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <div id="footer-placeholder"></div>
+</div>
+
+<script src="../../assets/js/components.js" defer></script>
+<script src="../../assets/js/jquery.min.js" defer></script>
+<script src="../../assets/js/jquery.dropotron.min.js" defer></script>
+<script src="../../assets/js/breakpoints.min.js" defer></script>
+<script src="../../assets/js/util.js" defer></script>
+<script src="../../assets/js/main.js" defer></script>
+<script src="../../assets/js/theme-toggle.js" defer></script>
+<script src="../../assets/js/back-to-top.js" defer></script>
+<script type="module" src="app.js"></script>
+<script nomodule>document.getElementById('cl-boot').textContent = 'This browser is too old for Cutline (it needs ES modules, WebGL2 and WebCodecs).';</script>
+</body>
+</html>

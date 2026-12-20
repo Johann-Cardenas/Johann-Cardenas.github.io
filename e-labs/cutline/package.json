@@ -1,0 +1,9 @@
+{
+  "name": "cutline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cutline: short-form vertical video editor that runs entirely in the browser.",
+  "scripts": { "test": "node test/run.mjs" },
+  "engines": { "node": ">=18" }
+}

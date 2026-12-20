@@ -1,0 +1,11 @@
+{
+  "name": "Cutline — short-form video editor",
+  "short_name": "Cutline",
+  "description": "Vertical video editing in the browser. Nothing is uploaded.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070d18",
+  "theme_color": "#0b1220",
+  "icons": [{ "src": "../../images/e-labs/E-Labs_Cutline.png", "sizes": "1310x790", "type": "image/png" }]
+}

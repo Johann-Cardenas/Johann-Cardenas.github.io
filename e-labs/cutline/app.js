@@ -1,0 +1,437 @@
+/* ============================================================
+   Cutline — the single DOM controller. Builds the workspace, owns
+   the side panels, wires app-level events, keyboard shortcuts, drag
+   and drop, the clipboard, and startup (restore the last project).
+   Editing logic lives in src/engine (pure, tested); this file only
+   routes user intent to it.
+   ============================================================ */
+
+import { App } from './src/ui/app-state.js';
+import { h, icon, btn, iconBtn, clear, toast, menu, pickFiles, download } from './src/ui/dom.js';
+import { TimelineView } from './src/ui/timeline-view.js';
+import { Preview } from './src/ui/preview.js';
+import { Inspector } from './src/ui/inspector.js';
+import { mediaPanel, ACCEPT } from './src/ui/panels-media.js';
+import { audioPanel } from './src/ui/panels-audio.js';
+import { textPanel, stickerPanel, effectsPanel, transitionsPanel, filtersPanel } from './src/ui/panels-create.js';
+import { captionsPanel } from './src/ui/panels-captions.js';
+import { toolsPanel, templatesPanel, notesPanel } from './src/ui/panels-tools.js';
+import { exportDialog, projectsDialog, versionsDialog, loudnessDialog, shortcutsDialog } from './src/ui/dialogs.js';
+import { captureDialog, voiceoverDialog, ttsDialog } from './src/ui/capture.js';
+import { openPalette } from './src/ui/palette.js';
+import { clipById, createClip, mainTrack, trackById, createProject, migrate, validateProject } from './src/engine/project.js';
+import { duplicateClips, addMarker, placeClip, insertOnMain, trimClip, relayout, copyAttributes } from './src/engine/timeline.js';
+import { mat3inv, applyH } from './src/engine/geometry.js';
+import { FONTS } from './src/engine/catalog.js';
+import { store } from './src/media/store.js';
+import { deepClone, uid } from './src/engine/util.js';
+import { makePreviewSegmenter, applyAutoColor, applyColorMatch, removeSilence, removeFillers, hookReport, trackFrom } from './src/ai/ops.js';
+
+const TABS = [
+    ['media', 'Media', 'photo-video', mediaPanel],
+    ['audio', 'Audio', 'music', audioPanel],
+    ['text', 'Text', 'font', textPanel],
+    ['captions', 'Captions', 'closed-captioning', captionsPanel],
+    ['stickers', 'Stickers', 'smile', stickerPanel],
+    ['effects', 'Effects', 'magic', effectsPanel],
+    ['transitions', 'Transitions', 'exchange-alt', transitionsPanel],
+    ['filters', 'Filters', 'palette', filtersPanel],
+    ['templates', 'Templates', 'th-large', templatesPanel],
+    ['tools', 'Tools', 'wand-magic', toolsPanel],
+    ['notes', 'Notes', 'sticky-note', notesPanel]
+];
+// FA5 has no wand-magic; use the FA5 name
+TABS.find((t) => t[0] === 'tools')[2] = 'hat-wizard';
+
+const app = new App();
+window.cutline = app; // handy in the console; not an API
+
+/* ---------------- layout ---------------- */
+const root = document.getElementById('cl-root');
+const handheld = () => matchMedia('(max-width: 719px)').matches;
+
+const nameInput = h('input.cl-pname', { type: 'text', spellcheck: false, 'aria-label': 'Project name' });
+const saveState = h('span.cl-savestate', { title: 'Saved in this browser' }, icon('check'), ' Saved');
+const undoBtn = iconBtn('undo', 'Undo (Ctrl+Z)', () => app.undo());
+const redoBtn = iconBtn('redo', 'Redo (Ctrl+Shift+Z)', () => app.redo());
+const top = h('div.cl-top', { role: 'toolbar', 'aria-label': 'Project' },
+    h('div.cl-top__group', null,
+        iconBtn('folder-open', 'Projects', () => projectsDialog(app)),
+        nameInput, saveState),
+    h('div.cl-top__group', null,
+        undoBtn, redoBtn,
+        iconBtn('history', 'Version history', () => versionsDialog(app)),
+        iconBtn('terminal', 'Command palette (Ctrl+K)', () => openPalette(app)),
+        iconBtn('keyboard', 'Keyboard shortcuts (?)', () => shortcutsDialog())),
+    h('span.cl-grow'),
+    h('div.cl-top__group', null,
+        btn('Import', async () => { const fs = await pickFiles({ accept: ACCEPT }); if (fs.length) app.importAny(fs); }, { icon: 'file-import' }),
+        btn('Export', () => exportDialog(app), { icon: 'download', primary: true, cls: 'cl-export-btn' })));
+
+const tabBar = h('nav.cl-tabs', { role: 'tablist', 'aria-label': 'Panels' });
+const panelBody = h('div.cl-panel', { role: 'tabpanel' });
+const side = h('aside.cl-side', null, tabBar, panelBody);
+const previewEl = h('section.cl-preview', { 'aria-label': 'Preview' });
+const inspEl = h('div.cl-insp__body');
+const insp = h('aside.cl-insp', { 'aria-label': 'Inspector' }, h('div.cl-insp__title', null, icon('sliders-h'), ' Inspector', h('span.cl-grow'), iconBtn('chevron-down', 'Collapse', () => insp.classList.toggle('is-collapsed'), { cls: 'cl-collapse' })), inspEl);
+const tlEl = h('section.cl-tl', { 'aria-label': 'Timeline' });
+const work = h('div.cl-work', null, side, previewEl, insp);
+const shell = h('div.cl-shell', null, top, work, tlEl);
+clear(root).append(shell);
+
+const preview = new Preview(app, previewEl);
+const timeline = new TimelineView(app, tlEl);
+const inspector = new Inspector(app, inspEl);
+app.preview = preview;
+app.sources.segmenter = makePreviewSegmenter(app);
+
+/* ---------------- side panels ---------------- */
+let currentTab = 'media', panelOpts = {};
+function renderTabs() {
+    clear(tabBar).append(...TABS.map(([k, label, ic]) => h('button.cl-tab', {
+        type: 'button', role: 'tab', 'aria-selected': k === currentTab ? 'true' : 'false', title: label,
+        onclick: () => showPanel(k)
+    }, icon(ic), h('span', null, label))));
+}
+function showPanel(tab, opts = {}) {
+    if (side.classList.contains('is-collapsed') && handheld()) side.classList.remove('is-collapsed');
+    currentTab = tab; panelOpts = opts;
+    renderTabs();
+    renderPanel();
+}
+function renderPanel() {
+    const t = TABS.find((x) => x[0] === currentTab);
+    if (!t) return;
+    const scroll = panelBody.scrollTop;
+    try { t[3](app, panelBody, panelOpts); } catch (e) { console.error(e); clear(panelBody).append(h('p.cl-warn', null, 'This panel failed to draw: ', e.message)); }
+    panelBody.scrollTop = scroll;
+    panelOpts = {};
+}
+let refreshT = 0;
+const refreshPanel = () => {
+    if (panelBody.contains(document.activeElement) && document.activeElement.matches('input[type=text],input[type=search],textarea')) return;
+    clearTimeout(refreshT); refreshT = setTimeout(renderPanel, 80);
+};
+renderTabs();
+
+app.on('panel', (o) => { if (o.tab === 'inspector') { insp.classList.remove('is-collapsed'); return; } showPanel(o.tab, o); });
+app.on('panel-refresh', renderPanel);
+app.on('change', refreshPanel);
+app.on('media', refreshPanel);
+app.on('select', () => { if (['effects', 'transitions', 'filters', 'tools'].includes(currentTab)) refreshPanel(); });
+app.on('strips', () => { if (currentTab === 'media') refreshPanel(); });
+
+/* ---------------- top bar state ---------------- */
+function syncTop() {
+    if (document.activeElement !== nameInput) nameInput.value = app.p.name;
+    undoBtn.disabled = !app.history.canUndo;
+    redoBtn.disabled = !app.history.canRedo;
+}
+nameInput.addEventListener('change', () => app.commit('Rename project', (q) => { q.name = nameInput.value.trim() || 'Untitled reel'; }, { remix: false }));
+app.on('change', syncTop);
+// first footage into an empty edit: show all of it
+let lastDur = 0;
+app.on('change', () => { const d = app.duration(); if (lastDur < 0.01 && d > 0.01) requestAnimationFrame(() => timeline.fit()); lastDur = d; });
+app.on('dirty', (d) => { saveState.className = 'cl-savestate' + (d ? ' is-dirty' : ''); clear(saveState).append(icon(d ? 'circle' : 'check'), d ? ' Editing' : ' Saved'); });
+
+/* ---------------- app methods used by panels ---------------- */
+app.importAny = async (files) => {
+    const media = [];
+    for (const f of files) {
+        if (/\.zip$/i.test(f.name)) { await importBundle(f); continue; }
+        if (/\.(json|cutline)$/i.test(f.name) && !/template/i.test(f.name)) {
+            try {
+                const p = JSON.parse(await f.text());
+                if (p.schema && String(p.schema).startsWith('cutline/')) { p.id = uid('p'); await app.newProject(migrate(p)); toast(`Opened ${p.name}. Relink media in the Media panel if needed.`, 'info', 5000); continue; }
+            } catch { /* not a project */ }
+        }
+        const rs = await app.importFiles([f], { where: 'main', at: Infinity, place: true });
+        for (const r of rs) {
+            if (r.type === 'subtitles') { showPanel('captions'); toast('Use "Import SRT / VTT" in Captions to place subtitles.', 'info'); }
+            else if (r.type === 'lut') toast(`LUT "${r.name}" added. Pick it under Colour > LUT.`, 'success');
+            else if (r.type === 'font') { if (!FONTS.some((x) => x.name === r.name)) FONTS.push({ name: r.name, system: `'${r.name}'` }); const list = await store.get('fonts', []); if (!list.includes(r.name)) await store.set('fonts', [...list, r.name]); toast(`Font "${r.name}" added.`, 'success'); }
+            else if (r.id) media.push(r);
+        }
+    }
+    if (media.length) store.persist().catch(() => {});
+    return media;
+};
+
+async function importBundle(file) {
+    // store-only ZIP written by Cutline: local headers carry sizes, so a linear walk is enough
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const dv = new DataView(buf.buffer);
+    const files = {};
+    let o = 0;
+    const dec = new TextDecoder();
+    while (o + 30 <= buf.length && dv.getUint32(o, true) === 0x04034b50) {
+        const size = dv.getUint32(o + 18, true), nlen = dv.getUint16(o + 26, true), xlen = dv.getUint16(o + 28, true);
+        const name = dec.decode(buf.subarray(o + 30, o + 30 + nlen));
+        const start = o + 30 + nlen + xlen;
+        files[name] = buf.subarray(start, start + size);
+        o = start + size;
+    }
+    const pj = files['project.cutline.json'];
+    if (!pj) { toast('That ZIP is not a Cutline project bundle.', 'error'); return; }
+    const p = migrate(JSON.parse(dec.decode(pj)));
+    for (const [name, data] of Object.entries(files)) {
+        if (!name.startsWith('media/') || name.indexOf('__', 6) < 0) continue;
+        const id = name.slice(6, name.indexOf('__', 6));
+        const meta = p.media[id];
+        if (!meta) continue;
+        await store.putMedia(id, new Blob([data], { type: meta.mime || '' }), { name: meta.name, kind: meta.kind });
+        meta.stored = true;
+    }
+    p.id = uid('p');
+    await app.newProject(p);
+    toast(`Opened bundle "${p.name}".`, 'success');
+}
+
+app.analyzeMusic = async (id) => {
+    const t = toast('Analysing tempo, beats, key and sections…', 'info', 60000);
+    try {
+        const r = await app.audio.analyze(id, { sensitivity: 0.5 });
+        if (r.error) throw new Error(r.error);
+        app.commit('Analyse music', (q) => { const m = q.media[id]; if (!m) return; m.analysis.beats = r.beats; m.analysis.key = r.key; m.analysis.sections = r.sections; }, { remix: false });
+        t.remove();
+        toast(`${r.beats.bpm.toFixed(1)} BPM, ${r.key.key}, ${r.beats.times.length} beats${r.sections.length ? `, ${r.sections.length} sections` : ''}.`, 'success');
+    } catch (e) { t.remove(); toast('Analysis failed: ' + e.message, 'error'); }
+};
+
+app.addMediaRange = (m, from) => app.commit(`Add ${m.name}`, (q) => {
+    const c = app.clipForMedia(m);
+    if (c.in !== undefined && m.duration) { c.in = from; c.out = Math.min(m.duration, from + 8); c.duration = c.out - c.in; }
+    insertOnMain(q, [c], Infinity);
+    app.sel = new Set([c.id]);
+});
+
+app.measureTextBoxes = () => preview.measureBoxes();
+
+/* ---------------- events from panels / inspector ---------------- */
+app.on('export', () => exportDialog(app));
+app.on('projects', () => projectsDialog(app));
+app.on('versions', () => versionsDialog(app));
+app.on('loudness', () => loudnessDialog(app));
+app.on('shortcuts', () => shortcutsDialog());
+app.on('palette', () => openPalette(app));
+app.on('capture', (o) => captureDialog(app, o || {}));
+app.on('voiceover', () => voiceoverDialog(app));
+app.on('tts', (id) => ttsDialog(app, id));
+app.on('import', async () => { const fs = await pickFiles({ accept: ACCEPT }); if (fs.length) app.importAny(fs); });
+app.on('split', () => timeline.splitAtPlayhead());
+app.on('marker', () => app.commit('Marker', (q) => addMarker(q, app.T, { label: `M${q.markers.length + 1}` }), { remix: false }));
+app.on('add-text', () => app.commit('Add text', (q) => { const c = createClip('text', { label: 'Text' }); c.anim.in = { type: 'pop', duration: 0.35 }; placeClip(q, c, app.T); app.sel = new Set([c.id]); }));
+app.on('tool-run', async (k) => {
+    const ids = [...new Set(app.p.clips.filter((c) => c.mediaId && app.p.media[c.mediaId]?.hasAudio).map((c) => c.mediaId))];
+    if (k === 'silence') for (const id of ids) await removeSilence(app, id);
+    if (k === 'fillers') for (const id of ids) removeFillers(app, id);
+    if (k === 'hook') { showPanel('tools'); const r = await hookReport(app); toast(`Hook checklist: ${r.score}/100. Details under Tools.`, 'info', 5000); }
+});
+app.on('cutout', async ({ id, on }) => {
+    app.commit(on ? 'Remove background' : 'Keep background', (q) => { const x = clipById(q, id); x.segment = { ...(x.segment || {}), enabled: on, threshold: x.segment?.threshold ?? 0.5 }; });
+    if (on) {
+        const t = toast('Loading the person segmenter (MediaPipe)…', 'info', 60000);
+        try { const vm = await import('./src/ai/vision-models.js'); await vm.preload('selfie'); t.remove(); app.requestRender(); }
+        catch (e) { t.remove(); toast('Could not load the segmenter: ' + e.message, 'error'); }
+    }
+});
+app.on('auto-color', (id) => { const c = clipById(app.p, id); if (c) applyAutoColor(app, c).catch((e) => toast(e.message, 'error')); });
+app.on('color-match', ({ id, x, y }) => {
+    const others = app.p.clips.filter((c) => c.id !== id && ['video', 'image'].includes(c.kind));
+    if (!others.length) { toast('Add another clip to match against.', 'info'); return; }
+    menu(x, y, others.slice(0, 24).map((r) => ({ label: `${r.label || app.p.media[r.mediaId]?.name || r.kind} @ ${r.start.toFixed(1)} s`, icon: 'image', onClick: () => applyColorMatch(app, clipById(app.p, id), r).catch((e) => toast(e.message, 'error')) })));
+});
+app.on('import-lut', async (id) => {
+    const [f] = await pickFiles({ accept: '.cube', multiple: false });
+    if (!f) return;
+    const r = await app.lib.importFile(f);
+    if (r.type === 'lut') app.commit('LUT', (q) => { const c = clipById(q, id); if (c) c.grade.lut = { id: r.id, name: r.name, intensity: 1 }; });
+});
+app.on('extract-frame', async () => {
+    const { exportStill } = await import('./src/export/exporter.js');
+    const r = await exportStill(app.p, app.lib, app.T, { resolution: 1080 });
+    download(r.blob, `${app.p.name}_${app.T.toFixed(2)}s.png`);
+});
+app.on('replace-media', async (id) => {
+    const c = clipById(app.p, id);
+    const [f] = await pickFiles({ accept: c.kind === 'audio' ? 'audio/*' : 'video/*,image/*', multiple: false });
+    if (!f) return;
+    const [m] = await app.importFiles([f], { place: false });
+    if (!m || !m.id) return;
+    app.commit('Replace media', (q) => {
+        const x = clipById(q, id);
+        x.mediaId = m.id;
+        if (m.kind === 'image') { x.kind = 'image'; x.in = 0; x.out = 0; }
+        else if (m.duration) { const span = Math.min(x.out - x.in, m.duration); x.in = Math.min(x.in, m.duration - span); x.out = x.in + span; }
+        relayout(q);
+    });
+});
+app.on('brand-save', async (id) => {
+    const c = clipById(app.p, id);
+    if (!c || !c.text) return;
+    app.brand = app.brand || { fonts: [], colors: [], styles: [], logos: [] };
+    app.brand.styles.push({ name: `${c.text.font} ${app.brand.styles.length + 1}`, text: deepClone({ ...c.text, content: '' }) });
+    await store.set('brand', app.brand);
+    toast('Saved to the brand kit (Text panel).', 'success');
+});
+app.on('analyze-music', (id) => app.analyzeMusic(id));
+app.on('edit-text', () => { insp.classList.remove('is-collapsed'); setTimeout(() => inspEl.querySelector('.cl-text-input')?.focus(), 50); });
+app.on('eyedropper', ({ id, path }) => {
+    toast('Click the colour to key out in the preview.', 'info', 4000);
+    preview.pickOnce(({ px }) => {
+        const c = clipById(app.p, id);
+        const saved = c.key.type;
+        c.key.type = 'none';
+        const rgb = preview.sampleColor(px[0], px[1]);
+        c.key.type = saved;
+        if (rgb) app.commit('Pick key colour', (q) => { const x = clipById(q, id); const parts = path.split('.'); let o = x; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]]; o[parts[parts.length - 1]] = rgb; });
+    });
+});
+app.on('pick-point', (cb, clipId) => {
+    preview.pickOnce(({ px }) => {
+        const uv = sourceUV(clipId, px);
+        if (!uv) { toast('Click inside the video you want to track.', 'warn'); return; }
+        cb(uv);
+    });
+});
+app.on('tool', ({ tool, target, id }) => {
+    if (tool === 'track' && target === 'mask') {
+        toast('Click the subject the mask should follow.', 'info', 4000);
+        preview.pickOnce(({ px }) => { const uv = sourceUV(id, px); if (uv) trackFrom(app, clipById(app.p, id), uv.u, uv.v, app.T, { mask: true }); });
+    }
+});
+
+/** Canvas px of the preview plan -> source uv of a clip (inverse of the layer homography, crop and flips). */
+function sourceUV(clipId, px) {
+    const box = preview.comp && preview.comp.boxes.find((b) => b.clipId === clipId);
+    if (!box) return null;
+    const inv = mat3inv(box.H);
+    if (!inv) return null;
+    let [u, v, z] = applyH(inv, px[0], px[1]);
+    if (!(z > 0) || u < 0 || u > 1 || v < 0 || v > 1) return null;
+    const c = clipById(app.p, clipId);
+    const t = c.transform, cr = t.crop || { l: 0, t: 0, r: 0, b: 0 };
+    if (t.flipH) u = 1 - u;
+    if (t.flipV) v = 1 - v;
+    return { u: cr.l + u * (1 - cr.l - cr.r), v: cr.t + v * (1 - cr.t - cr.b) };
+}
+
+/* ---------------- clipboard ---------------- */
+let clipBoard = null;
+function copyClips() {
+    const sel = app.selected();
+    if (!sel.length) return;
+    const t0 = Math.min(...sel.map((c) => c.start));
+    clipBoard = sel.map((c) => ({ ...deepClone(c), _off: c.start - t0, _main: c.trackId === mainTrack(app.p).id }));
+    toast(`Copied ${sel.length} clip(s).`, 'info', 1000);
+}
+function pasteClips() {
+    if (!clipBoard) return;
+    app.commit('Paste', (q) => {
+        const made = [];
+        const mains = clipBoard.filter((c) => c._main).map((c) => { const x = { ...deepClone(c), id: uid('c'), group: null, linkTo: null, transitionIn: null }; delete x._off; delete x._main; return x; });
+        if (mains.length) { insertOnMain(q, mains, app.T); made.push(...mains); }
+        for (const c of clipBoard.filter((x) => !x._main)) {
+            const x = { ...deepClone(c), id: uid('c'), group: null, linkTo: null };
+            const off = x._off; delete x._off; delete x._main;
+            placeClip(q, x, app.T + off, trackById(q, c.trackId) ? c.trackId : undefined);
+            made.push(x);
+        }
+        app.sel = new Set(made.map((c) => c.id));
+    });
+}
+
+/* ---------------- keyboard ---------------- */
+document.addEventListener('keydown', (e) => {
+    if (document.querySelector('.cl-modal-back')) return;
+    const tgt = e.target;
+    if (tgt.matches && tgt.matches('input, textarea, select, [contenteditable]') && !(tgt.type === 'range' && e.key === ' ')) {
+        if (e.key === 'Escape') tgt.blur();
+        return;
+    }
+    if (!root.contains(tgt) && tgt !== document.body) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.key;
+    const fps = app.p.canvas.fps;
+    const done = () => e.preventDefault();
+    if (mod && k.toLowerCase() === 'z') { e.shiftKey ? app.redo() : app.undo(); return done(); }
+    if (mod && k.toLowerCase() === 'y') { app.redo(); return done(); }
+    if (mod && k.toLowerCase() === 'k') { openPalette(app); return done(); }
+    if (mod && k.toLowerCase() === 'e') { exportDialog(app); return done(); }
+    if (mod && k.toLowerCase() === 's') { app.saveNow(`Saved ${new Date().toLocaleTimeString()}`).then(() => toast('Version saved.', 'success', 1200)); return done(); }
+    if (mod && k.toLowerCase() === 'd') { const ids = app.selected().map((c) => c.id); if (ids.length) app.commit('Duplicate', (q) => { app.sel = new Set(duplicateClips(q, ids).map((c) => c.id)); }); return done(); }
+    if (mod && e.altKey && k.toLowerCase() === 'c') { const c = app.primary(); if (c) { app.attrClipboard = timeline.clipboardAttrs = copyAttributes(c); toast('Attributes copied', 'info', 1000); } return done(); }
+    if (mod && e.altKey && k.toLowerCase() === 'v') { if (app.attrClipboard && app.sel.size) app.emit('paste-attributes', [...app.sel]); return done(); }
+    if (mod && k.toLowerCase() === 'c') { copyClips(); return done(); }
+    if (mod && k.toLowerCase() === 'v') { pasteClips(); return done(); }
+    if (mod && k.toLowerCase() === 'a') { app.select(app.p.clips.map((c) => c.id)); return done(); }
+    if (mod) return;
+    switch (k) {
+        case ' ': case 'k': case 'K': app.toggle(); return done();
+        case 'j': case 'J': app.seek(app.T - 1); return done();
+        case 'l': case 'L': app.seek(app.T + 1); return done();
+        case 'ArrowLeft': e.shiftKey ? app.seek(app.T - 1) : app.step(-1); return done();
+        case 'ArrowRight': e.shiftKey ? app.seek(app.T + 1) : app.step(1); return done();
+        case 'Home': app.seek(0); return done();
+        case 'End': app.seek(app.duration()); return done();
+        case 's': case 'S': timeline.splitAtPlayhead(); return done();
+        case 'Delete': case 'Backspace': timeline.deleteSel(e.shiftKey); return done();
+        case 'Escape': app.select([]); return done();
+        case 'm': case 'M': app.emit('marker'); return done();
+        case 'b': case 'B': timeline.tapBeat(); return done();
+        case 't': case 'T': app.emit('add-text'); return done();
+        case 'f': case 'F': timeline.fit(); return done();
+        case '+': case '=': timeline.zoomAt(1.4); return done();
+        case '-': case '_': timeline.zoomAt(1 / 1.4); return done();
+        case '?': shortcutsDialog(); return done();
+        case 'i': case 'I': { const c = app.primary(); if (c) app.commit('Trim start', (q) => trimClip(q, c.id, 'start', app.T)); return done(); }
+        case 'o': case 'O': { const c = app.primary(); if (c) app.commit('Trim end', (q) => trimClip(q, c.id, 'end', app.T)); return done(); }
+        default:
+    }
+});
+
+/* ---------------- drag and drop ---------------- */
+let dragDepth = 0;
+const dropHint = h('div.cl-drop', null, icon('file-import', 'fa-2x'), h('p', null, 'Drop to import'));
+shell.appendChild(dropHint);
+shell.addEventListener('dragenter', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { dragDepth++; dropHint.classList.add('is-on'); e.preventDefault(); } });
+shell.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+shell.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) dropHint.classList.remove('is-on'); });
+shell.addEventListener('drop', (e) => {
+    e.preventDefault(); dragDepth = 0; dropHint.classList.remove('is-on');
+    const files = [...(e.dataTransfer.files || [])];
+    if (!files.length) return;
+    const overTl = tlEl.contains(e.target);
+    if (overTl) app.importFiles(files, { where: 'main', at: Infinity });
+    else app.importAny(files);
+});
+
+/* ---------------- responsive bits ---------------- */
+if (handheld()) { side.classList.add('is-collapsed'); insp.classList.add('is-collapsed'); }
+tabBar.addEventListener('dblclick', () => side.classList.toggle('is-collapsed'));
+
+/* ---------------- startup ---------------- */
+(async function boot() {
+    try {
+        const [lastId, templates, brand, fonts] = await Promise.all([store.get('lastProject'), store.get('templates', []), store.get('brand', null), store.get('fonts', [])]);
+        app.templates = templates || [];
+        app.brand = brand || { fonts: [], colors: [], styles: [], logos: [] };
+        for (const n of fonts || []) {
+            try { const f = await store.get('font:' + n); if (f) { const face = new FontFace(n, await f.arrayBuffer()); await face.load(); document.fonts.add(face); FONTS.push({ name: n, system: `'${n}'` }); } } catch { /* skip */ }
+        }
+        const p = lastId ? await store.loadProject(lastId) : null;
+        if (p && !validateProject(migrate(p)).some((x) => /main track|canvas/.test(x))) await app.load(p);
+        else await app.load(createProject());
+    } catch (e) {
+        console.error(e);
+        toast('Local storage is unavailable (private window?). Work will not be kept after you close the tab.', 'warn', 8000);
+        await app.load(createProject()).catch(() => {});
+    }
+    syncTop();
+    showPanel('media');
+    if (!app.p.clips.length) timeline.fit();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+window.addEventListener('beforeunload', () => { app.saveNow(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') app.saveNow(); });

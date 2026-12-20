@@ -1,0 +1,231 @@
+/* ============================================================
+   Cutline — frame-exact video decoding for export and analysis.
+
+   MP4/MOV: demuxed by hand (Stride Lab's parser, shared) and decoded
+   with WebCodecs, so frame N of the export is the frame whose
+   presentation time is at or before N/fps — not whatever a <video>
+   element happened to show. Anything else (WebM) falls back to
+   seeking a <video> element, which is slower and accurate to the
+   frame the browser chooses for that time.
+   ============================================================ */
+
+import { parseMp4, measuredFps, displaySize } from '../../../stride-lab/src/engine/decode/mp4.js';
+
+export async function probeMp4(blob) {
+    try {
+        const buf = await blob.arrayBuffer();
+        const r = parseMp4(buf);
+        if (!r.ok) return null;
+        const d = displaySize(r.track);
+        return { buffer: buf, track: r.track, fps: measuredFps(r.track), width: d.width, height: d.height, rotationDeg: r.track.rotationDeg, mirrored: r.track.mirrored };
+    } catch { return null; }
+}
+
+/** WebCodecs source for one clip lane. */
+export class CodecSource {
+    static async create(probe) {
+        if (typeof VideoDecoder === 'undefined' || !probe) return null;
+        const t = probe.track;
+        const config = { codec: t.codec, codedWidth: t.width, codedHeight: t.height, description: t.description, optimizeForLatency: false };
+        try {
+            const s = await VideoDecoder.isConfigSupported(config);
+            if (!s.supported) return null;
+        } catch { return null; }
+        return new CodecSource(probe, config);
+    }
+
+    constructor(probe, config) {
+        this.probe = probe;
+        this.config = config;
+        const t = probe.track;
+        this.bytes = new Uint8Array(probe.buffer);
+        const minCts = Math.min(...t.samples.map((s) => s.cts));
+        this.samples = t.samples.map((s) => ({ ...s, pts: (s.cts - minCts) / t.timescale, dur: s.duration / t.timescale }));
+        this.frameDur = 1 / (probe.fps || 30);
+        this.queue = [];
+        this.next = 0;
+        this.waiters = [];
+        this.error = null;
+        this.rot = probe.rotationDeg || 0;
+        this.mirror = !!probe.mirrored;
+        this.reset(0);
+    }
+
+    makeDecoder() {
+        if (this.dec && this.dec.state !== 'closed') try { this.dec.close(); } catch { /* */ }
+        this.dec = new VideoDecoder({
+            output: (f) => {
+                const pts = f.timestamp / 1e6;
+                this.queue.push({ f, pts });
+                this.queue.sort((a, b) => a.pts - b.pts);
+                this.wake();
+            },
+            error: (e) => { this.error = e; this.wake(); }
+        });
+        this.dec.configure(this.config);
+    }
+
+    wake() { const w = this.waiters; this.waiters = []; w.forEach((fn) => fn()); }
+    waitOutput(ms = 400) { return new Promise((res) => { const t = setTimeout(res, ms); this.waiters.push(() => { clearTimeout(t); res(); }); }); }
+
+    reset(fromIndex) {
+        for (const q of this.queue) q.f.close();
+        this.queue = [];
+        this.makeDecoder();
+        this.next = fromIndex;
+        this.ended = false;
+    }
+
+    keyIndexFor(t) {
+        let k = 0;
+        for (let i = 0; i < this.samples.length; i++) {
+            const s = this.samples[i];
+            if (s.sync && s.pts <= t + 1e-6) k = i;
+        }
+        return k;
+    }
+
+    feed(n) {
+        for (let k = 0; k < n && this.next < this.samples.length; k++) {
+            const s = this.samples[this.next++];
+            this.dec.decode(new EncodedVideoChunk({ type: s.sync ? 'key' : 'delta', timestamp: Math.round(s.pts * 1e6), duration: Math.round(s.dur * 1e6), data: this.bytes.subarray(s.offset, s.offset + s.size) }));
+        }
+    }
+
+    /** The frame shown at time t (seconds). Caller must close() the returned clone. */
+    async frameAt(t) {
+        if (this.error) throw this.error;
+        const eps = this.frameDur * 0.25;
+        const pick = () => {
+            let best = null;
+            for (const q of this.queue) if (q.pts <= t + eps) best = q;
+            return best;
+        };
+        const known = () => this.queue.some((q) => q.pts > t + eps) || (this.ended && this.queue.length);
+        const first = this.queue[0];
+        const lastFedPts = this.next > 0 ? this.samples[Math.min(this.next, this.samples.length) - 1].pts : -Infinity;
+        const keyT = this.samples[this.keyIndexFor(t)].pts;
+        if ((first && t + eps < first.pts) || (!first && this.next > 0 && t + eps < lastFedPts - 2) || (keyT > lastFedPts + 1e-6 && t - lastFedPts > 1.5)) {
+            this.reset(this.keyIndexFor(t));
+        } else if (!first && this.next === 0) {
+            this.reset(this.keyIndexFor(t));
+        }
+        let guard = 0;
+        while (!known()) {
+            if (this.error) throw this.error;
+            if (this.next < this.samples.length) {
+                if (this.dec.decodeQueueSize < 6) this.feed(4);
+                await this.waitOutput(this.dec.decodeQueueSize ? 60 : 5);
+            } else if (!this.ended) {
+                await this.dec.flush().catch(() => {});
+                this.ended = true;
+            } else break;
+            // drop frames that are certainly behind
+            const keep = pick();
+            while (this.queue.length > 1 && this.queue[0] !== keep && this.queue[1].pts <= t + eps) this.queue.shift().f.close();
+            if (++guard > 20000) throw new Error('decoder stalled');
+        }
+        const q = pick() || this.queue[0];
+        if (!q) return null;
+        while (this.queue.length > 1 && this.queue[0] !== q) this.queue.shift().f.close();
+        return q.f.clone();
+    }
+
+    close() {
+        for (const q of this.queue) q.f.close();
+        this.queue = [];
+        if (this.dec && this.dec.state !== 'closed') try { this.dec.close(); } catch { /* */ }
+    }
+}
+
+/** Seek-based fallback: exact to whatever frame the browser shows at t. */
+export class ElementSource {
+    constructor(url) {
+        const v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
+        v.src = url;
+        this.v = v;
+        this.ready = new Promise((res, rej) => { v.addEventListener('loadeddata', res, { once: true }); v.addEventListener('error', () => rej(new Error('video failed to load')), { once: true }); });
+        this.rot = 0; this.mirror = false;
+    }
+    async frameAt(t) {
+        await this.ready;
+        const v = this.v;
+        const target = Math.min(Math.max(0, t), Math.max(0, v.duration - 0.001));
+        if (Math.abs(v.currentTime - target) > 1e-4 || v.readyState < 2) {
+            await new Promise((res) => {
+                const done = () => { v.removeEventListener('seeked', done); res(); };
+                v.addEventListener('seeked', done);
+                v.currentTime = target;
+                setTimeout(done, 3000);
+            });
+            if (v.requestVideoFrameCallback) await new Promise((res) => { v.requestVideoFrameCallback(() => res()); setTimeout(res, 120); });
+        }
+        return createImageBitmap(v);
+    }
+    close() { this.v.removeAttribute('src'); this.v.load(); }
+}
+
+/**
+ * Per-clip decoder lanes for an export or analysis run.
+ * getProbe(mediaId) -> probe|null ; getUrl(mediaId) -> object URL
+ */
+export class FrameServer {
+    constructor({ getProbe, getUrl }) {
+        this.getProbe = getProbe;
+        this.getUrl = getUrl;
+        this.lanes = new Map();
+    }
+    async lane(key, mediaId) {
+        let l = this.lanes.get(key);
+        if (l) return l;
+        const probe = await this.getProbe(mediaId);
+        let src = probe ? await CodecSource.create(probe) : null;
+        if (!src) src = new ElementSource(this.getUrl(mediaId));
+        l = { src, mediaId, used: 0 };
+        this.lanes.set(key, l);
+        return l;
+    }
+    async frame(key, mediaId, t) {
+        const l = await this.lane(key, mediaId);
+        l.used = performance.now();
+        const image = await l.src.frameAt(t);
+        return image ? { image, rot: l.src.rot, mirror: l.src.mirror, kind: l.src instanceof CodecSource ? 'codec' : 'element' } : null;
+    }
+    /** Close lanes not used in the last `ms` milliseconds. */
+    trim(ms = 4000) {
+        const now = performance.now();
+        for (const [k, l] of this.lanes) if (now - l.used > ms) { l.src.close(); this.lanes.delete(k); }
+    }
+    close() { for (const l of this.lanes.values()) l.src.close(); this.lanes.clear(); }
+}
+
+/** Sample frames for analysis (shots, stabilization, tracking, thumbnails). */
+export async function* sampleFrames({ probe, url, duration, fps = 5, width = 160, from = 0, to = Infinity, signal }) {
+    let src = probe ? await CodecSource.create(probe) : null;
+    if (!src) src = new ElementSource(url);
+    const end = Math.min(duration, to);
+    const dims = probe ? [probe.width, probe.height] : null;
+    let canvas = null, ctx = null;
+    try {
+        for (let t = from; t < end - 1e-6; t += 1 / fps) {
+            if (signal && signal.aborted) return;
+            const img = await src.frameAt(t);
+            if (!img) continue;
+            const iw = img.displayWidth || img.width, ih = img.displayHeight || img.height;
+            const rot = src.rot || 0;
+            const dw = rot % 180 ? ih : iw, dh = rot % 180 ? iw : ih;
+            const w = width, h = Math.max(2, Math.round((width * (dims ? dims[1] / dims[0] : dh / dw))));
+            if (!canvas) { canvas = new OffscreenCanvas(w, h); ctx = canvas.getContext('2d', { willReadFrequently: true }); }
+            ctx.save();
+            ctx.clearRect(0, 0, w, h);
+            if (rot === 90) { ctx.translate(w, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(img, 0, 0, h, w); }
+            else if (rot === 180) { ctx.translate(w, h); ctx.rotate(Math.PI); ctx.drawImage(img, 0, 0, w, h); }
+            else if (rot === 270) { ctx.translate(0, h); ctx.rotate(-Math.PI / 2); ctx.drawImage(img, 0, 0, h, w); }
+            else ctx.drawImage(img, 0, 0, w, h);
+            ctx.restore();
+            img.close && img.close();
+            yield { t, w, h, rgba: ctx.getImageData(0, 0, w, h).data };
+        }
+    } finally { src.close(); }
+}

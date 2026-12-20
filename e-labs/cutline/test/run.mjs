@@ -1,0 +1,16 @@
+/* Cutline test suite — `node test/run.mjs` (or `npm test`). No dependencies. */
+import { summary } from './harness.mjs';
+
+const suites = [
+    './timeline.test.mjs',
+    './audio.test.mjs',
+    './media.test.mjs',
+    './mix.test.mjs',
+    './render.test.mjs'
+];
+
+for (const s of suites) {
+    const mod = await import(s);
+    await mod.default();
+}
+summary();

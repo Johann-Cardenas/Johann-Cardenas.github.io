@@ -82,7 +82,7 @@ assets/js/           Frontend JS (components.js, search.js, theme-toggle.js, etc
 data/                JSON content store (navigation, blog-posts, news, projects, footer, site-config, github)
 blog/                Individual blog post HTML (Liquid-processed by Jekyll)
 projects/            Detailed project pages
-e-labs/              Interactive web apps (Gear3D, QR Studio, Stride Lab, LEAPS, Cross-Section Studio, Finite-Elemented, Frontier, AirCrafter, Asphera) + Python preprocessing
+e-labs/              Interactive web apps (Road Bike Project, Gear3D, PDF Studio, Cutline, QR Studio, Stride Lab, LEAPS, Cross-Section Studio, Finite-Elemented, Frontier, AirCrafter, Asphera) + Python preprocessing
 images/              All media assets organized by section
 documents/           PDFs (resume, etc.)
 scripts/             Build / content-refresh utilities (fetch-github-data.mjs, banners/)
@@ -180,7 +180,7 @@ Every page `<head>` also carries a `<script type="speculationrules">` block (hov
 |---|---|---|
 | `navigation.json` | — | `{ logo: {text, url}, menu[]: {name, url, type, children[]?} }` |
 | `blog-posts.json` | `posts` | `{ id, title, date, dateDisplay, image, url, excerpt, readTime, comments, buttonText }` — 12 entries |
-| `projects.json` | `projects` | `{ id, title, shortTitle, image, url, excerpt, pis[], advisor, status }` — 4 entries. `pis` = other principal investigators; `advisor` = faculty advisor. Variation across entries is intentional (some projects solo under advisor, others have multiple PIs). |
+| `projects.json` | `projects` | `{ id, title, shortTitle, image, url, excerpt, pis[], advisor, status }` — 6 entries. `pis` = other principal investigators; `advisor` = faculty advisor. Variation across entries is intentional (some projects solo under advisor, others have multiple PIs). |
 | `news.json` | `items` | `{ id, title, date, dateDisplay, source, url, excerpt, image, tags[] }` |
 | `footer.json` | — | `{ importantDates[], gradStudent, contentLinks[], affiliations[], socialLinks[], contact, copyright }` |
 | `publications.json` | `publications` | `{ title }[]` — 24 entries (extracted from Publications.html for search indexing) |
@@ -195,8 +195,8 @@ Every page `<head>` also carries a `<script type="speculationrules">` block (hov
 ### Blog posts (`blog/`) — 12 entries
 ASCE2025, ATLAS, Datathon2024, Fulbright, Graduation, ISAP2024, TRB2022-2026, Visit_FAA
 
-### Project pages (`projects/`) — 4 entries
-ACRP_FEM (password-protected), EV_Trucks, FAA_Data, MS_Thesis
+### Project pages (`projects/`) — 6 entries
+IDOT_Traffic, CCAT_Hydroplaning, ACRP_FEM (password-protected), EV_Trucks, FAA_Data, MS_Thesis
 
 ### E-Labs apps (`e-labs/`)
 - **Road Bike Project** (`e-labs/road-bike/`) — Digital twin of the owner's Cannondale Synapse Carbon 51 (rim brake, QR, BB30, Shimano 105 10-speed), public. Buildless; Three.js r0.187 via import map; Archivo type (SIL OFL, vendored from GPR-Mount). Tabs: Build · CAD · Aero · Structure · Gearing · Upgrades · Spec. **Text is kept to labels and numbers; explanations go in `title` tooltips** (owner request). See its README.
@@ -216,6 +216,14 @@ ACRP_FEM (password-protected), EV_Trucks, FAA_Data, MS_Thesis
   - **Upgrade study (2026-11-19)**: GP5000 AS TR 25/28 in black and black/cream (BRR tubeless Crr; `perf.setup` adds the butyl-tube 0.0006), Superteam 50 mm carbon clincher (`wheels_superteam_50c`, carbon track, pulls in Black Prince pads), Garmin Edge 1050 (`buildEdge` in `geo/cockpit.js`, dims from the catalog visual). Variant CAD packs live in `data/cad/variants/<name>/`; tunnel cases carry `cad` and `config`; the Aero panel switches builds and `js/model/study.js` turns paired cases into ΔCdA (yaw-weighted, ×0.85 resolution factor, band 0.70–1.00) and road gains. Never compare cases from different lattice spacings.
   - **Standard tunnel protocol (2026-11-20)**: wheels spin (moving-wall bounce-back in the generated kernel: `step(..., mw)`, `mw[p] = [flag, centre, omega, v0]` in padded lattice units) on a moving ground; yaw −15…+15 step 5; Barry (2018) yaw weights; spokes by blade element in `study.js`. `--static` = old runs. Matrix fu/st × 23/25/28 in `data/cad/variants/`, cases `yaw[m]NN_dx8_<key>`. Ground force and bike lift are artefacts here (contact patches); never report lift from standard cases. Rerun `cad/lbm_gen.py` after editing it.
   - Tests: `node --test e-labs/road-bike/tests/*.test.js` (43 checks: models, catalog, data packs, specs, study, module syntax). Card banner: `tools/banner.html` at 1310x790 → `images/e-labs/E-Labs_Road-Bike.png`.
+- **Cutline** (`e-labs/cutline/`) — Short-form vertical video editor (TikTok/Reels/Shorts), public. App **v1.0** (2026-12-19). Buildless ES modules: `index.html` + `app.js` (single DOM controller) + `styles.css` + `features.html` (row-by-row status against the feature reference it was built from: Built / Substitute / Partial / Not built) + `sw.js`. See its README and DECISIONS.
+  - **`src/engine/` is pure and tested** (`node e-labs/cutline/test/run.mjs`, 433 checks, no deps). `planFrame(project, T)` resolves everything to draw ops; the WebGL2 compositor only executes them, so preview and export cannot disagree. Layers are one homography (`geometry.js`) shared by shader, handles, tracking and safe-zone checks.
+  - **Shader ids are generated from `catalog.js`**; the render suite fails if an effect/transition/blend mode has no case. Add the case with the menu entry.
+  - **No fake AI** (D6): real on-device models only (Whisper base via transformers.js on WASM in its own ≤28 s windows — library chunking breaks word timestamps, transformers.js#1358; MediaPipe segmenter/faces; Kokoro-82M TTS via kokoro-js), otherwise a named classic method, otherwise listed as not built. The Ctrl+K palette is a fixed phrase matcher and says so. Keep `features.html` truthful when adding features.
+  - Durations and transcript cuts snap to frames (D4). Loudness preflight measures the raw mix (`normalize: false`, D7); export normalizes to −14 LUFS / −1 dBTP. WebGL `Program` parks sampler3D uniforms on spare units at link (D8) — without it every draw failed with grading off.
+  - Imports Stride Lab's MP4 demuxer (`../stride-lab/src/engine/decode/mp4.js`); changing it affects both apps.
+  - Site `button` CSS is reset once for everything inside `.cl-root/.cl-modal-back/.cl-menu/.cl-toasts` in `styles.css`, not per class. Track-head width is 132px (92px under 720) in both CSS and `timeline-view.js` — change both.
+  - Card animation: `cutline` engine in `assets/js/e-labs-canvas.js` (which now exposes `window.ELabsCanvasEngines`); banner `images/e-labs/E-Labs_Cutline.png` is a capture of `e-labs/cutline/tools/banner.html` at 1310x790. Listed in every site nav dropdown and `data/navigation.json`.
 - **QR Studio** (`e-labs/qr-studio/`) — Designed QR code generator, public. App **v1.0**. Four plain `<script>` files, no bundler and no runtime dependency: `qrcode.js` (UMD encoder) + `render.js` (styling/layout) + `app.js` (UI) + `styles.css`.
   - **The encoder is ours, to ISO/IEC 18004** — segment encoding, Reed-Solomon over GF(256) (0x11D, narrow-sense, roots a^0..a^(n-1)), block interleaving, function patterns, mask selection by penalty score, BCH format/version info. Block geometry follows Nayuki's formulation (two short tables + derived short/long split) rather than transcribing ~500 magic numbers.
   - **Testing is two-layer, and both layers matter.** `test/test-qr.cjs` (397 checks, `node test/test-qr.cjs`) carries an *independent decoder* — it reads format info back out of the matrix, unmasks, walks the zigzag, de-interleaves, checks every Reed-Solomon syndrome is zero, and parses the payload; round-trips 4 ECLs x 17 payloads plus 250 random ones plus all 8 masks. `test/scan-harness.html` (open in a browser) renders styled codes through the real pipeline and decodes the *pixels* with jsQR at five sizes — the Node suite cannot tell you a styled code stopped scanning.
@@ -261,7 +269,7 @@ All pages have hardcoded `<nav>` in HTML — no page uses `#nav-placeholder`.
 
 ## Navigation & Site Map
 - **Temporarily hidden (2026-11-17)**: the Finite-Elemented and Frontier cards on `E-Labs.html` are wrapped in one HTML comment; delete the wrapper to restore them. The apps themselves and their nav dropdown entries are unchanged.
-- **Top nav**: Home | Projects (dropdown→4) | Publications | Resume | Blog | News | E-Labs (dropdown→9 + Road Bike card: Gear3D, QR Studio, Stride Lab, LEAPS, Cross-Section Studio, Finite-Elemented, Frontier, AirCrafter, Asphera)
+- **Top nav**: Home | Projects (dropdown→6, all project pages) | Publications | Resume | Blog | News | E-Labs (dropdown→12, every app in E-Labs card order: Road Bike Project, Gear3D, PDF Studio, Cutline, QR Studio, LEAPS, Stride Lab, Cross-Section Studio, Finite-Elemented, Frontier, AirCrafter, Asphera). The same lists live in every page's hardcoded `<nav id="nav">` and in `data/navigation.json`; add a new project or app to all of them (2026-12-19 sync). Apps with their own chrome (Road Bike, PDF Studio, Finite-Elemented, Frontier) have no site nav.
 - All pages share: hardcoded `<nav>` in HTML + dynamic footer via `#footer-placeholder`
 - Subdirectory pages (`blog/`, `projects/`, `e-labs/`) use `../` relative paths for assets
 
