@@ -25,7 +25,10 @@ const FORMATS = [
 
 export async function exportDialog(app) {
     const p = app.p;
-    const st = app.exportUi = app.exportUi || { preset: p.export.preset || 'tiktok', format: 'mp4', resolution: 1080, fps: 0, bitrate: 0, codec: 'avc', range: 'all', batch: new Set(), ai: false, a: 0, b: 0 };
+    // start from a preset with the project's own aspect: any other one reframes the picture
+    const fitting = (k) => EXPORT_PRESETS[k] && EXPORT_PRESETS[k].aspect === p.canvas.aspect;
+    const startPreset = fitting(p.export.preset) ? p.export.preset : (Object.keys(EXPORT_PRESETS).find(fitting) || 'custom');
+    const st = app.exportUi = app.exportUi || { preset: startPreset, format: 'mp4', resolution: 1080, fps: 0, bitrate: 0, codec: 'avc', range: 'all', batch: new Set(), ai: false, a: 0, b: 0 };
     const caps = (await import('../export/exporter.js')).capabilities();
     const hevc = typeof VideoEncoder !== 'undefined' ? await VideoEncoder.isConfigSupported({ codec: 'hvc1.1.6.L123.B0', width: 1080, height: 1920, bitrate: 8e6, framerate: 30 }).then((r) => r.supported).catch(() => false) : false;
     const body = h('div.cl-export');
@@ -33,9 +36,9 @@ export async function exportDialog(app) {
     const draw = () => {
         const P = EXPORT_PRESETS[st.preset];
         const aspect = P ? P.aspect : p.canvas.aspect;
-        const fps = st.fps || (P ? P.fps : p.canvas.fps);
+        const fps = st.fps || p.canvas.fps;    // the project's rate: a preset never converts it (24/25 -> 30 repeats frames)
         const { width: W, height: H } = outputSize(aspect, st.resolution);
-        const mbps = st.bitrate || (recommendedBitrate(W, H, fps, P ? P.mbps : 12) / 1e6);
+        const mbps = st.bitrate || (recommendedBitrate(W, H, fps, P ? P.mbps : 16) / 1e6);
         const dur = projectDuration(p);
         const isVideo = ['mp4', 'gif', 'png-seq'].includes(st.format);
         clear(body).append(
@@ -43,14 +46,16 @@ export async function exportDialog(app) {
                 h('label', null, 'Format'), select(FORMATS, st.format, (v) => { st.format = v; draw(); }),
                 h('label', null, 'Preset'), select([...Object.entries(EXPORT_PRESETS).map(([k, v]) => [k, `${v.label} (${v.aspect}, ${v.resolution === 2160 ? '4K' : v.resolution + 'p'})`]), ['custom', `Project canvas (${p.canvas.aspect})`]], st.preset, (v) => { st.preset = v; const Q = EXPORT_PRESETS[v]; if (Q) { st.resolution = Q.resolution; st.fps = 0; st.bitrate = 0; } draw(); runChecks(); }),
                 isVideo || st.format === 'still' ? [h('label', null, 'Resolution'), select([[720, '720p'], [1080, '1080p'], [1440, '2K (1440p)'], [2160, '4K (2160p)']], st.resolution, (v) => { st.resolution = +v; st.bitrate = 0; draw(); })] : null,
-                st.format === 'mp4' || st.format === 'png-seq' ? [h('label', null, 'Frame rate'), select([[0, `${fps} fps (${P ? 'preset' : 'project'})`], [24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], st.fps, (v) => { st.fps = +v; st.bitrate = 0; draw(); })] : null,
+                st.format === 'mp4' || st.format === 'png-seq' ? [h('label', null, 'Frame rate'), select([[0, `${p.canvas.fps} fps (project)`], [24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], st.fps, (v) => { st.fps = +v; st.bitrate = 0; draw(); })] : null,
                 st.format === 'mp4' ? [h('label', null, 'Codec'), select([['avc', 'H.264 (most compatible)'], ...(hevc ? [['hevc', 'HEVC / H.265 (smaller)']] : [])], st.codec, (v) => { st.codec = v; })] : null,
                 st.format === 'mp4' ? [h('label', null, 'Bitrate'), slider({ label: `${W}x${H}`, min: 2, max: 80, step: 0.5, value: mbps, unit: 'Mbps', onInput: (v) => { st.bitrate = v; } })] : null,
                 ['mp4', 'gif', 'png-seq', 'wav', 'mp3', 'm4a'].includes(st.format) ? [h('label', null, 'Range'), select([['all', `Whole edit (${shortDuration(dur)})`], ['markers', 'Between the first two markers'], ['playhead', 'From the playhead to the end']], st.range, (v) => { st.range = v; })] : null),
+            isVideo && aspect !== p.canvas.aspect ? h('p.cl-note.cl-warn', null, icon('exclamation-triangle'), ` This preset is ${aspect}; the project is ${p.canvas.aspect}. The picture will be reframed and will not match the preview. Choose "Project canvas" to export exactly what you see.`) : null,
+            isVideo && st.fps && st.fps !== p.canvas.fps && !(st.fps % p.canvas.fps === 0) ? h('p.cl-note.cl-warn', null, icon('exclamation-triangle'), ` ${st.fps} fps from a ${p.canvas.fps} fps project repeats or drops frames at regular intervals (judder). Keep the project rate for smooth motion.`) : null,
             st.format === 'mp4' ? h('div.cl-batch', null, h('div.cl-sub', null, 'Also export'), h('div.cl-row', null, Object.keys(ASPECTS).filter((a) => a !== aspect).map((a) => toggle(a, st.batch.has(a), (on) => (on ? st.batch.add(a) : st.batch.delete(a)))))) : null,
             st.format === 'mp4' ? toggle('This video contains AI-generated or AI-altered content', st.ai, (on) => { st.ai = on; }, { title: 'Written into the file\'s comment and reminds you to switch on the platform\'s AI label when posting' }) : null,
             h('div.cl-sub', null, 'Checks'), checks,
-            h('p.cl-note', null, caps.webcodecs ? 'Encodes with WebCodecs faster than real time where the hardware allows, and muxes MP4 in the page. You can keep editing; progress shows in the corner.' : 'This browser has no WebCodecs encoder: Cutline records the canvas in real time with MediaRecorder instead (WebM or MP4, whichever it offers).'));
+            h('p.cl-note', null, caps.webcodecs ? 'Every frame is rendered and encoded one by one (not recorded in real time), and the file is checked for every frame before you get it. You can keep editing or switch tabs; progress shows in the corner.' : 'This browser has no WebCodecs encoder: Cutline records the canvas in real time with MediaRecorder instead (WebM or MP4, whichever it offers).'));
     };
     const runChecks = async () => {
         clear(checks).append(h('p.cl-note', null, icon('spinner', 'fa-spin'), ' Checking…'));
@@ -90,7 +95,7 @@ async function startExport(app, st) {
     const p = deepClone(app.p);
     const P = EXPORT_PRESETS[st.preset];
     const aspect = P ? P.aspect : p.canvas.aspect;
-    const fps = st.fps || (P ? P.fps : p.canvas.fps);
+    const fps = st.fps || p.canvas.fps;
     const range = rangeFor(app, st);
     const name = p.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'cutline';
     const ex = await import('../export/exporter.js');
@@ -111,6 +116,9 @@ async function startExport(app, st) {
         return;
     }
     const job = task('Preparing export…');
+    // keep the screen on: a sleeping screen hides the page and the browser slows it down
+    let wake = null;
+    try { wake = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch { /* not allowed: fine */ }
     try {
         const needsMix = ['mp4', 'gif', 'png-seq', 'wav', 'mp3', 'm4a'].includes(st.format);
         const mix = needsMix ? await app.audio.fullMix(p, projectDuration(p), p.mix.normalize).catch(() => null) : null;
@@ -143,6 +151,8 @@ async function startExport(app, st) {
     } catch (e) {
         console.error(e);
         job.done(/cancel/i.test(e.message) ? 'Export cancelled.' : 'Export failed: ' + e.message, /cancel/i.test(e.message) ? 'info' : 'error');
+    } finally {
+        if (wake) wake.release().catch(() => {});
     }
 }
 
@@ -156,6 +166,9 @@ function resultDialog(app, results) {
             h('div', null,
                 h('strong', null, r.name),
                 h('p.cl-note', null, `${fmtBytes(r.blob.size)}${r.width ? `, ${r.width}x${r.height}` : ''}${r.fps ? ` @ ${r.fps} fps` : ''}${r.codec ? `, ${r.codec}` : ''}${r.audioCodec ? ` + ${r.audioCodec}` : ''}${r.method ? ` (${r.method}` : ''}${r.seconds ? `, ${r.seconds.toFixed(1)} s` : ''}${r.method ? ')' : ''}`),
+                r.checked ? h('p.cl-note.cl-ok', null, icon('check-circle'), ` All ${r.frames} frames encoded, each at its own time${r.encoder ? ` (${r.encoder}${r.bitrate ? `, up to ${(r.bitrate / 1e6).toFixed(1)} Mbps` : ''})` : ''}.`) : null,
+                r.retried ? h('p.cl-note', null, `The hardware encoder failed (${r.retried}); this file was encoded again in software.`) : null,
+                r.method && /real time/i.test(r.method) ? h('p.cl-note.cl-warn', null, icon('exclamation-triangle'), ' Recorded in real time: frames can be dropped if the computer is busy. Use Chrome or Edge for frame-exact export.') : null,
                 h('div.cl-row', null,
                     btn('Download', () => download(r.blob, r.name), { icon: 'download', primary: true }),
                     canShare ? btn('Share…', () => navigator.share({ files: [file], title: app.p.name }).catch(() => {}), { icon: 'share-alt', title: 'Opens the system share sheet; on a phone, TikTok, Instagram and YouTube appear there if installed' }) : null)));

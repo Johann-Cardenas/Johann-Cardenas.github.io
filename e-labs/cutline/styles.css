@@ -741,3 +741,7 @@
     .Cutline .cl-seg-pick__strip { height: 76px; }
     .Cutline .cl-menu .cl-menu__item { min-height: 40px; }
 }
+
+/* export dialog: reframing / judder warnings and the verified-output line */
+.Cutline .cl-note.cl-warn, .cl-modal-back .cl-note.cl-warn { color: var(--cl-warn); }
+.Cutline .cl-note.cl-ok, .cl-modal-back .cl-note.cl-ok { color: var(--cl-ok); }

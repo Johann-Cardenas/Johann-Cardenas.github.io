@@ -6,6 +6,8 @@
    and WAV/AAC remain available. Encoding runs in slices with a yield
    between them so a long song does not freeze the page. */
 
+import { yieldNow } from './pace.js';
+
 const LAME_URL = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
 let loading = null;
 
@@ -63,7 +65,7 @@ export async function encodeMP3(channels, sr, { kbps = 192, onProgress, signal }
         const buf = stereo ? enc.encodeBuffer(l, R.subarray(i, i + BLOCK)) : enc.encodeBuffer(l);
         if (buf.length) parts.push(new Uint8Array(buf));
         if (onProgress) onProgress(Math.min(1, (i + BLOCK) / L.length));
-        await new Promise((r) => setTimeout(r, 0));
+        await yieldNow();
     }
     const end = enc.flush();
     if (end.length) parts.push(new Uint8Array(end));

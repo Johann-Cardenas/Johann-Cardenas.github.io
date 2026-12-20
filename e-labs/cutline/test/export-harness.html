@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cutline export harness</title>
+<style>
+    body { font: 14px system-ui, sans-serif; background: #0c1424; color: #e6edf7; margin: 1.5em; }
+    .case { font-weight: 700; margin-top: 1em; }
+    .pass { color: #34d399; } .fail { color: #ef4444; }
+    .json { white-space: pre; font: 12px ui-monospace, Consolas, monospace; color: #9aabc6; }
+    button { font: inherit; padding: 0.4em 1em; }
+</style>
+</head>
+<body>
+<h1>Cutline export harness</h1>
+<p>Runs the real export on generated footage with a frame-number barcode, decodes the file and checks frame count, timing, and fidelity. Needs WebCodecs (Chrome/Edge). <button id="run" type="button">Run</button></p>
+<div id="out"></div>
+<script type="module">
+    import { runAll } from './export-harness.js';
+    window.runExportHarness = runAll;
+    document.getElementById('run').addEventListener('click', () => runAll(new URLSearchParams(location.search).get('only') || undefined));
+    if (new URLSearchParams(location.search).has('auto')) runAll(new URLSearchParams(location.search).get('only') || undefined);
+</script>
+</body>
+</html>

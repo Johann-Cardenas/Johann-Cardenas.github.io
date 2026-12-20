@@ -10,6 +10,7 @@
    ============================================================ */
 
 import { parseMp4, measuredFps, displaySize } from '../../../stride-lab/src/engine/decode/mp4.js';
+import { waitMs } from '../export/pace.js';
 
 export async function probeMp4(blob) {
     try {
@@ -55,6 +56,7 @@ export class CodecSource {
         if (this.dec && this.dec.state !== 'closed') try { this.dec.close(); } catch { /* */ }
         this.dec = new VideoDecoder({
             output: (f) => {
+                this.lastOut = performance.now();
                 const pts = f.timestamp / 1e6;
                 this.queue.push({ f, pts });
                 this.queue.sort((a, b) => a.pts - b.pts);
@@ -63,10 +65,15 @@ export class CodecSource {
             error: (e) => { this.error = e; this.wake(); }
         });
         this.dec.configure(this.config);
+        this.lastOut = performance.now();
     }
 
     wake() { const w = this.waiters; this.waiters = []; w.forEach((fn) => fn()); }
-    waitOutput(ms = 400) { return new Promise((res) => { const t = setTimeout(res, ms); this.waiters.push(() => { clearTimeout(t); res(); }); }); }
+    /** Until the decoder outputs something, or about `ms` (paced so a hidden tab does not stretch it to seconds). */
+    waitOutput(ms = 400) {
+        // a waiter left behind by the timeout just resolves a settled promise on the next output
+        return Promise.race([new Promise((res) => this.waiters.push(res)), waitMs(ms)]);
+    }
 
     reset(fromIndex) {
         for (const q of this.queue) q.f.close();
@@ -86,14 +93,29 @@ export class CodecSource {
     }
 
     feed(n) {
+        if (this.dec.decodeQueueSize === 0) this.lastOut = performance.now();   // the stall clock runs only while work is queued
         for (let k = 0; k < n && this.next < this.samples.length; k++) {
             const s = this.samples[this.next++];
             this.dec.decode(new EncodedVideoChunk({ type: s.sync ? 'key' : 'delta', timestamp: Math.round(s.pts * 1e6), duration: Math.round(s.dur * 1e6), data: this.bytes.subarray(s.offset, s.offset + s.size) }));
         }
     }
 
-    /** The frame shown at time t (seconds). Caller must close() the returned clone. */
+    /** The frame shown at time t (seconds). Caller must close() the returned clone.
+        A decoder error (driver reset, codec reclaimed by the browser) restarts
+        decoding from the keyframe before t, twice at most, before giving up. */
     async frameAt(t) {
+        for (let attempt = 0; ; attempt++) {
+            try { return await this.frameAtOnce(t); }
+            catch (e) {
+                if (attempt >= 2) throw e;
+                console.warn('decoder error, restarting at', t, e);
+                this.error = null;
+                this.reset(this.keyIndexFor(t));
+            }
+        }
+    }
+
+    async frameAtOnce(t) {
         if (this.error) throw this.error;
         const eps = this.frameDur * 0.25;
         const pick = () => {
@@ -124,6 +146,7 @@ export class CodecSource {
             const keep = pick();
             while (this.queue.length > 1 && this.queue[0] !== keep && this.queue[1].pts <= t + eps) this.queue.shift().f.close();
             if (++guard > 20000) throw new Error('decoder stalled');
+            if (this.dec.decodeQueueSize > 0 && performance.now() - this.lastOut > 8000) throw new Error('decoder stalled (no output for 8 s)');
         }
         const q = pick() || this.queue[0];
         if (!q) return null;
@@ -140,7 +163,8 @@ export class CodecSource {
 
 /** Seek-based fallback: exact to whatever frame the browser shows at t. */
 export class ElementSource {
-    constructor(url) {
+    constructor(url, fps = 30) {
+        this.half = 0.5 / (fps > 0 ? fps : 30);
         const v = document.createElement('video');
         v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
         v.src = url;
@@ -151,15 +175,16 @@ export class ElementSource {
     async frameAt(t) {
         await this.ready;
         const v = this.v;
-        const target = Math.min(Math.max(0, t), Math.max(0, v.duration - 0.001));
+        // aim at the middle of the frame: a seek to its exact start can land on the frame before
+        const target = Math.min(Math.max(0, t + this.half), Math.max(0, v.duration - this.half));
         if (Math.abs(v.currentTime - target) > 1e-4 || v.readyState < 2) {
             await new Promise((res) => {
                 const done = () => { v.removeEventListener('seeked', done); res(); };
                 v.addEventListener('seeked', done);
                 v.currentTime = target;
-                setTimeout(done, 3000);
+                waitMs(3000).then(done);
             });
-            if (v.requestVideoFrameCallback) await new Promise((res) => { v.requestVideoFrameCallback(() => res()); setTimeout(res, 120); });
+            if (v.requestVideoFrameCallback) await new Promise((res) => { v.requestVideoFrameCallback(() => res()); waitMs(120).then(res); });
         }
         return createImageBitmap(v);
     }
@@ -171,9 +196,10 @@ export class ElementSource {
  * getProbe(mediaId) -> probe|null ; getUrl(mediaId) -> object URL
  */
 export class FrameServer {
-    constructor({ getProbe, getUrl }) {
+    constructor({ getProbe, getUrl, getFps }) {
         this.getProbe = getProbe;
         this.getUrl = getUrl;
+        this.getFps = getFps || (() => 30);
         this.lanes = new Map();
     }
     async lane(key, mediaId) {
@@ -181,7 +207,7 @@ export class FrameServer {
         if (l) return l;
         const probe = await this.getProbe(mediaId);
         let src = probe ? await CodecSource.create(probe) : null;
-        if (!src) src = new ElementSource(this.getUrl(mediaId));
+        if (!src) src = new ElementSource(this.getUrl(mediaId), (probe && probe.fps) || this.getFps(mediaId));
         l = { src, mediaId, used: 0 };
         this.lanes.set(key, l);
         return l;
@@ -189,7 +215,16 @@ export class FrameServer {
     async frame(key, mediaId, t) {
         const l = await this.lane(key, mediaId);
         l.used = performance.now();
-        const image = await l.src.frameAt(t);
+        let image;
+        try { image = await l.src.frameAt(t); }
+        catch (e) {
+            if (!(l.src instanceof CodecSource)) throw e;
+            // WebCodecs gave up on this file: the browser's own player decodes it instead
+            console.warn('WebCodecs failed, falling back to the video element', e);
+            l.src.close();
+            l.src = new ElementSource(this.getUrl(mediaId), l.src.probe.fps || this.getFps(mediaId));
+            image = await l.src.frameAt(t);
+        }
         return image ? { image, rot: l.src.rot, mirror: l.src.mirror, kind: l.src instanceof CodecSource ? 'codec' : 'element' } : null;
     }
     /** Close lanes not used in the last `ms` milliseconds. */
@@ -203,7 +238,7 @@ export class FrameServer {
 /** Sample frames for analysis (shots, stabilization, tracking, thumbnails). */
 export async function* sampleFrames({ probe, url, duration, fps = 5, width = 160, from = 0, to = Infinity, signal }) {
     let src = probe ? await CodecSource.create(probe) : null;
-    if (!src) src = new ElementSource(url);
+    if (!src) src = new ElementSource(url, probe && probe.fps);
     const end = Math.min(duration, to);
     const dims = probe ? [probe.width, probe.height] : null;
     let canvas = null, ctx = null;

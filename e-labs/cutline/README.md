@@ -30,7 +30,7 @@ src/ai/       Whisper (transformers.js), MediaPipe vision, editing assistants
 src/export/   WebCodecs + MP4 export, GIF, PNG sequence, audio (WAV/MP3/AAC), stills
 src/ui/       panels, inspector, timeline, preview, dialogs, capture, palette,
               songs-shelf.js (My songs), beat-layout.js (the beat layout dialog)
-test/         node test/run.mjs — 636 checks, no dependencies
+test/         node test/run.mjs — 636 checks, no dependencies; export-harness.html — frame-exact export check in a browser
 tools/banner.html   draws the E-Labs card banner
 ```
 
@@ -39,6 +39,8 @@ tools/banner.html   draws the E-Labs card banner
 ```
 node test/run.mjs
 ```
+
+Export is checked in a browser, not in Node: serve the repository and open `test/export-harness.html?auto`. It exports barcoded test clips through the real exporter and reads every frame back (count, duration, which source frame, PSNR). Rerun it after changing the exporter, the decoders or the compositor (DECISIONS D25–D29).
 
 The render suite fails if a catalogue entry (effect, transition, blend mode) has no shader or frame-plan case, so a menu item cannot silently render nothing.
 

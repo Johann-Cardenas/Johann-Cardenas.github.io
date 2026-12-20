@@ -25,7 +25,10 @@ export class PreviewSources {
         const v = document.createElement('video');
         v.muted = true; v.playsInline = true; v.preload = 'auto'; v.disableRemotePlayback = true;
         v.src = url;
-        e = { v, mediaId, frames: 0, last: performance.now(), seeking: false, want: 0 };
+        // seeks aim at the middle of a source frame: a seek to its exact start can show the frame
+        // before it, so a paused preview would disagree with the export (which decodes exactly)
+        const mf = this.getProject().media[mediaId]?.fps;
+        e = { v, mediaId, frames: 0, last: performance.now(), seeking: false, want: 0, half: 0.5 / (mf > 0 ? mf : 30) };
         const tick = () => { e.frames++; this.onFrame && this.onFrame(); if (v.requestVideoFrameCallback && e.alive) v.requestVideoFrameCallback(tick); };
         e.alive = true;
         if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick);
@@ -49,10 +52,11 @@ export class PreviewSources {
 
     seek(e, t) {
         const v = e.v;
-        e.want = t;
+        const at = t + e.half;
+        e.want = at;
         if (v.readyState < 1) return;
         if (e.seeking) return;
-        if (Math.abs(v.currentTime - t) > 0.01) { e.seeking = true; v.currentTime = t; }
+        if (Math.abs(v.currentTime - at) > 0.01) { e.seeking = true; v.currentTime = at; }
     }
 
     /** Keep elements aligned with the plan. */
@@ -75,7 +79,7 @@ export class PreviewSources {
                 if (Math.abs(v.currentTime - t) > 0.25 && !e.seeking) { e.seeking = true; v.currentTime = t; }
             } else {
                 if (!v.paused) v.pause();
-                if (Math.abs(v.currentTime - t) > 0.5 / (fps || 30)) this.seek(e, t);
+                if (Math.abs(v.currentTime - (t + e.half)) > 0.5 / (fps || 30)) this.seek(e, t);
             }
         };
         for (const op of plan.ops) {
@@ -109,7 +113,7 @@ export class PreviewSources {
         if (s.kind === 'video') {
             const e = this.element(L.clipId === '__bg' ? '__bg' : L.clipId, s.mediaId);
             if (!e) return null;
-            if (!this.playing && Math.abs(e.v.currentTime - s.time) > 0.02) this.seek(e, s.time);
+            if (!this.playing && Math.abs(e.v.currentTime - (s.time + e.half)) > 0.02) this.seek(e, s.time);
             if (e.v.readyState < 2) {
                 const strip = this.lib.stripAt(s.mediaId, s.time);
                 return strip ? { key: 'strip:' + s.mediaId, image: strip, w: strip.width, h: strip.height, stamp: s.time.toFixed(1) } : null;

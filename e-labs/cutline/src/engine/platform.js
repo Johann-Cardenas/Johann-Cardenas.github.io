@@ -58,9 +58,9 @@ export const DURATION_LIMITS = {
 /* Export presets: one tap per destination. Bitrates are this app's
    recommendations for H.264 at the given size, not platform rules. */
 export const EXPORT_PRESETS = {
-    tiktok: { label: 'TikTok', aspect: '9:16', resolution: 1080, fps: 30, mbps: 12, codec: 'avc', limit: 'tiktok', zone: 'tiktok' },
-    reels: { label: 'Instagram Reels', aspect: '9:16', resolution: 1080, fps: 30, mbps: 12, codec: 'avc', limit: 'reels', zone: 'reels' },
-    shorts: { label: 'YouTube Shorts', aspect: '9:16', resolution: 1080, fps: 30, mbps: 12, codec: 'avc', limit: 'shorts', zone: 'shorts' },
+    tiktok: { label: 'TikTok', aspect: '9:16', resolution: 1080, fps: 30, mbps: 16, codec: 'avc', limit: 'tiktok', zone: 'tiktok' },
+    reels: { label: 'Instagram Reels', aspect: '9:16', resolution: 1080, fps: 30, mbps: 16, codec: 'avc', limit: 'reels', zone: 'reels' },
+    shorts: { label: 'YouTube Shorts', aspect: '9:16', resolution: 1080, fps: 30, mbps: 16, codec: 'avc', limit: 'shorts', zone: 'shorts' },
     square: { label: 'Square feed (1:1)', aspect: '1:1', resolution: 1080, fps: 30, mbps: 10, codec: 'avc' },
     portrait: { label: 'Portrait feed (4:5)', aspect: '4:5', resolution: 1080, fps: 30, mbps: 10, codec: 'avc' },
     landscape: { label: 'Landscape (16:9)', aspect: '16:9', resolution: 1080, fps: 30, mbps: 14, codec: 'avc' },
@@ -78,7 +78,7 @@ export function outputSize(aspect, resolution) {
 }
 
 /** Recommended bitrate (bits/s) scaled from the 1080p figure by pixel count and fps. */
-export function recommendedBitrate(width, height, fps, mbpsAt1080p30 = 12) {
+export function recommendedBitrate(width, height, fps, mbpsAt1080p30 = 16) {
     const scale = (width * height) / (1080 * 1920);
     return Math.round(mbpsAt1080p30 * 1e6 * Math.pow(scale, 0.75) * Math.pow(fps / 30, 0.6));
 }

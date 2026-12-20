@@ -15,6 +15,7 @@ import { outputSize, avcCodecFor, recommendedBitrate } from '../engine/platform.
 import { encodeGIF, encodeWAV, zipStore } from '../engine/formats.js';
 import { FrameServer } from '../media/decoder.js';
 import { deepClone } from '../engine/util.js';
+import { yieldNow, until } from './pace.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -34,17 +35,31 @@ export function capabilities() {
     };
 }
 
-async function pickVideoConfig(W, H, fps, bitrate, codecPref) {
+/**
+ * Choose an encoder configuration. Rate control is CONSTANT bitrate by
+ * default: in variable mode hardware H.264 encoders (Media Foundation on
+ * Windows in particular) undershoot the target by 3-4x and starve
+ * detailed or moving footage, which is what reads as "pixelated". CBR
+ * spends the bitrate the user chose on every second of the video.
+ * `force` (tests, advanced) pins hardwareAcceleration / bitrateMode.
+ */
+export async function pickVideoConfig(W, H, fps, bitrate, codecPref, force = {}) {
     const cands = [];
     if (codecPref === 'hevc') cands.push({ codec: 'hvc1.1.6.L123.B0', kind: 'hevc', hevc: { format: 'hevc' } });
     cands.push({ codec: avcCodecFor(W, H, fps), kind: 'avc', avc: { format: 'avc' } });
+    cands.push({ codec: 'avc1.640034', kind: 'avc', avc: { format: 'avc' } });
     cands.push({ codec: 'avc1.4d0034', kind: 'avc', avc: { format: 'avc' } });
+    const hws = force.hardwareAcceleration ? [force.hardwareAcceleration] : ['prefer-hardware', 'no-preference', 'prefer-software'];
+    const modes = force.bitrateMode ? [force.bitrateMode] : ['constant', 'variable'];
     for (const c of cands) {
-        for (const hw of ['prefer-hardware', 'no-preference', 'prefer-software']) {
-            const cfg = { codec: c.codec, width: W, height: H, bitrate, framerate: fps, hardwareAcceleration: hw, latencyMode: 'quality', bitrateMode: 'variable' };
-            if (c.avc) cfg.avc = c.avc;
-            if (c.hevc) cfg.hevc = c.hevc;
-            try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) return { cfg, kind: c.kind }; } catch { /* next */ }
+        for (const mode of modes) {
+            for (const hw of hws) {
+                const cfg = { codec: c.codec, width: W, height: H, framerate: fps, hardwareAcceleration: hw, latencyMode: 'quality', bitrateMode: mode };
+                if (mode !== 'quantizer') cfg.bitrate = bitrate;
+                if (c.avc) cfg.avc = c.avc;
+                if (c.hevc) cfg.hevc = c.hevc;
+                try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) return { cfg, kind: c.kind }; } catch { /* next */ }
+            }
         }
     }
     return null;
@@ -79,7 +94,7 @@ async function encodeAudio(channels, sr, conf) {
         buf.set(channels[1].subarray(i, i + len), len);
         const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round((i / sr) * 1e6), data: buf });
         enc.encode(ad); ad.close();
-        if (enc.encodeQueueSize > 20) await sleep(0);
+        if (enc.encodeQueueSize > 20) await until(() => enc.encodeQueueSize <= 8);
     }
     await enc.flush();
     enc.close();
@@ -95,7 +110,7 @@ class FrameRenderer {
         this.p = p; this.lib = lib; this.W = W; this.H = H; this.fps = fps;
         this.canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
         this.comp = new Compositor(this.canvas, { preserveDrawingBuffer: true });
-        this.server = new FrameServer({ getProbe: async (id) => lib.probes.get(id) || null, getUrl: (id) => lib.url(id) });
+        this.server = new FrameServer({ getProbe: async (id) => lib.probes.get(id) || null, getUrl: (id) => lib.url(id), getFps: (id) => (p.media[id] && p.media[id].fps) || 30 });
         this.beats = timelineBeats(p).beats;
         this.pages = captionPagesFor(p);
         this.duration = projectDuration(p);
@@ -174,55 +189,103 @@ export async function exportVideo(p0, lib, opts) {
     const bitrate = opts.bitrate || recommendedBitrate(W, H, fps);
     const caps = capabilities();
     if (!caps.webcodecs) return exportRealtime(p, lib, { ...opts, W, H, fps, a, b, bitrate });
-    const vconf = await pickVideoConfig(W, H, fps, bitrate, opts.codec);
-    if (!vconf) return exportRealtime(p, lib, { ...opts, W, H, fps, a, b, bitrate });
-    const renderer = new FrameRenderer(p, lib, { W, H, fps, cutout: opts.cutout, mix: opts.mix });
-    const samples = [];
-    let description = null, encError = null;
-    const enc = new VideoEncoder({
-        output: (chunk, meta) => {
-            const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
-            samples.push({ data, pts: chunk.timestamp, duration: chunk.duration || Math.round(1e6 / fps), key: chunk.type === 'key' });
-            if (meta && meta.decoderConfig && meta.decoderConfig.description && !description) description = new Uint8Array(meta.decoderConfig.description);
-        },
-        error: (e) => { encError = e; }
-    });
-    enc.configure(vconf.cfg);
     const N = Math.max(1, Math.round((b - a) * fps));
     const t0 = performance.now();
-    try {
-        for (let n = 0; n < N; n++) {
-            if (opts.signal && opts.signal.aborted) throw new Error('Export cancelled');
-            if (encError) throw encError;
-            const T = a + n / fps;
-            const release = await renderer.render(T);
-            const vf = new VideoFrame(renderer.canvas, { timestamp: Math.round((n / fps) * 1e6), duration: Math.round(1e6 / fps) });
-            enc.encode(vf, { keyFrame: n % Math.round(fps * 2) === 0 });
-            vf.close();
-            release();
-            while (enc.encodeQueueSize > 6) await sleep(4);
-            if (n % 3 === 0) {
-                const el = (performance.now() - t0) / 1000;
-                opts.onProgress && opts.onProgress({ stage: 'video', done: n + 1, total: N, eta: (el / (n + 1)) * (N - n - 1), fpsRate: (n + 1) / el });
-                await sleep(0);
-            }
-        }
-        await enc.flush();
-    } finally {
-        enc.close && enc.state !== 'closed' && enc.close();
-        renderer.close();
+    let vconf = await pickVideoConfig(W, H, fps, bitrate, opts.codec, opts.encoder || {});
+    if (!vconf) return exportRealtime(p, lib, { ...opts, W, H, fps, a, b, bitrate });
+    let video;
+    try { video = await encodeFrames(p, lib, { ...opts, W, H, fps, a, N, vconf }); }
+    catch (e) {
+        if (opts.signal && opts.signal.aborted) throw e;
+        // a hardware encoder that fails mid-way (driver reset, codec reclaimed): once more in software
+        // the safest settings: software encoder, bitrate rate control
+        const sw = await pickVideoConfig(W, H, fps, bitrate, opts.codec, { hardwareAcceleration: 'prefer-software' });
+        if (!sw || (sw.cfg.hardwareAcceleration === vconf.cfg.hardwareAcceleration && sw.cfg.bitrateMode === vconf.cfg.bitrateMode)) throw e;
+        opts.onProgress && opts.onProgress({ stage: 'retrying in software', done: 0, total: N });
+        console.warn('export: encoder failed, retrying in software', e);
+        vconf = sw;
+        video = await encodeFrames(p, lib, { ...opts, W, H, fps, a, N, vconf });
+        video.retried = String(e.message || e);
     }
     opts.onProgress && opts.onProgress({ stage: 'audio', done: 0, total: 1 });
     let audio = null;
     if (opts.mix && opts.mix.channels) {
         const aconf = await pickAudioConfig();
-        const s0 = Math.round(a * 48000), s1 = Math.round(b * 48000);
+        // exactly as long as the video: N frames, not the rounded range
+        const s0 = Math.round(a * 48000), s1 = s0 + Math.round((N / fps) * 48000);
         const ch = opts.mix.channels.map((c) => { const out = new Float32Array(s1 - s0); out.set(c.subarray(s0, Math.min(c.length, s1))); return out; });
         if (aconf) audio = await encodeAudio(ch, 48000, aconf);
     }
     opts.onProgress && opts.onProgress({ stage: 'mux', done: 0, total: 1 });
-    const bytes = muxMP4({ video: { codec: vconf.kind, width: W, height: H, description, samples }, audio, comment: opts.comment || '' });
-    return { blob: new Blob([bytes], { type: 'video/mp4' }), ext: 'mp4', width: W, height: H, fps, codec: vconf.cfg.codec, audioCodec: audio ? audio.codec : null, frames: N, seconds: (performance.now() - t0) / 1000, method: 'WebCodecs' };
+    const bytes = muxMP4({ video: { codec: vconf.kind, width: W, height: H, description: video.description, samples: video.samples }, audio, comment: opts.comment || '' });
+    return {
+        blob: new Blob([bytes], { type: 'video/mp4' }), ext: 'mp4', width: W, height: H, fps, codec: vconf.cfg.codec, audioCodec: audio ? audio.codec : null,
+        frames: N, seconds: (performance.now() - t0) / 1000, method: 'WebCodecs', encoder: `${vconf.cfg.hardwareAcceleration}, ${vconf.cfg.bitrateMode}`, retried: !!video.retried,
+        bitrate: vconf.cfg.bitrate || null, checked: video.checked
+    };
+}
+
+/** Constant-quality QP for H.264/HEVC (0-51, lower is better; ~18 is visually lossless). */
+export const QUALITY_QP = 18;
+
+/** No output from the encoder for this long, with frames waiting, means it has stalled. */
+const ENCODER_STALL_MS = 8000;
+
+/** Render and encode N frames; verifies the encoder returned every one of them. */
+async function encodeFrames(p, lib, o) {
+    const { W, H, fps, a, N, vconf } = o;
+    const renderer = new FrameRenderer(p, lib, { W, H, fps, cutout: o.cutout, mix: o.mix });
+    const samples = [];
+    let description = null, encError = null, lastOut = performance.now();
+    const enc = new VideoEncoder({
+        output: (chunk, meta) => {
+            lastOut = performance.now();
+            const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+            samples.push({ data, pts: chunk.timestamp, duration: Math.round(1e6 / fps), key: chunk.type === 'key' });
+            if (meta && meta.decoderConfig && meta.decoderConfig.description && !description) description = new Uint8Array(meta.decoderConfig.description);
+        },
+        error: (e) => { encError = e; }
+    });
+    enc.configure(vconf.cfg);
+    const gop = Math.max(1, Math.round(fps));      // a keyframe every second: clean seeking and trimming on upload
+    const t0 = performance.now();
+    try {
+        for (let n = 0; n < N; n++) {
+            if (o.signal && o.signal.aborted) throw new Error('Export cancelled');
+            if (encError) throw encError;
+            const T = a + n / fps;
+            const release = await renderer.render(T);
+            const vf = new VideoFrame(renderer.canvas, { timestamp: Math.round((n / fps) * 1e6), duration: Math.round(1e6 / fps) });
+            const eo = { keyFrame: n % gop === 0 };
+            if (vconf.cfg.bitrateMode === 'quantizer') eo[vconf.kind] = { quantizer: o.quantizer ?? QUALITY_QP };   // constant quality
+            enc.encode(vf, eo);
+            vf.close();
+            release();
+            // back-pressure without timers: a hidden tab clamps setTimeout to 1 s or worse
+            if (enc.encodeQueueSize > 4) {
+                // an encoder that stops returning frames is broken, not slow: fail and let the caller retry elsewhere
+                await until(() => enc.encodeQueueSize <= 2 || !!encError || performance.now() - lastOut > ENCODER_STALL_MS, 120000);
+                if (enc.encodeQueueSize > 2 && !encError) throw new Error(`The video encoder stopped responding at frame ${n + 1} of ${N}.`);
+            }
+            if (n % 3 === 0) {
+                const el = (performance.now() - t0) / 1000;
+                o.onProgress && o.onProgress({ stage: 'video', done: n + 1, total: N, eta: (el / (n + 1)) * (N - n - 1), fpsRate: (n + 1) / el });
+                await yieldNow();
+            }
+        }
+        const flushed = await Promise.race([enc.flush().then(() => true), new Promise((r) => { const iv = setInterval(() => { if (performance.now() - lastOut > ENCODER_STALL_MS * 2) { clearInterval(iv); r(false); } }, 500); })]);
+        if (encError) throw encError;
+        if (!flushed) throw new Error('The video encoder did not finish (flush timed out).');
+    } finally {
+        if (enc.state !== 'closed') try { enc.close(); } catch { /* */ }
+        renderer.close();
+    }
+    // every frame in, every frame out, each at its own time
+    const pts = new Set(samples.map((s) => s.pts));
+    if (samples.length !== N || pts.size !== N) throw new Error(`The encoder returned ${samples.length} of ${N} frames (${pts.size} distinct times).`);
+    if (!description && vconf.kind !== 'vp9') throw new Error('The encoder gave no decoder configuration.');
+    if (!samples[0].key) throw new Error('The first encoded frame is not a keyframe.');
+    return { samples, description, checked: true };
 }
 
 /** Real-time fallback: draw frames on a timer into a captured canvas. */
@@ -289,7 +352,7 @@ export async function exportGIF(p0, lib, { aspect, width = 360, fps = 12, range,
             frames.push({ rgba: r.comp.readPixels(), delay: 1 / fps });
             rel();
             onProgress && onProgress({ stage: 'frames', done: n + 1, total: N });
-            if (n % 4 === 0) await sleep(0);
+            if (n % 4 === 0) await yieldNow();
         }
     } finally { r.close(); }
     onProgress && onProgress({ stage: 'encode', done: 0, total: 1 });
