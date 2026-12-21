@@ -164,7 +164,7 @@ async function loadFixture(name) {
     // the barcode is the frame's index in presentation order; time 0 is the first frame shown
     const pts = r.track.samples.map((x) => x.cts / r.track.timescale).sort((a, b) => a - b);
     const t0 = pts[0];
-    return { file: new File([buf], f.file, { type: 'video/mp4' }), info: f, pts: pts.map((x) => x - t0), edit: r.track.edit || null };
+    return { file: new File([buf], f.file, { type: /\.mov$/i.test(f.file) ? 'video/quicktime' : 'video/mp4' }), info: f, pts: pts.map((x) => x - t0), edit: r.track.edit || null };
 }
 
 /** The source frame nearest to media time s (as ffmpeg's fps filter and a mid-frame seek choose); [frame, tie alternative]. */
@@ -181,18 +181,19 @@ function frameAtTime(pts, s) {
 
 /** How often this page repaints (a background or throttled test browser can be 30 Hz or less). */
 let displayHz = 0;
-async function measureDisplay() {
-    if (displayHz) return displayHz;
+export async function measureDisplay() {
+    // measured before every playback, never cached: under load this machine's repaint rate sags by a few percent,
+    // and a playback paced to a stale rate skips one frame in ~20, at regular intervals, in ffmpeg's files too
     displayHz = await new Promise((r) => { let n = 0, t0 = 0; const f = (t) => { if (!t0) t0 = t; if (++n < 31) requestAnimationFrame(f); else r(30000 / (t - t0)); }; requestAnimationFrame(f); });
     return displayHz;
 }
 
 /** Play the file in a <video> and record every frame the browser presents. The speed is lowered until the
-    display has three repaints per frame (a 30 Hz test browser cannot show a 60 fps file at 1x, and drops frames of
+    display has four repaints per frame (a 30 Hz test browser cannot show a 60 fps file at 1x, and drops frames of
     ffmpeg's own files too): the check is that the player decodes and shows EVERY frame in order; even spacing
     is checked on the file's timestamps (here and with ffmpeg). */
-async function playBack(blob, fps, N) {
-    const rate = Math.min(1, (await measureDisplay()) / (3 * fps));
+export async function playBack(blob, fps, N) {
+    const rate = Math.min(1, (await measureDisplay()) / (4 * fps));
     const v = document.createElement('video');
     v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(blob);
     v.style.cssText = 'position:fixed;right:8px;bottom:8px;width:135px;height:240px;z-index:9';
@@ -370,7 +371,10 @@ async function runCase(c) {
     if (r.openFrames.length) { issues.push(`${live.size} decoded frame(s) never closed: ${r.openFrames.join(' | ')}`); }
     // a hardware decoder stalls at ~10 frames held (decoder.js MAX_AHEAD); keep well under it
     if (peakOpen >= 8) issues.push(`${peakOpen} frames of one decoder were open at once (its output pool stalls near 10)`);
-    r.ok = ok && !r.openFrames.length && peakOpen < 8;
+    r.sources = res.sources || null;
+    if (r.sources && r.sources.repeated) issues.push(`the exporter itself reported ${r.sources.repeated} misread source frame(s): ${JSON.stringify(r.sources.repeatedAt.slice(0, 4))}`);
+    if (r.sources && r.sources.fallbacks.length) issues.push(`fell back to the video element: ${r.sources.fallbacks.map((f) => f.why).join('; ')}`);
+    r.ok = ok && !r.openFrames.length && peakOpen < 8 && !(r.sources && r.sources.repeated) && (c.forceElement || !(r.sources && r.sources.fallbacks.length));
     head.textContent = `${r.ok ? 'PASS' : 'FAIL'} ${c.name}`;
     head.className = r.ok ? 'case pass' : 'case fail';
     log(JSON.stringify(r, null, 1), 'json');
@@ -399,6 +403,11 @@ export const CASES = [
     { name: 'HEVC 60 fps with B-frames, 60 fps project', src: { fixture: 'hevc_60_bframes' }, clips: [{ in: 0.5, out: 3.5 }], projectFps: 60, sampleEvery: 8 },
     { name: 'H.264 60 fps with B-frames at half speed (slow motion)', src: { fixture: 'h264_60_bframes' }, clips: [{ in: 1, out: 3, speed: 0.5 }], projectFps: 30, sampleEvery: 8 },
     { name: 'portrait phone clip stored landscape with rotation', src: { fixture: 'portrait_stored_landscape_rot90' }, clips: [{ in: 0, out: 3.9 }], sampleEvery: 5 },
+    // HDR: the export is SDR, so colours are tone-mapped and PSNR against the SDR reference means little; frames must still be exact
+    { name: 'iPhone HDR: HEVC Main 10 HLG .mov, portrait, 30 fps project', src: { fixture: 'iphone_hevc10_hlg_portrait' }, clips: [{ in: 0, out: 4.9 }], sampleEvery: 5, minPsnr: 0, minDetail: 0 },
+    { name: 'iPhone 4K60 HDR (HEVC Main 10 HLG .mov) into a 1080p30 export', src: { fixture: 'iphone_4k60_hevc10_hlg' }, clips: [{ in: 0, out: 2.9 }], sampleEvery: 5, minPsnr: 0, minDetail: 0 },
+    { name: 'iPhone 4K60 HDR, 60 fps project, cuts', src: { fixture: 'iphone_4k60_hevc10_hlg' }, clips: [{ in: 1.2, out: 2.4 }, { in: 0.2, out: 0.9 }], projectFps: 60, sampleEvery: 6, minPsnr: 0, minDetail: 0 },
+    { name: 'iPhone HDR, trimmed into three cuts', src: { fixture: 'iphone_hevc10_hlg_portrait' }, clips: [{ in: 2.1, out: 3.3 }, { in: 0.4, out: 1.0 }, { in: 3.6, out: 4.8 }], sampleEvery: 5, minPsnr: 0, minDetail: 0 },
     { name: '25 fps, 10 s GOP, cuts far from keyframes, 25 fps project', src: { fixture: 'pal25_long_gop' }, clips: [{ in: 6.2, out: 7.4 }, { in: 3.1, out: 4.5 }, { in: 8.0, out: 9.8 }], projectFps: 25, sampleEvery: 5 },
     { name: '1080 source exported at 4K', src: { w: 1080, h: 1920, fps: 30, seconds: 2 }, clips: [{ in: 0, out: 2 }], resolution: 2160, sampleEvery: 6, minDetail: 20 }
 ];

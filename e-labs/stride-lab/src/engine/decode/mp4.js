@@ -271,6 +271,26 @@ function transformFromMatrix(a, b, c, d) {
     return { rotationDeg: ((deg % 360) + 360) % 360, mirrored };
 }
 
+/**
+ * RFC 6381 / ISO 14496-15 Annex E codec string from an hvcC record, e.g. 'hvc1.2.4.L153.B0' for the Main 10
+ * HDR an iPhone records. A fixed 'hvc1.1.6.L93.B0' (8-bit Main, level 3.1) told the decoder the wrong profile
+ * and level for every 10-bit or 4K clip; some decoders accept that, others refuse or misdecode.
+ */
+export function hevcCodecString(type, hvcC) {
+    if (!hvcC || hvcC.length < 13) return `${type}.1.6.L93.B0`;
+    const b1 = hvcC[1];
+    const space = ['', 'A', 'B', 'C'][b1 >> 6];
+    const tier = (b1 >> 5) & 1 ? 'H' : 'L';
+    const profile = b1 & 0x1f;
+    // compatibility flags, written in reverse bit order (Annex E.3)
+    let flags = ((hvcC[2] << 24) | (hvcC[3] << 16) | (hvcC[4] << 8) | hvcC[5]) >>> 0, rev = 0;
+    for (let i = 0; i < 32; i++) { rev = ((rev << 1) | (flags & 1)) >>> 0; flags >>>= 1; }
+    const level = hvcC[12];
+    const cons = Array.from(hvcC.subarray(6, 12));
+    while (cons.length > 1 && cons[cons.length - 1] === 0) cons.pop();
+    return `${type}.${space}${profile}.${rev.toString(16).toUpperCase()}.${tier}${level}.${cons.map((x) => x.toString(16).toUpperCase()).join('.')}`;
+}
+
 function readStsd(dv, stbl) {
     const stsd = findBox(dv, stbl.start, stbl.end, ['stsd']);
     if (!stsd) return null;
@@ -292,7 +312,7 @@ function readStsd(dv, stbl) {
         }
         if (e.type === 'vp09' && !codec.includes('.')) codec = 'vp09.00.10.08';
         if (e.type === 'av01' && !codec.includes('.')) codec = 'av01.0.04M.08';
-        if (e.type === 'hvc1' || e.type === 'hev1') codec = 'hvc1.1.6.L93.B0';
+        if (e.type === 'hvc1' || e.type === 'hev1') codec = hevcCodecString(e.type, description);
         return { codec, description, width, height };
     }
     return null;

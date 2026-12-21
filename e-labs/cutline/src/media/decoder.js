@@ -51,6 +51,7 @@ export class CodecSource {
         const lead = e ? e.delay : 0;
         this.samples = t.samples.map((s) => ({ ...s, pts: (s.cts - zero) / t.timescale + lead, dur: s.duration / t.timescale }));
         this.frameDur = 1 / (probe.fps || 30);
+        this.ptsSorted = this.samples.map((x) => x.pts).sort((a, b) => a - b);
         this.queue = [];
         this.next = 0;
         this.waiters = [];
@@ -68,6 +69,10 @@ export class CodecSource {
                 const pts = f.timestamp / 1e6;
                 this.queue.push({ f, pts });
                 this.queue.sort((a, b) => a.pts - b.pts);
+                // frames still inside the decoder keep arriving after feeding stops; one already behind the last
+                // request can never be shown (requests move forward; a step back restarts at a keyframe), so it is
+                // released at once rather than held, keeping the decoder's small output pool free (D38)
+                if (this.reqT !== undefined) while (this.queue.length > 1 && this.queue[1].pts <= this.reqT + 1e-6) this.queue.shift().f.close();
                 this.wake();
             },
             error: (e) => { this.error = e; this.wake(); }
@@ -125,6 +130,7 @@ export class CodecSource {
 
     async frameAtOnce(t) {
         if (this.error) throw this.error;
+        this.reqT = t;
         // the frame NEAREST to t (ties to the earlier one), as a <video> seek to mid-frame and ffmpeg's fps
         // conversion choose. "The last frame started by t" judders on phone clips: a few ms of timestamp jitter
         // flips a frame between repeated and skipped.
@@ -168,7 +174,18 @@ export class CodecSource {
         const q = pick() || this.queue[0];
         if (!q) return null;
         while (this.queue.length > 1 && this.queue[0] !== q) this.queue.shift().f.close();
+        // which source frame this is (the timestamp it was fed with), for FrameServer's misread/held accounting
+        this.shownPts = q.pts;
         return q.f.clone();
+    }
+
+    /** The frame the file has nearest to t (ties to the earlier), by its sample table: what frameAt must return. */
+    nearestPts(t) {
+        const a = this.ptsSorted;
+        let lo = 0, hi = a.length - 1;
+        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (a[mid] <= t) lo = mid; else hi = mid - 1; }
+        if (lo + 1 < a.length && a[lo + 1] - t < t - a[lo] - 1e-6) lo++;
+        return a[lo];
     }
 
     close() {
@@ -195,14 +212,28 @@ export class ElementSource {
         // aim at the middle of the frame: a seek to its exact start can land on the frame before
         const target = Math.min(Math.max(0, t + this.half), Math.max(0, v.duration - this.half));
         if (Math.abs(v.currentTime - target) > 1e-4 || v.readyState < 2) {
-            await new Promise((res) => {
-                const done = () => { v.removeEventListener('seeked', done); res(); };
-                v.addEventListener('seeked', done);
-                v.currentTime = target;
-                waitMs(3000).then(done);
-            });
+            // A seek that has not landed shows the PREVIOUS frame. Taking the picture anyway (the old 3 s timeout)
+            // repeated frames on heavy clips (4K HEVC from a phone): wait for the seek, retry it, and if it still
+            // does not land, stop with an error rather than put a repeated frame in the video.
+            let landed = false;
+            for (let attempt = 0; attempt < 3 && !landed; attempt++) {
+                landed = await new Promise((res) => {
+                    let fin = false;
+                    const done = (ok) => { if (fin) return; fin = true; v.removeEventListener('seeked', onSeeked); res(ok); };
+                    const onSeeked = () => done(true);
+                    v.addEventListener('seeked', onSeeked);
+                    v.currentTime = target;
+                    waitMs(attempt === 0 ? 5000 : 15000).then(() => done(false));
+                });
+                if (landed && v.readyState < 2) {
+                    landed = await new Promise((res) => { const ok = () => res(true); v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('canplay', ok, { once: true }); waitMs(5000).then(() => res(v.readyState >= 2)); });
+                }
+                if (!landed) this.retries = (this.retries || 0) + 1;
+            }
+            if (!landed) throw new Error(`the browser's player could not show the frame at ${t.toFixed(3)} s`);
             if (v.requestVideoFrameCallback) await new Promise((res) => { v.requestVideoFrameCallback(() => res()); waitMs(120).then(res); });
         }
+        this.shownTime = v.currentTime;
         return createImageBitmap(v);
     }
     close() { this.v.removeAttribute('src'); this.v.load(); }
@@ -218,14 +249,17 @@ export class FrameServer {
         this.getUrl = getUrl;
         this.getFps = getFps || (() => 30);
         this.lanes = new Map();
+        // what the export actually read: frames from the exact decoder, from the browser's player, files that had
+        // to fall back, and source frames repeated where the timeline had moved on by a whole source frame
+        this.stats = { codec: 0, element: 0, fallbacks: [], repeated: 0, repeatedIn: [], repeatedAt: [], held: 0, heldIn: [], heldAt: [] };
     }
     async lane(key, mediaId) {
         let l = this.lanes.get(key);
         if (l) return l;
         const probe = await this.getProbe(mediaId);
         let src = probe ? await CodecSource.create(probe) : null;
-        if (!src) src = new ElementSource(this.getUrl(mediaId), (probe && probe.fps) || this.getFps(mediaId));
-        l = { src, mediaId, used: 0 };
+        if (!src) { src = new ElementSource(this.getUrl(mediaId), (probe && probe.fps) || this.getFps(mediaId)); this.noteFallback(mediaId, probe ? 'decoder refused the file' : 'not an MP4/MOV the exact decoder reads'); }
+        l = { src, mediaId, used: 0, fps: (probe && probe.fps) || this.getFps(mediaId) || 30, lastT: null, lastId: null };
         this.lanes.set(key, l);
         return l;
     }
@@ -238,12 +272,34 @@ export class FrameServer {
             if (!(l.src instanceof CodecSource)) throw e;
             // WebCodecs gave up on this file: the browser's own player decodes it instead
             console.warn('WebCodecs failed, falling back to the video element', e);
+            this.noteFallback(mediaId, e.message || 'decoder error');
             l.src.close();
             l.src = new ElementSource(this.getUrl(mediaId), l.src.probe.fps || this.getFps(mediaId));
             image = await l.src.frameAt(t);
         }
-        return image ? { image, rot: l.src.rot, mirror: l.src.mirror, kind: l.src instanceof CodecSource ? 'codec' : 'element' } : null;
+        if (!image) return null;
+        const codec = l.src instanceof CodecSource;
+        this.stats[codec ? 'codec' : 'element']++;
+        // Two different things look alike in a file: a frame the DECODER got wrong (Cutline's fault), and a frame
+        // held because the CLIP has no newer one there (an iPhone in low light with Auto FPS records 24 fps or less;
+        // a 30 fps export shows such frames twice, as the original does). The exact decoder checks against the
+        // file's own sample table; the player can only be checked against the previous frame.
+        // the player is aimed at mid-frame, so floor (not round: x.5 flips either way) names the frame it shows
+        const id = codec ? l.src.shownPts : Math.floor((l.src.shownTime ?? t) * l.fps + 1e-6);
+        const advanced = l.lastT !== null && t - l.lastT >= 0.9 / l.fps && t - l.lastT < 2 / l.fps;
+        const note = (kind) => {
+            this.stats[kind]++;
+            const at = kind === 'repeated' ? 'repeatedAt' : 'heldAt';
+            if (this.stats[at].length < 12) this.stats[at].push({ t: +t.toFixed(4), id, want: codec ? +l.src.nearestPts(t).toFixed(6) : null });
+            const inn = kind === 'repeated' ? 'repeatedIn' : 'heldIn';
+            if (!this.stats[inn].includes(mediaId)) this.stats[inn].push(mediaId);
+        };
+        if (codec && Math.abs(id - l.src.nearestPts(t)) > 1e-6) note('repeated');
+        else if (advanced && id === l.lastId) note(codec ? 'held' : 'repeated');
+        l.lastT = t; l.lastId = id;
+        return { image, rot: l.src.rot, mirror: l.src.mirror, kind: codec ? 'codec' : 'element' };
     }
+    noteFallback(mediaId, why) { if (!this.stats.fallbacks.some((f) => f.mediaId === mediaId)) this.stats.fallbacks.push({ mediaId, why }); }
     /** Close lanes not used in the last `ms` milliseconds. */
     trim(ms = 4000) {
         const now = performance.now();

@@ -64,21 +64,17 @@
     --clip-color: #c4c9d3;
 }
 
-/* ---------- page frame ---------- */
-.Cutline .cl-app { max-width: 1840px; margin: 0 auto; padding: 1.4em 1em 2.5em; }
+/* ---------- page frame: the editor IS the page (no site header, title or footer) ---------- */
+.Cutline #page-wrapper, .Cutline #main { padding: 0; margin: 0; background: var(--cl-bg0); }
+.Cutline .cl-app { max-width: none; margin: 0; padding: 0; }
 .Cutline .cl-app [hidden] { display: none !important; }
-.Cutline .cl-header { margin-bottom: 1em; }
-.Cutline .cl-header__nav { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; margin-bottom: 0.6em; }
-.Cutline .cl-back { font-size: 0.9em; color: var(--cl-ink2); border-bottom: none; text-decoration: none; }
-.Cutline .cl-back:hover { color: var(--cl-accent); }
-.Cutline .cl-header__badges { display: flex; gap: 0.5em; flex-wrap: wrap; }
-.Cutline .cl-hbadge { font-size: 0.72em; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.35em 0.9em; border-radius: 999px; border: 1px solid var(--cl-line); color: var(--cl-ink2); background: var(--cl-bg1); white-space: nowrap; }
-.Cutline .cl-hbadge--link { border-bottom: 1px solid var(--cl-line); text-decoration: none; }
-.Cutline .cl-hbadge--link:hover { color: var(--cl-accent); border-color: var(--cl-accent); }
-.Cutline .cl-header__title h1 { display: flex; align-items: center; gap: 0.5em; margin: 0; font-size: 1.9em; letter-spacing: -0.01em; color: var(--cl-ink); }
-.Cutline .cl-header__title p { margin: 0.2em 0 0; color: var(--cl-ink2); font-size: 0.95em; }
-.Cutline .cl-logo { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 0.45em; font-size: 0.75em; color: #fff; background: linear-gradient(135deg, var(--cl-accent-deep), var(--cl-indigo)); }
-.Cutline .cl-hl { color: var(--cl-accent); }
+/* the site gives every <section> a bottom margin; the preview and the timeline are sections */
+.Cutline .cl-root :is(section, article, aside) { margin: 0; }
+.Cutline .cl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* the site's floating theme button would sit on the timeline; the top bar has one instead */
+.Cutline .theme-toggle { display: none !important; }
+.Cutline .cl-home { display: inline-grid; place-items: center; width: 2.1em; height: 2.1em; border-radius: 6px; color: var(--cl-ink2); border-bottom: 0; text-decoration: none; }
+.Cutline .cl-home:hover, .Cutline .cl-home:focus-visible { color: var(--cl-accent); background: var(--cl-bg2); outline: none; }
 .Cutline .cl-boot { display: flex; align-items: center; justify-content: center; gap: 0.7em; min-height: 50vh; color: var(--cl-ink2); }
 
 /* ---------- shell ---------- */
@@ -87,15 +83,32 @@
 .Cutline :is(.cl-root, .cl-modal-back) :is(input, select, textarea) { max-width: 100%; margin: 0; }
 .Cutline .cl-shell {
     position: relative;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) minmax(220px, 36%);
-    height: calc(100vh - 110px);
-    height: calc(100dvh - 110px);
-    min-height: 680px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 560px;
     background: var(--cl-bg0);
-    border: 1px solid var(--cl-line);
-    border-radius: 14px;
     overflow: clip;
+}
+/* the bar between the preview and the timeline: drag to resize, double-click or chevron to fold */
+.Cutline .cl-shell > .cl-top, .Cutline .cl-shell > .cl-split { flex: none; }
+.Cutline .cl-shell > .cl-work { flex: 1 1 0; min-height: 0; }
+.Cutline .cl-shell > .cl-tl { flex: 0 0 var(--cl-tl-h, 34%); }
+.Cutline .cl-split { position: relative; height: 9px; cursor: row-resize; touch-action: none; background: var(--cl-bg1); border-top: 1px solid var(--cl-line); display: flex; align-items: center; justify-content: center; outline: none; }
+.Cutline .cl-split__grip { width: 44px; height: 3px; border-radius: 2px; background: var(--cl-line); transition: background 0.15s; }
+.Cutline .cl-split:hover .cl-split__grip, .Cutline .cl-split:focus-visible .cl-split__grip, .Cutline .cl-split.is-drag .cl-split__grip { background: var(--cl-accent); }
+.Cutline :is(.cl-root) .cl-split__btn,
+[data-theme="dark"] .Cutline :is(.cl-root) .cl-split__btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); min-width: 1.9em; min-height: 1.5em; padding: 0 0.3em; font-size: 0.75em; background: var(--cl-bg1); border: 1px solid var(--cl-line); }
+.Cutline .cl-split__btn i { transition: transform 0.15s; }
+@media (min-width: 1101px) {
+    .Cutline .cl-shell.is-folded > .cl-tl { flex: none; }
+    .Cutline .cl-shell.is-folded .cl-tl__scroll { display: none; }
+    .Cutline .cl-shell.is-folded .cl-split__btn i { transform: rotate(180deg); }
+    .Cutline .cl-shell.is-folded .cl-split { cursor: pointer; }
+    /* focus: the preview takes the whole width as well */
+    .Cutline .cl-shell.is-focus .cl-work { grid-template-columns: minmax(0, 1fr); }
+    .Cutline .cl-shell.is-focus :is(.cl-side, .cl-insp) { display: none; }
 }
 .Cutline .cl-top { display: flex; align-items: center; gap: 0.6em; padding: 0.45em 0.6em; background: var(--cl-bg1); border-bottom: 1px solid var(--cl-line); flex-wrap: wrap; }
 .Cutline .cl-top__group { display: flex; align-items: center; gap: 0.3em; flex-wrap: wrap; }
@@ -517,14 +530,16 @@
     .Cutline .cl-work { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(260px, 300px); }
 }
 
-/* the site collapses its nav into a fixed menu button at 980px: keep the project name clear of it */
-@media (max-width: 980px) {
-    .Cutline .cl-top { padding-left: 3.8em; }
+/* resizing, folding and focus are for the desktop layout; smaller bands stack and scroll instead */
+@media (max-width: 1100px) {
+    .Cutline .cl-split, .Cutline :is(.cl-root) .cl-focus-btn { display: none !important; }
+    /* these bands stack at their own heights and the page scrolls */
+    .Cutline .cl-shell > .cl-work, .Cutline .cl-shell > .cl-tl { flex: none; }
 }
 
 /* tablet: rail beside the viewport, the inspector moves below in columns */
 @media (max-width: 1100px) and (min-width: 720px) {
-    .Cutline .cl-shell { height: auto; min-height: 0; grid-template-rows: auto auto auto; }
+    .Cutline .cl-shell { height: auto; min-height: 0; }
     .Cutline .cl-work { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); grid-template-areas: "side preview" "insp insp"; }
     .Cutline .cl-side { grid-area: side; height: 62vh; height: 62dvh; }
     .Cutline .cl-preview { grid-area: preview; height: 62vh; height: 62dvh; }
@@ -536,10 +551,7 @@
 
 /* handheld: viewport directly under the toolbar, then timeline, then panels */
 @media (max-width: 719px) {
-    .Cutline .cl-app { padding: 0.8em 0.4em 2em; }
-    .Cutline .cl-header__title h1 { font-size: 1.4em; }
-    .Cutline .cl-header__title p { display: none; }
-    .Cutline .cl-shell { display: flex; flex-direction: column; height: auto; min-height: 0; border-radius: 10px; }
+    .Cutline .cl-shell { display: flex; flex-direction: column; height: auto; min-height: 0; }
     .Cutline .cl-work { display: contents; }
     .Cutline .cl-top { order: 0; }
     .Cutline .cl-preview { order: 1; height: 58vh; height: 58dvh; }
@@ -567,6 +579,8 @@
 /* landscape phones are keyed to height, never width */
 @media (max-height: 500px) and (orientation: landscape) {
     .Cutline .cl-shell { display: flex; flex-direction: column; height: auto; min-height: 0; }
+    .Cutline .cl-shell > .cl-work, .Cutline .cl-shell > .cl-tl { flex: none; }
+    .Cutline .cl-split, .Cutline :is(.cl-root) .cl-focus-btn { display: none !important; }
     .Cutline .cl-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); grid-template-areas: "preview insp"; }
     .Cutline .cl-side { order: 3; grid-template-columns: 56px 1fr; height: 80vh; height: 80dvh; }
     .Cutline .cl-preview { grid-area: preview; height: 82vh; height: 82dvh; }

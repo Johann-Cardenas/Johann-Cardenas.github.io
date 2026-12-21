@@ -39,19 +39,30 @@ const FIXTURES = [
         filter: 'transpose=2' },
     { name: 'pal25_long_gop', note: '25 fps, one keyframe every 10 s, B-frames (screen recorders and some cameras)', frames: 250, rate: '25', fps: 25,
         args: ['-c:v', 'libx264', '-profile:v', 'high', '-bf', '3', '-g', '250', '-keyint_min', '250', '-sc_threshold', '0', '-crf', '14', '-preset', 'fast'] },
+    // what an iPhone records by default (HDR on, High Efficiency): HEVC Main 10, HLG over BT.2020, in a QuickTime
+    // .mov, portrait stored landscape with a rotation. The 8-bit HEVC clip above did not exercise any of that.
+    { name: 'iphone_hevc10_hlg_portrait', ext: 'mov', note: 'HEVC Main 10, HLG / BT.2020, .mov, portrait via rotation, B-frames, 600 timescale (iPhone default with HDR on)', frames: 150, rate: '30', fps: 30, rotate: 90,
+        pix: 'yuv420p10le', color: ['-color_primaries', 'bt2020', '-color_trc', 'arib-std-b67', '-colorspace', 'bt2020nc'],
+        args: ['-c:v', 'libx265', '-tag:v', 'hvc1', '-x265-params', 'bframes=3:keyint=30:crf=14:log-level=error:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc', '-preset', 'fast', '-video_track_timescale', '600'],
+        filter: 'transpose=2' },
+    // the heaviest thing an iPhone records: 4K60 HDR (portrait 2160x3840 shown, stored 3840x2160 + rotation)
+    { name: 'iphone_4k60_hevc10_hlg', ext: 'mov', note: '4K 60 fps HEVC Main 10 HLG .mov, portrait via rotation (iPhone 4K60 with HDR on)', frames: 180, rate: '60', fps: 60, rotate: 90, w: 2160, h: 3840,
+        pix: 'yuv420p10le', color: ['-color_primaries', 'bt2020', '-color_trc', 'arib-std-b67', '-colorspace', 'bt2020nc'],
+        args: ['-c:v', 'libx265', '-tag:v', 'hvc1', '-x265-params', 'bframes=3:keyint=60:crf=18:log-level=error:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc', '-preset', 'ultrafast', '-video_track_timescale', '600'],
+        filter: 'transpose=2' },
     { name: 'h264_60_bframes', note: 'H.264 High, 60 fps, B-frames (Android 60 fps)', frames: 240, rate: '60', fps: 60,
         args: ['-c:v', 'libx264', '-profile:v', 'high', '-bf', '3', '-g', '60', '-crf', '14', '-preset', 'fast'] }
 ];
 
 function encode(f) {
     return new Promise((resolve, reject) => {
-        const file = join(outDir, f.name + '.mp4');
+        const file = join(outDir, f.name + '.' + (f.ext || 'mp4'));
         const seconds = f.frames / f.fps + 0.2;
         const args = ['-hide_banner', '-loglevel', 'error', '-y',
-            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-r', f.rate, '-i', 'pipe:0',
+            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${f.w || W}x${f.h || H}`, '-r', f.rate, '-i', 'pipe:0',
             '-f', 'lavfi', '-i', `sine=frequency=440:sample_rate=48000:duration=${seconds.toFixed(2)}`,
             '-map', '0:v', '-map', '1:a', '-ac', '2', '-c:a', 'aac', '-b:a', '128k', '-shortest',
-            ...(f.filter ? ['-vf', f.filter] : []), '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+            ...(f.filter ? ['-vf', f.filter] : []), '-pix_fmt', f.pix || 'yuv420p', ...(f.color || ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709']),
             ...f.args, file];
         const p = spawn(FFMPEG, args, { stdio: ['pipe', 'inherit', 'inherit'] });
         p.on('error', reject);
@@ -59,7 +70,7 @@ function encode(f) {
         let k = 0;
         const pump = () => {
             while (k < f.frames) {
-                const ok = p.stdin.write(Buffer.from(renderFrame(k, W, H).buffer));
+                const ok = p.stdin.write(Buffer.from(renderFrame(k, f.w || W, f.h || H).buffer));
                 k++;
                 if (!ok) { p.stdin.once('drain', pump); return; }
             }
@@ -72,7 +83,7 @@ function encode(f) {
 const only = process.argv[2];
 const manifest = [];
 for (const f of FIXTURES) {
-    manifest.push({ name: f.name, note: f.note, file: f.name + '.mp4', frames: f.frames, fps: f.fps, w: W, h: H, rotate: f.rotate || 0, vfr: !!f.vfr });
+    manifest.push({ name: f.name, note: f.note, file: f.name + '.' + (f.ext || 'mp4'), hdr: !!f.pix, frames: f.frames, fps: f.fps, w: f.w || W, h: f.h || H, rotate: f.rotate || 0, vfr: !!f.vfr });
     if (only && !f.name.includes(only)) continue;
     const t0 = Date.now();
     const file = await encode(f);
@@ -80,7 +91,7 @@ for (const f of FIXTURES) {
         // the rotation does not survive an encode with a filter in ffmpeg 4.2, so it is set in a copy pass. ffmpeg
         // writes the matrix for the opposite turn of its 'rotate' tag (written 270 reads back 90, clockwise to
         // display); checked by decoding with autorotate: 1080x1920 with the barcode guard top left.
-        const tmp = file.replace(/\.mp4$/, '.tmp.mp4');
+        const tmp = file.replace(/\.(mp4|mov)$/, '.tmp.$1');
         execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-c', 'copy', '-metadata:s:v:0', `rotate=${(360 - f.rotate) % 360}`, tmp]);
         renameSync(tmp, file);
     }

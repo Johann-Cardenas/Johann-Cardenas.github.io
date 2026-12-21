@@ -1,6 +1,6 @@
 import { group, check, checkNear } from './harness.mjs';
 import { muxMP4, listBoxes, aacConfig, nclx } from '../src/engine/mp4mux.js';
-import { parseMp4 } from '../../stride-lab/src/engine/decode/mp4.js';
+import { parseMp4, hevcCodecString } from '../../stride-lab/src/engine/decode/mp4.js';
 import { crc32, zipStore, encodeWAV, decodeWAV, encodeGIF, parseCube, sampleCube, identityCube, cubeToText, cubeToRGBA8 } from '../src/engine/formats.js';
 import { curveLUT, autoColor, colorMatch, applyGainOffset, channelStats, detectShots, trackPoint, phaseCorrelate, stabilizePath, toGray } from '../src/engine/vision.js';
 import { rng } from '../src/engine/util.js';
@@ -60,6 +60,15 @@ function decodeGIF(b) {
 }
 
 export default function run() {
+    group('HEVC codec string from hvcC (iPhone HDR is Main 10, not Main)');
+    {
+        const hv = (b1, compat, cons, level) => { const a = new Uint8Array(23); a[0] = 1; a[1] = b1; a[2] = compat >>> 24; a[3] = (compat >>> 16) & 255; a[4] = (compat >>> 8) & 255; a[5] = compat & 255; cons.forEach((x, i) => { a[6 + i] = x; }); a[12] = level; return a; };
+        check(hevcCodecString('hvc1', hv(0x02, 0x20000000, [0xB0], 153)) === 'hvc1.2.4.L153.B0', 'iPhone 4K HDR: Main 10, level 5.1');
+        check(hevcCodecString('hvc1', hv(0x01, 0x60000000, [0x90], 123)) === 'hvc1.1.6.L123.90', 'Main, level 4.1, main tier');
+        check(hevcCodecString('hev1', hv(0x22, 0x20000000, [0xB0], 150)) === 'hev1.2.4.H150.B0', 'high tier is H');
+        check(hevcCodecString('hvc1', null) === 'hvc1.1.6.L93.B0', 'no hvcC: the old default');
+    }
+
     group('MP4 muxer (read back by Stride Lab\'s independent demuxer)');
     {
         const R = rng(3);

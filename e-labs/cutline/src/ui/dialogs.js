@@ -90,6 +90,22 @@ function rangeFor(app, st) {
     return [0, dur];
 }
 
+/** What the export read from the clips: exact decoder or the browser's player, and any repeated source frame. */
+function sourceNote(app, st) {
+    if (!st || !(st.codec + st.element)) return null;
+    const name = (id) => (app.p.media[id] && app.p.media[id].name) || 'a clip';
+    if (st.repeated) return h('p.cl-note.cl-warn', null, icon('exclamation-triangle'),
+        ` ${st.repeated} source frame${st.repeated === 1 ? ' was' : 's were'} repeated (in ${st.repeatedIn.map(name).join(', ')}), so motion there is not smooth.` +
+        (st.fallbacks.length ? ` ${st.fallbacks.map((f) => `${name(f.mediaId)}: ${f.why}`).join('; ')}.` : '') + ' Export again; if it repeats, note the phone and its camera settings (resolution, frame rate, HDR) for the bug report.');
+    const held = st.held ? h('p.cl-note', null, icon('info-circle'),
+        ` ${st.held} frame${st.held === 1 ? '' : 's'} repeat the one before because the clip itself has no frame there (${st.heldIn.map(name).join(', ')}). ` +
+        'Phones record fewer frames in low light (on an iPhone: the Auto FPS setting under Settings > Camera > Record Video); the export matches the original.') : null;
+    if (held) return h('div', null, st.element ? sourceNote(app, { ...st, held: 0 }) : h('p.cl-note.cl-ok', null, icon('check-circle'), ` Every source frame read exactly (${st.codec} frames).`), held);
+    if (st.element) return h('p.cl-note', null, icon('info-circle'),
+        ` ${st.element} of ${st.codec + st.element} source frames were read through the browser's player, which is slower but still frame-exact (${st.fallbacks.map((f) => `${name(f.mediaId)}: ${f.why}`).join('; ')}).`);
+    return h('p.cl-note.cl-ok', null, icon('check-circle'), ` Every source frame read exactly (${st.codec} frames, no repeats).`);
+}
+
 async function startExport(app, st) {
     const p = deepClone(app.p);
     const P = EXPORT_PRESETS[st.preset];
@@ -162,6 +178,7 @@ function resultDialog(app, results) {
                 h('strong', null, r.name),
                 h('p.cl-note', null, `${fmtBytes(r.blob.size)}${r.width ? `, ${r.width}x${r.height}` : ''}${r.fps ? ` @ ${r.fps} fps` : ''}${r.codec ? `, ${r.codec}` : ''}${r.audioCodec ? ` + ${r.audioCodec}` : ''}${r.method ? ` (${r.method}` : ''}${r.seconds ? `, ${r.seconds.toFixed(1)} s` : ''}${r.method ? ')' : ''}`),
                 r.checked ? h('p.cl-note.cl-ok', null, icon('check-circle'), ` All ${r.frames} frames encoded, each at its own time${r.encoder ? ` (${r.encoder}${r.bitrate ? `, up to ${(r.bitrate / 1e6).toFixed(1)} Mbps` : ''})` : ''}.`) : null,
+                sourceNote(app, r.sources),
                 r.retried ? h('p.cl-note', null, `The hardware encoder failed (${r.retried}); this file was encoded again in software.`) : null,
                 r.method && /real time/i.test(r.method) ? h('p.cl-note.cl-warn', null, icon('exclamation-triangle'), ' Recorded in real time: frames can be dropped if the computer is busy. Use Chrome or Edge for frame-exact export.') : null,
                 h('div.cl-row', null,
@@ -248,10 +265,12 @@ export const SHORTCUTS = [
     ['Home / End', 'Start / end'], ['S', 'Split at the playhead'], ['Delete', 'Delete selection'], ['Shift+Delete', 'Ripple delete'],
     ['Ctrl+S', 'Save in this browser (and keep a version)'], ['Ctrl+Shift+S', 'Save the project to a file, with media'], ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'], ['Ctrl+D', 'Duplicate'], ['Ctrl+C / Ctrl+V', 'Copy / paste clips (paste a link or a file to import it)'], ['Ctrl+] / Ctrl+[', 'Bring forward / send backward'], ['Ctrl+Shift+] / [', 'Bring to front / send to back'], ['Ctrl+Alt+C / V', 'Copy / paste attributes'],
     ['Ctrl+A', 'Select all'], ['Esc', 'Clear selection'], ['M', 'Add marker'], ['B', 'Tap a beat'], ['T', 'Add text'], ['I / O', 'Trim clip start / end to the playhead'],
-    ['+ / -', 'Zoom the timeline'], ['Ctrl+K', 'Command palette'], ['Ctrl+E', 'Export'], ['F', 'Fit the timeline'], ['?', 'This list'],
+    ['+ / -', 'Zoom the timeline'], ['Ctrl+K', 'Command palette'], ['Ctrl+E', 'Export'], ['F', 'Fit the timeline'], ['?', 'This list'], ['`', 'Focus on the video (hide panels, fold the timeline)'],
     ['Alt+wheel on the preview', 'Scale the selected layer'], ['Pinch (touch)', 'Zoom the timeline / scale and rotate a layer']
 ];
 
 export function shortcutsDialog() {
-    modal('Keyboard shortcuts', h('table.cl-table.cl-keys', null, SHORTCUTS.map(([k, v]) => h('tr', null, h('th', null, h('kbd', null, k)), h('td', null, v)))));
+    modal('Keyboard shortcuts', h('div', null,
+        h('table.cl-table.cl-keys', null, SHORTCUTS.map(([k, v]) => h('tr', null, h('th', null, h('kbd', null, k)), h('td', null, v)))),
+        h('p.cl-note', null, 'Cutline v1.5. Everything stays in this browser; nothing is uploaded. ', h('a', { href: 'features.html' }, 'What is built and what is not'), '.')));
 }

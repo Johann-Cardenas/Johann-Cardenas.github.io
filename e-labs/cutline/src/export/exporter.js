@@ -227,7 +227,7 @@ export async function exportVideo(p0, lib, opts) {
     return {
         blob: new Blob([bytes], { type: 'video/mp4' }), ext: 'mp4', width: W, height: H, fps, codec: vconf.cfg.codec, audioCodec: audio ? audio.codec : null,
         frames: N, seconds: (performance.now() - t0) / 1000, method: 'WebCodecs', encoder: `${vconf.cfg.hardwareAcceleration}, ${vconf.cfg.bitrateMode}`, retried: !!video.retried,
-        bitrate: vconf.cfg.bitrate || null, checked: video.checked
+        bitrate: vconf.cfg.bitrate || null, checked: video.checked, sources: video.sources
     };
 }
 
@@ -241,6 +241,7 @@ const ENCODER_STALL_MS = 8000;
 async function encodeFrames(p, lib, o) {
     const { W, H, fps, a, N, vconf } = o;
     const renderer = new FrameRenderer(p, lib, { W, H, fps, cutout: o.cutout, mix: o.mix });
+    let sources = null;
     const samples = [];
     let description = null, colorSpace = null, encError = null, lastOut = performance.now();
     const enc = new VideoEncoder({
@@ -284,14 +285,14 @@ async function encodeFrames(p, lib, o) {
         if (!flushed) throw new Error('The video encoder did not finish (flush timed out).');
     } finally {
         if (enc.state !== 'closed') try { enc.close(); } catch { /* */ }
-        renderer.close();
+        sources = { ...renderer.server.stats }; renderer.close();
     }
     // every frame in, every frame out, each at its own time
     const pts = new Set(samples.map((s) => s.pts));
     if (samples.length !== N || pts.size !== N) throw new Error(`The encoder returned ${samples.length} of ${N} frames (${pts.size} distinct times).`);
     if (!description && vconf.kind !== 'vp9') throw new Error('The encoder gave no decoder configuration.');
     if (!samples[0].key) throw new Error('The first encoded frame is not a keyframe.');
-    return { samples, description, colorSpace, checked: true };
+    return { samples, description, colorSpace, checked: true, sources };
 }
 
 /** Real-time fallback: draw frames on a timer into a captured canvas. */

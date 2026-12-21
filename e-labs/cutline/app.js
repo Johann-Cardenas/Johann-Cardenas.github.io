@@ -58,8 +58,11 @@ const nameInput = h('input.cl-pname', { type: 'text', spellcheck: false, 'aria-l
 const saveState = h('span.cl-savestate', { title: 'Saved in this browser' }, icon('check'), ' Saved');
 const undoBtn = iconBtn('undo', 'Undo (Ctrl+Z)', () => app.undo());
 const redoBtn = iconBtn('redo', 'Redo (Ctrl+Shift+Z)', () => app.redo());
+const toggleTheme = () => { if (window.ThemeToggle) window.ThemeToggle.toggle(); };
+const focusBtn = iconBtn('expand', 'Focus on the video: hide the panels and fold the timeline (`)', () => layout.focus(!layout.state.focus), { cls: 'cl-focus-btn' });
 const top = h('div.cl-top', { role: 'toolbar', 'aria-label': 'Project' },
     h('div.cl-top__group', null,
+        h('a.cl-home', { href: '../../E-Labs.html', title: 'Back to E-Labs', 'aria-label': 'Back to E-Labs' }, icon('arrow-left')),
         iconBtn('folder-open', 'Projects in this browser', () => projectsDialog(app)),
         nameInput, saveState,
         btn('Save', (e) => { const r = e.currentTarget.getBoundingClientRect(); fileMenu(r.left, r.bottom + 4); }, { icon: 'save', title: 'Save the project to a file, or open one (Ctrl+Shift+S saves with media)', cls: 'cl-save-btn' })),
@@ -67,7 +70,9 @@ const top = h('div.cl-top', { role: 'toolbar', 'aria-label': 'Project' },
         undoBtn, redoBtn,
         iconBtn('history', 'Version history', () => versionsDialog(app)),
         iconBtn('terminal', 'Command palette (Ctrl+K)', () => openPalette(app)),
-        iconBtn('keyboard', 'Keyboard shortcuts (?)', () => shortcutsDialog())),
+        iconBtn('keyboard', 'Keyboard shortcuts (?)', () => shortcutsDialog()),
+        iconBtn('adjust', 'Light or dark theme', toggleTheme),
+        focusBtn),
     h('span.cl-grow'),
     h('div.cl-top__group', null,
         btn('Import', async () => { const fs = await pickFiles({ accept: ACCEPT }); if (fs.length) app.importAny(fs); }, { icon: 'file-import' }),
@@ -81,8 +86,57 @@ const inspEl = h('div.cl-insp__body');
 const insp = h('aside.cl-insp', { 'aria-label': 'Inspector' }, h('div.cl-insp__title', null, icon('sliders-h'), ' Inspector', h('span.cl-grow'), iconBtn('chevron-down', 'Collapse', () => insp.classList.toggle('is-collapsed'), { cls: 'cl-collapse' })), inspEl);
 const tlEl = h('section.cl-tl', { 'aria-label': 'Timeline' });
 const work = h('div.cl-work', null, side, previewEl, insp);
-const shell = h('div.cl-shell', null, top, work, tlEl);
+const splitBtn = iconBtn('chevron-down', 'Fold the timeline (double-click the bar)', () => layout.fold(!layout.state.folded), { cls: 'cl-split__btn' });
+const split = h('div.cl-split', { role: 'separator', 'aria-orientation': 'horizontal', 'aria-label': 'Timeline height: drag, arrow keys, or double-click to fold', tabindex: '0' }, h('span.cl-split__grip'), splitBtn);
+const shell = h('div.cl-shell', null, top, work, split, tlEl);
 clear(root).append(shell);
+
+/* ---------------- layout: timeline height, fold, focus (desktop) ----------------
+   The preview takes whatever the timeline does not. The timeline is resized by dragging the bar above it,
+   folds to its toolbar (double-click the bar, or its chevron), and Focus hides the side panels as well.
+   Kept per browser, not per project. */
+const layout = (() => {
+    const KEY = 'cutline-layout';
+    const state = Object.assign({ tlH: 0.34, folded: false, focus: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ } };
+    const MIN = 150;                                   // a ruler and two tracks
+    const maxH = () => Math.max(MIN, shell.clientHeight - top.offsetHeight - 220);   // keep 220px of preview
+    const apply = () => {
+        const px = Math.round(Math.min(maxH(), Math.max(MIN, state.tlH * shell.clientHeight)));
+        shell.style.setProperty('--cl-tl-h', px + 'px');
+        shell.classList.toggle('is-folded', state.folded || state.focus);
+        shell.classList.toggle('is-focus', state.focus);
+        split.setAttribute('aria-valuenow', String(px));
+        splitBtn.title = state.folded || state.focus ? 'Show the timeline' : 'Fold the timeline (double-click the bar)';
+        focusBtn.setAttribute('aria-pressed', state.focus ? 'true' : 'false');
+        focusBtn.title = state.focus ? 'Leave focus: show the panels and the timeline (`)' : 'Focus on the video: hide the panels and fold the timeline (`)';
+    };
+    const fold = (on) => { state.folded = on; if (!on) state.focus = false; apply(); save(); };
+    const focus = (on) => { state.focus = on; apply(); save(); };
+    const setH = (px) => { state.tlH = Math.min(maxH(), Math.max(MIN, px)) / shell.clientHeight; state.folded = false; state.focus = false; apply(); };
+    split.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        e.preventDefault();
+        split.setPointerCapture(e.pointerId);
+        const bottom = shell.getBoundingClientRect().bottom;
+        split.classList.add('is-drag');
+        const move = (ev) => setH(bottom - ev.clientY - split.offsetHeight / 2);
+        const up = () => { split.classList.remove('is-drag'); split.removeEventListener('pointermove', move); save(); };
+        split.addEventListener('pointermove', move);
+        split.addEventListener('pointerup', up, { once: true });
+        split.addEventListener('pointercancel', up, { once: true });
+    });
+    split.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) fold(!(state.folded || state.focus)); });
+    split.addEventListener('keydown', (e) => {
+        const cur = tlEl.offsetHeight;
+        if (e.key === 'ArrowUp') { setH(cur + 40); save(); e.preventDefault(); }
+        else if (e.key === 'ArrowDown') { setH(cur - 40); save(); e.preventDefault(); }
+        else if (e.key === 'Enter' || e.key === ' ') { fold(!(state.folded || state.focus)); e.preventDefault(); }
+    });
+    new ResizeObserver(apply).observe(shell);
+    apply();
+    return { state, fold, focus };
+})();
 
 const preview = new Preview(app, previewEl);
 const timeline = new TimelineView(app, tlEl);
@@ -471,6 +525,7 @@ document.addEventListener('keydown', (e) => {
         case '+': case '=': timeline.zoomAt(1.4); return done();
         case '-': case '_': timeline.zoomAt(1 / 1.4); return done();
         case '?': shortcutsDialog(); return done();
+        case '`': layout.focus(!layout.state.focus); return done();
         case 'i': case 'I': { const c = app.primary(); if (c) app.commit('Trim start', (q) => trimClip(q, c.id, 'start', app.T)); return done(); }
         case 'o': case 'O': { const c = app.primary(); if (c) app.commit('Trim end', (q) => trimClip(q, c.id, 'end', app.T)); return done(); }
         default:
