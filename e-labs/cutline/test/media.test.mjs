@@ -1,6 +1,6 @@
 import { group, check, checkNear } from './harness.mjs';
 import { muxMP4, listBoxes, aacConfig, nclx } from '../src/engine/mp4mux.js';
-import { parseMp4, hevcCodecString } from '../../stride-lab/src/engine/decode/mp4.js';
+import { parseMp4, hevcCodecString, measuredFps } from '../../stride-lab/src/engine/decode/mp4.js';
 import { crc32, zipStore, encodeWAV, decodeWAV, encodeGIF, parseCube, sampleCube, identityCube, cubeToText, cubeToRGBA8 } from '../src/engine/formats.js';
 import { curveLUT, autoColor, colorMatch, applyGainOffset, channelStats, detectShots, trackPoint, phaseCorrelate, stabilizePath, toGray } from '../src/engine/vision.js';
 import { rng } from '../src/engine/util.js';
@@ -118,6 +118,23 @@ export default function run() {
             const want = order.map((k) => k * 3000);
             const shift = cts[0] - want[0];
             check('composition offsets restore presentation order', cts.every((c, i) => c - shift === want[i]), JSON.stringify(cts));
+        }
+        // QuickTime writes NEGATIVE offsets in a version-0 ctts (iPhone .mov with B-frames). The same file with
+        // its ctts flipped to version 0 must read the same; read unsigned, the B-frames landed ~2^32 ticks late
+        {
+            const q = b2.slice();
+            const ct = listBoxes(q).find((x) => x.type === 'ctts');
+            const qv = new DataView(q.buffer, q.byteOffset);
+            const runs = qv.getUint32(ct.start + 12);
+            const negative = Array.from({ length: runs }, (_, i) => qv.getInt32(ct.start + 20 + i * 8)).some((v) => v < 0);
+            q[ct.start + 8] = 0;
+            const r3 = parseMp4(q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength));
+            check('fixture has negative composition offsets', negative);
+            check('version-0 ctts with negative offsets parses', r3.ok, r3.reason);
+            if (r3.ok && r2.ok) {
+                check('version-0 negative offsets read as signed (QuickTime)', JSON.stringify(r3.track.samples.map((s) => s.cts)) === JSON.stringify(r2.track.samples.map((s) => s.cts)), JSON.stringify(r3.track.samples.slice(0, 4).map((s) => s.cts)));
+                check('frame rate measured from them is 30', Math.abs(measuredFps(r3.track) - 30) < 0.01, String(measuredFps(r3.track)));
+            }
         }
         check('AudioSpecificConfig AAC-LC 48k stereo', aacConfig(48000, 2)[0] === 0x11 && aacConfig(48000, 2)[1] === 0x90);
 

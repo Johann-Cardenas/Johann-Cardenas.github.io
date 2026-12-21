@@ -373,7 +373,11 @@ function readSampleTable(dv, stbl, media) {
         for (let i = 0; i < n; i++) {
             const c = u32(dv, ctts.start + 8 + i * 8);
             const raw = u32(dv, ctts.start + 12 + i * 8);
-            const o = version === 1 ? (raw | 0) : raw;
+            // Signed in both versions. ISO 14496-12 says version 0 is unsigned, but QuickTime (every
+            // iPhone .mov with B-frames) writes negative offsets in a version-0 box: read unsigned,
+            // half the frames land ~2^32 ticks in the future, the clip measures at half its frame rate
+            // and the decoder's next frame never seems near. No real offset reaches 2^31 ticks.
+            const o = raw | 0;
             if (!c || c > count - s) throw new RangeError('invalid composition run');
             for (let k = 0; k < c && s < count; k++) offsets[s++] = o;
         }
