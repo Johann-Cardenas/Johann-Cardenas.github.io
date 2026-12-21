@@ -25,7 +25,7 @@ import { duplicateClips, addMarker, placeClip, insertOnMain, trimClip, relayout,
 import { mat3inv, applyH } from './src/engine/geometry.js';
 import { FONTS } from './src/engine/catalog.js';
 import { store } from './src/media/store.js';
-import { buildProjectFile, readProjectFile, saveBlobAs } from './src/media/project-file.js';
+import { buildProjectFile, inspectProjectFile, saveBlobAs } from './src/media/project-file.js';
 import { task } from './src/ai/ops.js';
 import { deepClone, uid } from './src/engine/util.js';
 import { makePreviewSegmenter, applyAutoColor, applyColorMatch, removeSilence, removeFillers, hookReport, trackFrom } from './src/ai/ops.js';
@@ -190,11 +190,12 @@ app.importAny = async (files) => {
 };
 
 async function importBundle(file) {
-    const job = task('Opening the project file…');
+    let job = task('Opening the project file…');
     try {
-        const r = await readProjectFile(file, { onProgress: (f) => job.progress(f, `Opening the project file: ${Math.round(f * 100)}%`) });
+        // read only the project first; nothing is written until the user has decided (Cancel leaves no trace)
+        const r = await inspectProjectFile(file);
         const p = r.project;
-        job.done();
+        job.done(); job = null;
         // the same project is already in this browser: replace it with the file, or keep both
         const here = await store.listProjects().then((l) => l.find((x) => x.id === p.id)).catch(() => null);
         if (here) {
@@ -205,12 +206,17 @@ async function importBundle(file) {
             if (!choice) return;
             if (choice === 'both') { p.id = uid('p'); p.name = `${p.name} (from file)`; }
         }
+        job = task('Opening the project file…');
+        await r.store({ onProgress: (f) => job.progress(f, `Copying the media into this browser: ${Math.round(f * 100)}%`) });
+        job.done(); job = null;
         // replacing the project that is open: load the file straight over it (newProject would save the open copy first)
         if (app.p.id === p.id) { await app.load(p); await app.saveNow(); }
         else await app.newProject(p);
         store.persist().catch(() => {});
         toast(`Opened "${p.name}"${r.withMedia ? ` with ${r.media} media file${r.media === 1 ? '' : 's'}` : ''}. It is saved in this browser too.`, 'success', 5000);
-    } catch (e) { job.done(e.message, 'error'); }
+    } catch (e) {
+        if (job) job.done(e.message, 'error'); else toast(e.message, 'error', 12000);
+    }
 }
 
 app.analyzeMusic = async (id) => {

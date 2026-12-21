@@ -94,11 +94,18 @@ export async function saveBlobAs(blob, name, download) {
     return 'downloaded';
 }
 
+/** A project file could not be opened because browser storage is full. */
+export class StorageFullError extends Error {}
+
 /**
- * Open a .cutline.zip (or an older bundle): stores media and LUTs, returns the project (not yet loaded).
- * Reads the directory and slices the file; nothing is loaded whole.
+ * Open a project file in two steps, so nothing is written before the user has decided what to do with it:
+ *   const f = await inspectProjectFile(file);   // reads the directory and the project only
+ *   ...ask...                                    // f.project, f.media, f.bytesNeeded
+ *   await f.store({ onProgress });               // writes the media and LUTs into this browser
+ * store() writes only media this browser does not already hold (same id and size = same file), checks the
+ * free space first, and on any failure removes what it wrote, so a failed or abandoned open leaves nothing behind.
  */
-export async function readProjectFile(file, { onProgress } = {}) {
+export async function inspectProjectFile(file) {
     const readAt = async (o, l) => new Uint8Array(await file.slice(o, o + l).arrayBuffer());
     const dir = await readZipDirectory(file.size, readAt);
     const pj = dir.find((d) => d.name === PROJECT_JSON);
@@ -106,20 +113,54 @@ export async function readProjectFile(file, { onProgress } = {}) {
     if (dir.some((d) => d.method !== 0)) throw new Error('This ZIP was recompressed by another program; Cutline reads the files it wrote itself (stored, not deflated).');
     const jsonBytes = await readAt(pj.start, pj.size);
     if (crc32(jsonBytes) !== pj.crc) throw new Error('The project file is damaged (the project data does not match its checksum).');
-    const p = migrate(JSON.parse(new TextDecoder().decode(jsonBytes)));
-    const media = dir.filter((d) => mediaIdFromPath(d.name));
-    let k = 0;
-    for (const d of media) {
-        const id = mediaIdFromPath(d.name);
-        const meta = p.media[id];
-        if (!meta) continue;
-        await store.putMedia(id, file.slice(d.start, d.start + d.size, meta.mime || ''), { name: meta.name, kind: meta.kind });
-        meta.stored = true;
-        delete meta.missing;
-        onProgress && onProgress(++k / Math.max(1, media.length));
-    }
-    for (const d of dir.filter((x) => x.name.startsWith('luts/'))) {
-        try { const r = JSON.parse(new TextDecoder().decode(await readAt(d.start, d.size))); const id = d.name.slice(5).replace(/\.json$/, ''); await store.set('lut:' + id, r); } catch { /* a bad LUT entry is skipped */ }
-    }
-    return { project: p, media: media.length, withMedia: media.length > 0 };
+    const project = migrate(JSON.parse(new TextDecoder().decode(jsonBytes)));
+    const entries = dir.filter((d) => { const id = mediaIdFromPath(d.name); return id && project.media[id]; });
+    const have = new Map((await store.mediaSizes().catch(() => [])).map((m) => [m.id, m.size]));
+    const toWrite = entries.filter((d) => have.get(mediaIdFromPath(d.name)) !== d.size);
+    const bytesNeeded = toWrite.reduce((a, d) => a + d.size, 0);
+    const luts = dir.filter((x) => x.name.startsWith('luts/'));
+    return {
+        project, media: entries.length, withMedia: entries.length > 0, bytesNeeded,
+        async store({ onProgress } = {}) {
+            if (bytesNeeded && navigator.storage && navigator.storage.estimate) {
+                const { quota = Infinity, usage = 0 } = await navigator.storage.estimate().catch(() => ({}));
+                // keep a margin: the browser's own bookkeeping also lives in this quota
+                if (usage + bytesNeeded * 1.02 + 16e6 > quota) throw new StorageFullError(storageMessage(bytesNeeded, quota - usage));
+            }
+            const written = [];
+            try {
+                let k = 0;
+                for (const d of toWrite) {
+                    const id = mediaIdFromPath(d.name), meta = project.media[id];
+                    // recorded before the write, so a write that fails halfway is removed too; media this browser
+                    // already had (an older copy under the same id) is never deleted by the clean-up
+                    if (!have.has(id)) written.push(id);
+                    await store.putMedia(id, file.slice(d.start, d.start + d.size, meta.mime || ''), { name: meta.name, kind: meta.kind });
+                    onProgress && onProgress(++k / Math.max(1, toWrite.length));
+                }
+            } catch (e) {
+                for (const id of written) await store.deleteMedia(id).catch(() => {});
+                if (e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || ''))) throw new StorageFullError(storageMessage(bytesNeeded));
+                throw e;
+            }
+            for (const d of entries) { const meta = project.media[mediaIdFromPath(d.name)]; meta.stored = true; delete meta.missing; }
+            for (const d of luts) {
+                try { const r = JSON.parse(new TextDecoder().decode(await readAt(d.start, d.size))); await store.set('lut:' + d.name.slice(5).replace(/\.json$/, ''), r); } catch { /* a bad LUT entry is skipped */ }
+            }
+            return { written: written.length };
+        },
+    };
+}
+
+const mb = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e7 ? `${Math.round(b / 1e6)} MB` : `${Math.max(0.1, b / 1e6).toFixed(1)} MB`;
+function storageMessage(need, free) {
+    return `Not enough browser storage to open this project: its media needs ${mb(need)}` + (free !== undefined && free >= 0 ? `, and about ${mb(free)} is free.` : '.') +
+        ' Delete projects or media you no longer need (Projects in this browser, or the Media panel), or open the project file without media and relink the footage. Nothing was saved.';
+}
+
+/** Open a .cutline.zip (or an older bundle) and store it in one go, without asking; returns the project, not yet loaded. */
+export async function readProjectFile(file, { onProgress } = {}) {
+    const f = await inspectProjectFile(file);
+    await f.store({ onProgress });
+    return { project: f.project, media: f.media, withMedia: f.withMedia };
 }

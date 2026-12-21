@@ -8,7 +8,7 @@ import { store } from '../media/store.js';
 import { classifyLink, fetchLink } from '../media/link.js';
 import { emptySlots } from '../engine/beatplan.js';
 
-export const ACCEPT = 'video/*,image/*,audio/*,.srt,.vtt,.cube,.ttf,.otf,.woff,.woff2,.cutline,.json,.gif,.mkv,.mov,.m4a,.wav,.mp3,.ogg,.webm,.flac,.aac,.opus';
+export const ACCEPT = 'video/*,image/*,audio/*,.srt,.vtt,.cube,.ttf,.otf,.woff,.woff2,.cutline,.json,.zip,.gif,.mkv,.mov,.m4a,.wav,.mp3,.ogg,.webm,.flac,.aac,.opus';
 const TAG_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#22d3d1', '#6366f1', '#e5e7eb'];
 
 export function mediaPanel(app, root) {
