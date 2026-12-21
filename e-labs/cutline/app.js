@@ -66,16 +66,16 @@ const top = h('div.cl-top', { role: 'toolbar', 'aria-label': 'Project' },
         iconBtn('folder-open', 'Projects in this browser', () => projectsDialog(app)),
         nameInput, saveState,
         btn('Save', (e) => { const r = e.currentTarget.getBoundingClientRect(); fileMenu(r.left, r.bottom + 4); }, { icon: 'save', title: 'Save the project to a file, or open one (Ctrl+Shift+S saves with media)', cls: 'cl-save-btn' })),
-    h('div.cl-top__group', null,
+    h('div.cl-top__group.cl-top__group--tools', null,
         undoBtn, redoBtn,
-        iconBtn('history', 'Version history', () => versionsDialog(app)),
+        iconBtn('history', 'Version history', () => versionsDialog(app))),
+    h('span.cl-grow'),
+    h('div.cl-top__group.cl-top__group--tools', null,
         iconBtn('terminal', 'Command palette (Ctrl+K)', () => openPalette(app)),
         iconBtn('keyboard', 'Keyboard shortcuts (?)', () => shortcutsDialog()),
         iconBtn('adjust', 'Light or dark theme', toggleTheme),
         focusBtn),
-    h('span.cl-grow'),
     h('div.cl-top__group', null,
-        btn('Import', async () => { const fs = await pickFiles({ accept: ACCEPT }); if (fs.length) app.importAny(fs); }, { icon: 'file-import' }),
         btn('Export', () => exportDialog(app), { icon: 'download', primary: true, cls: 'cl-export-btn' })));
 
 const tabBar = h('nav.cl-tabs', { role: 'tablist', 'aria-label': 'Panels' });
@@ -190,7 +190,9 @@ nameInput.addEventListener('change', () => app.commit('Rename project', (q) => {
 app.on('change', syncTop);
 // first footage into an empty edit: show all of it
 let lastDur = 0;
-app.on('change', () => { const d = app.duration(); if (lastDur < 0.01 && d > 0.01) requestAnimationFrame(() => timeline.fit()); lastDur = d; });
+// fit the first clips, and keep fitting while the whole edit was in view (a batch import lands clip by clip);
+// a zoom set by hand is left alone
+app.on('change', () => { const d = app.duration(); if (d > 0.01 && (lastDur < 0.01 || (d > lastDur + 1e-3 && timeline.showsAll(lastDur)))) requestAnimationFrame(() => timeline.fit()); lastDur = d; });
 app.on('dirty', (d) => { saveState.className = 'cl-savestate' + (d ? ' is-dirty' : ''); clear(saveState).append(icon(d ? 'circle' : 'check'), d ? ' Editing' : ' Saved'); });
 
 /* ---------------- project files ---------------- */
@@ -509,8 +511,8 @@ document.addEventListener('keydown', (e) => {
     if (mod) return;
     switch (k) {
         case ' ': case 'k': case 'K': app.toggle(); return done();
-        case 'j': case 'J': app.seek(app.T - 1); return done();
-        case 'l': case 'L': app.seek(app.T + 1); return done();
+        case 'j': case 'J': app.shuttle(-1); return done();
+        case 'l': case 'L': app.shuttle(1); return done();
         case 'ArrowLeft': e.shiftKey ? app.seek(app.T - 1) : app.step(-1); return done();
         case 'ArrowRight': e.shiftKey ? app.seek(app.T + 1) : app.step(1); return done();
         case 'Home': app.seek(0); return done();

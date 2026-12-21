@@ -36,7 +36,15 @@ export class TimelineView {
         app.on('time', () => this.placePlayhead());
         app.on('strips', () => this.drawVisible());
         app.on('mix', () => this.drawRuler());
-        new ResizeObserver(() => { this.drawRuler(); this.drawVisible(); }).observe(this.scroll);
+        // a timeline that showed the whole edit keeps showing it when the window (or the panel split) resizes
+        let lastW = 0;
+        new ResizeObserver(() => {
+            const w = this.scroll.clientWidth, d = this.app.duration();
+            const wasAll = lastW > 0 && w !== lastW && d > 0.01 && this.scroll.scrollLeft < 1 && d * this.pps <= lastW - headW() - 30;
+            lastW = w;
+            if (wasAll) this.fit();
+            this.drawRuler(); this.drawVisible();
+        }).observe(this.scroll);
         this.render();
     }
 
@@ -118,6 +126,8 @@ export class TimelineView {
     }
     zoomAt(f, cx) { this.setZoom(this.pps * f, cx); }
     fit() { const w = this.scroll.clientWidth - headW() - 40; this.setZoom(Math.max(4, w / Math.max(1, this.app.duration()))); this.scroll.scrollLeft = 0; }
+    /** Whether an edit of length d is wholly in view at the current zoom (so growing it should refit). */
+    showsAll(d) { return this.scroll.scrollLeft < 1 && d * this.pps <= this.scroll.clientWidth - headW() - 30; }
 
     /* ---------- layout ---------- */
     contentWidth() { return Math.max(this.scroll.clientWidth - headW(), (this.app.duration() + 20) * this.pps); }

@@ -40,13 +40,15 @@ tools/banner.html   draws the E-Labs card banner
 node test/run.mjs
 ```
 
-Export is checked in a browser, not in Node. Once, run `node test/make-fixtures.mjs` (needs ffmpeg) to make the camera-like clips (B-frames, 29.97 fps, variable frame rate, HEVC, iPhone 10-bit HDR in .mov up to 4K60, rotation, long GOP) into `test/fixtures/`; then serve the repository and open `test/export-harness.html?auto` (`?only=<name>` for one case, `?only=matrix` for the quality matrix). Every case exports barcoded footage through the real exporter and checks: the frame count and track length; that each output frame shows the source frame the timeline asks for (no repeated or skipped frame); PSNR against an ideal render; that the editor's paused preview shows the same frame as the file; and that a `<video>` plays every frame in order. `?upload` also PUTs each file to the test server for ffmpeg. 48 cases, all passing at v1.5. Rerun it after changing the exporter, the decoders, the muxer or the compositor (DECISIONS D25–D40).
+Export is checked in a browser, not in Node. Once, run `node test/make-fixtures.mjs` (needs ffmpeg) to make the camera-like clips (B-frames, 29.97 fps, variable frame rate, HEVC, iPhone 10-bit HDR in .mov up to 4K60, rotation, long GOP) into `test/fixtures/`; then serve the repository and open `test/export-harness.html?auto` (`?only=<name>` for one case, `?only=matrix` for the quality matrix). Every case exports barcoded footage through the real exporter and checks: the frame count and track length; that each output frame shows the source frame the timeline asks for (no repeated or skipped frame); PSNR against an ideal render; that the editor's paused preview shows the same frame as the file; and that a `<video>` plays every frame in order. `?upload` also PUTs each file to the test server for ffmpeg. 48 cases passing at v1.5, plus two beat-slot cases (60 fps project, short retimed cuts) added and passing at v1.6. Rerun it after changing the exporter, the decoders, the muxer or the compositor (DECISIONS D25–D40).
 
 The render suite fails if a catalogue entry (effect, transition, blend mode) has no shader or frame-plan case, so a menu item cannot silently render nothing.
 
 ## Layout
 
 The editor fills the browser window. Drag the bar above the timeline to resize it, double-click it (or its chevron) to fold the timeline to its toolbar, and press ` or the Focus button in the top bar to hide the side panels too. The arrow at the top left goes back to E-Labs; ? lists the shortcuts and links the feature map.
+
+**v1.6: quieter chrome, J/K/L shuttle.** Panels carry controls only: each Inspector section's explanation is behind the (i) in its head. Safe zones, the thirds grid, scopes and preview quality share one View menu on the transport (the eye lights while any overlay is on). Import lives in the Media panel (and drag-and-drop anywhere), whose cards sit two to a row with their actions on hover. The timeline fits the whole edit while it is all in view, through batch imports and window resizes; a zoom set by hand is kept. L plays forward and doubles to 2x and 4x on each press, J does the same backwards (silent), K or Space stops and returns to 1x; the speed shows next to the time. See DECISIONS D43.
 
 ## Saving projects
 

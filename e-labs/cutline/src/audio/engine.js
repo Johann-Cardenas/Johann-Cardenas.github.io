@@ -16,6 +16,7 @@ export class AudioEngine {
         this.playing = false;
         this.startedAt = 0;
         this.offset = 0;
+        this.rate = 1;          // shuttle speed (J/K/L): the clock runs at it; below 0 it runs backwards, silent
         this.perfStart = 0;
         this.listeners = new Set();
         this.worker.onmessage = (e) => this.onWorker(e.data);
@@ -132,6 +133,8 @@ export class AudioEngine {
         const ctx = this.ctx;
         const s = ctx.createBufferSource();
         s.buffer = this.mix.buffer;
+        if (this.rate <= 0) return;      // reverse shuttle plays no sound
+        s.playbackRate.value = this.rate;
         s.connect(this.gain);
         s.start(0, Math.max(0, T));
         this.src = s;
@@ -156,12 +159,22 @@ export class AudioEngine {
         // was frozen while suspended, so switching clocks without re-anchoring
         // made the playhead jump on the first play after load.
         if (running !== this.onCtx) {
-            const T = this.onCtx ? this.offset + (this.ctx.currentTime - this.startedAt) : this.offset + (performance.now() - this.perfStart) / 1000;
+            const T = this.offset + this.rate * (this.onCtx ? this.ctx.currentTime - this.startedAt : (performance.now() - this.perfStart) / 1000);
             this.anchor(T);
             if (running && this.mix) this.startSource(T);   // the source started while silent: restart it in sync
         }
-        if (this.onCtx) return this.offset + (this.ctx.currentTime - this.startedAt);
-        return this.offset + (performance.now() - this.perfStart) / 1000;
+        if (this.onCtx) return this.offset + this.rate * (this.ctx.currentTime - this.startedAt);
+        return this.offset + this.rate * ((performance.now() - this.perfStart) / 1000);
+    }
+
+    /** Change the shuttle speed without a jump: re-base the clock where it is now. */
+    setRate(r) {
+        if (r === this.rate) return;
+        if (!this.playing) { this.rate = r; return; }
+        const T = this.time();
+        this.rate = r;
+        this.anchor(T);
+        this.startSource(T);
     }
 
     setVolume(v) { this.volume = v; if (this.gain) this.gain.gain.value = v; }

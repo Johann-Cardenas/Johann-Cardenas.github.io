@@ -30,14 +30,15 @@ export function mediaPanel(app, root) {
         return !!(tr && tr.words.some((w) => w.w.toLowerCase().includes(q)));
     }).sort((a, b) => (b.favorite - a.favorite) || b.created - a.created);
 
-    const search = h('input.cl-input', { type: 'search', placeholder: 'Search names, tags, notes, spoken words', value: st.q, 'aria-label': 'Search media' });
+    const search = h('input.cl-input', { type: 'search', placeholder: 'Search media', title: 'Names, tags, notes and spoken words', value: st.q, 'aria-label': 'Search media' });
     search.addEventListener('input', () => { st.q = search.value; clearTimeout(st.t); st.t = setTimeout(() => app.emit('panel-refresh'), 160); });
 
     const top = h('div.cl-panel__top', null,
         h('div.cl-row', null,
             btn('Import', async () => { const fs = await pickFiles({ accept: ACCEPT }); if (fs.length) app.importAny(fs); }, { icon: 'file-import', primary: true }),
-            btn('Record', () => app.emit('capture'), { icon: 'video', title: 'Record with the camera (multi-segment, teleprompter, timer)' }),
-            btn('Voiceover', () => app.emit('voiceover'), { icon: 'microphone' })),
+            h('span.cl-grow'),
+            iconBtn('video', 'Record with the camera (multi-segment, teleprompter, timer)', () => app.emit('capture')),
+            iconBtn('microphone', 'Record a voiceover at the playhead', () => app.emit('voiceover'))),
         linkRow(app),
         search,
         h('div.cl-chips', null, [['all', 'All'], ['video', 'Video'], ['image', 'Images'], ['audio', 'Audio'], ['fav', 'Favourites'], ['unused', 'Unused']].map(([k, l]) =>

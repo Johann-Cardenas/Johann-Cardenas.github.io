@@ -112,6 +112,8 @@
 }
 .Cutline .cl-top { display: flex; align-items: center; gap: 0.6em; padding: 0.45em 0.6em; background: var(--cl-bg1); border-bottom: 1px solid var(--cl-line); flex-wrap: wrap; }
 .Cutline .cl-top__group { display: flex; align-items: center; gap: 0.3em; flex-wrap: wrap; }
+.Cutline .cl-top__group--tools { gap: 0.1em; padding: 0 0.35em; border-left: 1px solid var(--cl-line); }
+.Cutline .cl-top__group--tools + .cl-top__group { padding-left: 0.4em; border-left: 1px solid var(--cl-line); }
 .Cutline .cl-pname { background: transparent; border: 1px solid transparent; border-radius: 6px; color: var(--cl-ink); font-weight: 600; font-size: 1em; padding: 0.3em 0.5em; min-width: 8em; max-width: 22em; height: auto; }
 .Cutline .cl-pname:hover, .Cutline .cl-pname:focus { border-color: var(--cl-line); background: var(--cl-bg2); outline: none; }
 .Cutline .cl-savestate { font-size: 0.78em; color: var(--cl-muted); white-space: nowrap; }
@@ -141,7 +143,9 @@
 .Cutline .cl-preview__error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5em; padding: 1em; text-align: center; color: var(--cl-ink2); }
 .Cutline .cl-transport { display: flex; align-items: center; gap: 0.3em; padding: 0.35em 0.6em; border-top: 1px solid var(--cl-line); background: var(--cl-bg1); flex-wrap: wrap; }
 .Cutline .cl-transport__time { font-family: var(--cl-mono); font-size: 0.82em; color: var(--cl-ink2); padding: 0 0.5em; white-space: nowrap; }
-.Cutline .cl-transport__meter { width: 36px; height: 22px; }
+.Cutline .cl-transport__meter { width: 40px; height: 14px; margin-right: 0.2em; }
+.Cutline .cl-transport__rate { font: 600 0.74em var(--cl-mono); color: var(--cl-accent); border: 1px solid color-mix(in srgb, var(--cl-accent) 45%, transparent); border-radius: 5px; padding: 0.05em 0.4em; }
+.Cutline .cl-transport__rate[hidden] { display: none; }
 .Cutline .cl-transport .cl-select { max-width: 9.5em; }
 
 /* ---------- inspector ---------- */
@@ -162,7 +166,13 @@
 .Cutline .cl-sec__head::before { content: '\25B8'; font-size: 0.85em; color: var(--cl-muted); transition: transform 0.15s; }
 .Cutline .cl-sec[open] > .cl-sec__head::before { transform: rotate(90deg); }
 .Cutline .cl-sec__head:hover { color: var(--cl-ink); }
-.Cutline .cl-sec__actions { margin-left: auto; }
+.Cutline .cl-sec__actions { margin-left: auto; display: inline-flex; align-items: center; gap: 0.2em; }
+/* a section's explanation sits behind its (i): open it toward the panel, not off its right edge */
+.Cutline .cl-sec__actions .cl-tip__body { left: auto; right: -0.4em; }
+.Cutline .cl-sec__actions .cl-tip > summary { font-size: 1.05em; }
+/* segmented controls in the inspector share the row evenly */
+.Cutline .cl-insp .cl-seg { display: flex; }
+.Cutline .cl-insp .cl-seg .cl-seg__b { flex: 1 1 0; justify-content: center; text-align: center; }
 .Cutline .cl-sec__body { display: flex; flex-direction: column; gap: 0.5em; padding: 0.1em 0 0.8em; }
 .Cutline .cl-sub { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cl-muted); margin-top: 0.3em; }
 .Cutline .cl-note { font-size: 0.8em; color: var(--cl-muted); margin: 0; line-height: 1.45; }
@@ -309,7 +319,7 @@
 .Cutline .cl-anim { display: flex; flex-direction: column; gap: 0.25em; }
 
 /* ---------- media ---------- */
-.Cutline .cl-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 0.5em; align-content: start; }
+.Cutline .cl-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.45em; align-content: start; }
 .Cutline .cl-media { position: relative; border: 1px solid var(--cl-line); border-radius: 8px; overflow: hidden; background: var(--cl-bg2); cursor: pointer; display: flex; flex-direction: column; }
 .Cutline .cl-media:hover, .Cutline .cl-media:focus-visible { border-color: var(--cl-accent); outline: none; }
 .Cutline .cl-media__thumb { aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--cl-bg0); color: var(--cl-muted); }
@@ -322,7 +332,11 @@
 .Cutline .cl-media__name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .Cutline .cl-media__dur { color: var(--cl-muted); font-family: var(--cl-mono); }
 .Cutline .cl-media__hit { font-size: 0.72em !important; padding: 0 0.45em !important; text-align: left; white-space: normal !important; }
-.Cutline .cl-media__actions { display: flex; justify-content: flex-end; padding: 0 0.15em 0.15em; }
+/* card actions float over the thumbnail and appear on hover or focus (always shown on touch) */
+.Cutline .cl-media__actions { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: color-mix(in srgb, var(--cl-bg0) 82%, transparent); opacity: 0; transition: opacity 0.12s; }
+.Cutline .cl-media:is(:hover, :focus-within) .cl-media__actions { opacity: 1; }
+@media (pointer: coarse) { .Cutline .cl-media__actions { opacity: 1; } }
+.Cutline .cl-media__meta { padding-bottom: 0.35em !important; }
 .Cutline .cl-media__actions button { min-height: 1.8em !important; padding: 0.2em 0.4em !important; }
 .Cutline .cl-empty { grid-column: 1 / -1; text-align: center; padding: 2em 1em; color: var(--cl-muted); border: 1px dashed var(--cl-line); border-radius: 10px; }
 .Cutline .cl-empty p { margin: 0.6em 0 0; }
@@ -571,6 +585,11 @@
     .Cutline .cl-tl__ruler { left: 92px; }
     .Cutline .cl-tl__hbtns .cl-tl__hb:nth-child(n+3) { display: none !important; }
     .Cutline .cl-transport .cl-select { max-width: 7.5em; font-size: 0.78em; }
+    /* one row on a phone: the meter only moves during playback, so it is the piece to drop */
+    .Cutline .cl-transport { flex-wrap: nowrap; gap: 0.1em; padding-inline: 0.3em; }
+    .Cutline .cl-transport__meter { display: none; }
+    .Cutline .cl-transport__time { padding: 0 0.25em; font-size: 0.76em; }
+    .Cutline .cl-top__group--tools, .Cutline .cl-top__group--tools + .cl-top__group { border-left: 0; padding-left: 0; }
     .Cutline .cl-cap { grid-template-columns: 1fr; }
     .Cutline .cl-form { grid-template-columns: 1fr; }
     .Cutline .cl-result { grid-template-columns: 1fr; }

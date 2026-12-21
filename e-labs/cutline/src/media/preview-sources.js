@@ -15,6 +15,7 @@ export class PreviewSources {
         this.els = new Map();   // clipId -> { v, mediaId, frames, last }
         this.segmenter = null;  // set by the cutout module: (L, image) -> mask|null
         this.playing = false;
+        this.rate = 1;          // the editor's shuttle speed; elements play only forward, so reverse is drawn by seeking
         this.onFrame = null;
         // paused or scrubbing: the export's own frame-exact decoder, so a still preview IS the exported frame
         // (a <video> seek can land a few frames off; measured 3 frames on a 24 fps export)
@@ -109,9 +110,9 @@ export class PreviewSources {
             seen.add(L.clipId);
             const v = e.v;
             const t = L.source.time;
-            const smooth = playing && c && c.kind === 'video' && !c.reverse && !c.freeze && (!c.speed || c.speed.mode !== 'curve') && (c.speed?.value ?? 1) >= 0.0625 && (c.speed?.value ?? 1) <= 16;
+            const rate = (c?.speed?.value ?? 1) * this.rate;
+            const smooth = playing && this.rate > 0 && c && c.kind === 'video' && !c.reverse && !c.freeze && (!c.speed || c.speed.mode !== 'curve') && rate >= 0.0625 && rate <= 16;
             if (smooth) {
-                const rate = c.speed?.value ?? 1;
                 if (Math.abs(v.playbackRate - rate) > 1e-3) v.playbackRate = rate;
                 if (v.paused && v.readyState >= 2) v.play().catch(() => {});
                 if (Math.abs(v.currentTime - t) > 0.25 && !e.seeking) { e.seeking = true; v.currentTime = t; }

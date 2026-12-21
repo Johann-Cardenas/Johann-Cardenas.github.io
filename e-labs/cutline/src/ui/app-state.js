@@ -127,7 +127,9 @@ export class App {
     /* ---------- playback ---------- */
     play() {
         if (this.playing) return;
-        if (this.T >= this.duration() - 1e-3) this.T = 0;
+        const back = this.audio.rate < 0;
+        if (!back && this.T >= this.duration() - 1e-3) this.T = 0;
+        if (back && this.T <= 1e-3) this.T = this.duration();
         this.playing = true;
         this.sources.playing = true;
         this.audio.play(this.T);
@@ -140,6 +142,7 @@ export class App {
                 if (this.settings.loop && end > 0) { this.audio.play(0); T = 0; }
                 else { this.T = end; this.pause(); return; }
             }
+            if (T <= 0 && this.audio.rate < 0) { this.T = 0; this.pause(); return; }
             this.T = T;
             this.sources.preroll(T);
             this.emit('time', T);
@@ -150,8 +153,9 @@ export class App {
     }
     pause() {
         if (!this.playing) return;
-        this.T = Math.min(this.audio.pause(), this.duration());
+        this.T = Math.max(0, Math.min(this.audio.pause(), this.duration()));
         this.playing = false;
+        this.setRate(1);    // a stop ends the shuttle, as K does in other editors
         this.sources.playing = false;
         this.sources.pauseAll();
         cancelAnimationFrame(this.raf);
@@ -161,6 +165,20 @@ export class App {
         this.requestRender();
     }
     toggle() { this.playing ? this.pause() : this.play(); }
+    /** Shuttle speed: 1, 2, 4 forward; -1, -2, -4 backward (silent). */
+    setRate(r) {
+        if (r === this.audio.rate) return;
+        this.audio.setRate(r);
+        this.sources.rate = r;
+        this.emit('rate', r);
+    }
+    /** L: play forward, faster on each press. J: the same backwards. */
+    shuttle(dir) {
+        const r = this.audio.rate;
+        const next = !this.playing || Math.sign(r) !== dir ? dir : Math.max(-4, Math.min(4, r * 2));
+        this.setRate(next);
+        if (!this.playing) this.play();
+    }
     seek(T, { snap = true } = {}) {
         T = Math.max(0, Math.min(T, Math.max(0, this.duration())));
         if (snap) T = toFrame(T, this.p.canvas.fps);

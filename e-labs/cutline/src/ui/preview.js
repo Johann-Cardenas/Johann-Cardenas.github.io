@@ -3,7 +3,7 @@
    transform gizmo, safe zones, grid and scopes, and the transport.
    ============================================================ */
 
-import { h, icon, iconBtn, select, clear, toast } from './dom.js';
+import { h, icon, iconBtn, clear, toast, menu } from './dom.js';
 import { Compositor } from '../render/compositor.js';
 import { onFontsChanged } from '../render/raster.js';
 import { drawScope } from '../render/scopes.js';
@@ -45,7 +45,9 @@ export class Preview {
         this.stageWrap = h('div.cl-preview__wrap', null, this.stage);
         this.playBtn = iconBtn('play', 'Play / pause (Space)', () => app.toggle(), { cls: 'cl-transport__play' });
         this.timeEl = h('span.cl-transport__time', null, '00:00:00');
-        this.meter = h('canvas.cl-transport__meter', { width: 36, height: 22, title: 'Output level' });
+        this.meter = h('canvas.cl-transport__meter', { width: 40, height: 14, title: 'Output level' });
+        this.rateEl = h('span.cl-transport__rate', { title: 'Shuttle speed (J / K / L)', hidden: true });
+        this.viewBtn = iconBtn('eye', 'View: safe zones, grid, scopes, preview quality', (e) => { const r = e.currentTarget.getBoundingClientRect(); this.viewMenu(r.left, r.top); }, { cls: 'cl-transport__view' });
         this.transport = h('div.cl-transport', { role: 'toolbar', 'aria-label': 'Transport' },
             iconBtn('step-backward', 'Go to start (Home)', () => app.seek(0)),
             iconBtn('chevron-left', 'Previous frame (Left)', () => app.step(-1)),
@@ -53,15 +55,42 @@ export class Preview {
             iconBtn('chevron-right', 'Next frame (Right)', () => app.step(1)),
             iconBtn('step-forward', 'Go to end (End)', () => app.seek(app.duration())),
             this.timeEl,
+            this.rateEl,
             h('span.cl-grow'),
             this.meter,
             iconBtn('redo-alt', 'Loop playback', (e) => { s.loop = !s.loop; e.currentTarget.setAttribute('aria-pressed', s.loop); }, { pressed: s.loop }),
-            select([['none', 'No guides'], ['tiktok', 'TikTok safe zone'], ['reels', 'Reels safe zone'], ['shorts', 'Shorts safe zone'], ['all', 'All three']], app.p.safeZone || 'none', (v) => { app.p.safeZone = v; this.drawOverlay(); }, { title: 'Platform safe-zone guide (approximate; see the feature map for sources)' }),
-            iconBtn('border-all', 'Grid (rule of thirds)', (e) => { s.grid = !s.grid; e.currentTarget.setAttribute('aria-pressed', s.grid); this.drawOverlay(); }, { pressed: s.grid }),
-            select([['off', 'No scope'], ['histogram', 'Histogram'], ['waveform', 'Waveform'], ['vectorscope', 'Vectorscope']], s.scopes, (v) => { s.scopes = v; this.render(); }, { title: 'Video scopes' }),
-            select([['auto', 'Auto quality'], ['full', 'Full'], ['half', 'Half'], ['quarter', 'Quarter']], s.quality, (v) => { s.quality = v; app.requestRender(); }, { title: 'Preview resolution' }),
+            this.viewBtn,
             iconBtn('expand', 'Full screen preview', () => this.fullscreen()));
+        app.on('rate', (r) => this.showRate(r));
+        this.markView();
         clear(this.root).append(this.stageWrap, this.transport);
+    }
+
+    /** Guides, grid, scopes and preview resolution: one menu instead of four controls on the bar. */
+    viewMenu(x, y) {
+        const app = this.app, s = app.settings;
+        const pick = (list, cur, set) => list.map(([v, label]) => ({ label, checked: String(cur) === String(v), onClick: () => { set(v); this.markView(); } }));
+        const el = menu(x, y, [
+            { label: 'Safe zone', icon: 'mobile-alt', submenu: () => pick([['none', 'None'], ['tiktok', 'TikTok'], ['reels', 'Reels'], ['shorts', 'Shorts'], ['all', 'All three']], app.p.safeZone || 'none', (v) => { app.p.safeZone = v; this.drawOverlay(); }) },
+            { label: 'Rule-of-thirds grid', icon: 'border-all', checked: !!s.grid, onClick: () => { s.grid = !s.grid; this.drawOverlay(); this.markView(); } },
+            { label: 'Scope', icon: 'chart-area', submenu: () => pick([['off', 'Off'], ['histogram', 'Histogram'], ['waveform', 'Waveform'], ['vectorscope', 'Vectorscope']], s.scopes, (v) => { s.scopes = v; this.render(); }) },
+            '-',
+            { label: 'Preview quality', icon: 'tv', submenu: () => pick([['auto', 'Auto'], ['full', 'Full'], ['half', 'Half'], ['quarter', 'Quarter']], s.quality, (v) => { s.quality = v; app.requestRender(); }) }
+        ]);
+        // open upward: the bar sits at the bottom of the preview
+        const r = el.getBoundingClientRect();
+        el.style.top = Math.max(8, y - r.height - 4) + 'px';
+    }
+
+    /** The View button lights while any overlay is on, so a hidden guide is never a mystery. */
+    markView() {
+        const s = this.app.settings, on = (this.app.p.safeZone && this.app.p.safeZone !== 'none') || s.grid || s.scopes !== 'off';
+        this.viewBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    showRate(r) {
+        this.rateEl.hidden = r === 1;
+        this.rateEl.textContent = `${r < 0 ? '◂ ' : ''}${Math.abs(r)}×`;
     }
 
     layout() {
@@ -124,12 +153,15 @@ export class Preview {
         const ctx = this.meter.getContext('2d');
         const w = this.meter.width, hh = this.meter.height;
         ctx.clearRect(0, 0, w, hh);
+        // two hairline bars (L, R); the empty track is a faint line so the meter reads as a meter at rest
+        const track = getComputedStyle(this.meter).getPropertyValue('--cl-line').trim() || 'rgba(127,127,127,0.25)';
         [l, r].forEach((v, i) => {
             const db = 20 * Math.log10(Math.max(1e-5, v));
             const f = Math.max(0, Math.min(1, (db + 48) / 48));
-            ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(0, i * 12 + 2, w, 8);
+            const y = i * 8 + 2;
+            ctx.fillStyle = track; ctx.fillRect(0, y, w, 3);
             ctx.fillStyle = db > -1 ? '#ef4444' : db > -9 ? '#f59e0b' : '#22d3d1';
-            ctx.fillRect(0, i * 12 + 2, w * f, 8);
+            ctx.fillRect(0, y, w * f, 3);
         });
     }
 
@@ -137,6 +169,7 @@ export class Preview {
     toCss(pt) { return [(pt[0] / this.comp.W) * this.cssW, (pt[1] / this.comp.H) * this.cssH]; }
 
     drawOverlay() {
+        this.markView && this.viewBtn && this.markView();
         const ctx = this.overlay.getContext('2d');
         const dpr = this.overlay.width / Math.max(1, this.cssW);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

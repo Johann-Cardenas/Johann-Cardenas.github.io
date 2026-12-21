@@ -16,6 +16,9 @@ import { VOICE_FX } from '../engine/mixer.js';
 import { uid, deepClone, getPath, setPath, timecode } from '../engine/util.js';
 import { ensureFont } from '../render/raster.js';
 
+/** An explanation for a section: shown behind the (i) in its head, not as body text (Inspector.sec). */
+const info = (text) => ({ __info: text });
+
 const PRETTY = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 const VISUAL_MEDIA = new Set(['video', 'image', 'gif', 'color']);
 
@@ -52,7 +55,11 @@ export class Inspector {
 
     sec(title, body, opts = {}) {
         const key = (this.kindKey || '') + ':' + title;
-        const s = section(title, body, { ...opts, open: this.open.has(key) ? this.open.get(key) : opts.open !== false });
+        // explanations ride in the section head as one (i) tip; the body keeps only controls
+        const notes = [];
+        if (Array.isArray(body)) body = body.filter((x) => (x && x.__info ? (notes.push(x.__info), false) : true));
+        const actions = notes.length ? [...[opts.actions || []].flat(), tip(notes.join(' '))] : opts.actions;
+        const s = section(title, body, { ...opts, actions, open: this.open.has(key) ? this.open.get(key) : opts.open !== false });
         s.addEventListener('toggle', () => this.open.set(key, s.open));
         return s;
     }
@@ -157,7 +164,7 @@ export class Inspector {
             this.sec('Transform', [...body, cell]),
             this.sec('3D', d3, { open: false }),
             crop.length ? this.sec('Crop & lens', crop, { open: false }) : null,
-            layout ? this.sec('Layout', [layout, h('p.cl-note', null, 'Select several overlay clips, then pick a layout. The main-track clip stays full frame unless you select it too.')], { open: false }) : null);
+            layout ? this.sec('Layout', [layout, info('Select several overlay clips, then pick a layout. The main-track clip stays full frame unless you select it too.')], { open: false }) : null);
     }
 
     /* ---------------- animation ---------------- */
@@ -186,7 +193,7 @@ export class Inspector {
             body.push(h('div.cl-chips', null, [0.25, 0.5, 1, 1.5, 2, 4, 10].map((v) => h('button.cl-chip', { type: 'button', onclick: () => set((x) => { x.speed.value = v; }, 'Speed') }, v + 'x'))));
         } else {
             body.push(curveEditor({ points: sp.points || [[0, 1], [1, 1]], kind: 'speed', onChange: (pts, final) => { if (final) set((x) => { x.speed.points = pts.map(([a, b]) => [+a.toFixed(4), +b.toFixed(3)]); }, 'Speed curve'); } }));
-            body.push(h('p.cl-note', null, 'Tap to add a point, drag to shape the ramp, double-tap a point to remove it. The source range stays fixed, so a faster section shortens the clip.'));
+            body.push(info('Tap to add a point, drag to shape the ramp, double-tap a point to remove it. The source range stays fixed, so a faster section shortens the clip.'));
         }
         const beats = app.beats().beats;
         body.push(h('div.cl-sub', null, 'Speed-ramp presets'));
@@ -201,7 +208,7 @@ export class Inspector {
         body.push(h('div.cl-row', null,
             bool(app, c, 'reverse', 'Reverse', { remix: true }),
             bool(app, c, 'speed.preservePitch', 'Keep voice pitch', { remix: true, title: 'Time-stretch (WSOLA) instead of varispeed when the speed is constant' })));
-        if (c.kind === 'video') body.push(h('p.cl-note', null, 'Smooth slow motion: Cutline blends neighbouring frames rather than inventing new ones (no optical-flow model).'));
+        if (c.kind === 'video') body.push(info('Smooth slow motion: Cutline blends neighbouring frames rather than inventing new ones (no optical-flow model).'));
         return this.sec('Speed', body, { open: false });
     }
 
@@ -335,7 +342,7 @@ export class Inspector {
             toggle('Remove background (person)', !!seg.enabled, (on) => app.emit('cutout', { id: c.id, on })),
             seg.enabled ? num(app, c, 'segment.threshold', 'Edge threshold', { min: 0.1, max: 0.9, kf: false, def: 0.5 }) : null,
             seg.enabled ? bool(app, c, 'segment.invert', 'Keep background, remove person') : null,
-            h('p.cl-note', null, 'MediaPipe selfie segmenter, run in this browser on every frame. The model (about 250 kB) downloads on first use.')
+            info('MediaPipe selfie segmenter, run in this browser on every frame. The model (about 250 kB) downloads on first use.')
         ] : [];
         return h('div', null,
             this.sec('Chroma / luma key', keyBody, { open: k.type !== 'none' }),
@@ -389,7 +396,7 @@ export class Inspector {
                 { label: `${label}: follow audio level`, icon: 'wave-square', onClick: () => app.commit('Audio modulation', (q) => { const x = clipById(q, c.id); x.mods = x.mods || []; x.mods.push({ path: p, source: 'audio', band: 'bass', amount: p.endsWith('scale') ? 0.2 : 0.5 }); }) }
             ]));
         }, { icon: 'link' });
-        return this.sec('Beat & audio reactive', [h('p.cl-note', null, 'Drive any numeric parameter from the beat grid or the mix\'s level in a frequency band.'), addBtn, ...list], { open: !!(c.mods && c.mods.length) });
+        return this.sec('Beat & audio reactive', [info('Drive any numeric parameter from the beat grid or the mix\'s level in a frequency band.'), addBtn, ...list], { open: !!(c.mods && c.mods.length) });
     }
 
     numericPaths(c) {
@@ -529,7 +536,7 @@ export class Inspector {
             color(app, c, 'progress.color', 'Bar'), color(app, c, 'progress.track', 'Track'),
             num(app, c, 'progress.trackOpacity', 'Track opacity', { min: 0, max: 1, kf: false }),
             num(app, c, 'progress.height', 'Thickness', { min: 2, max: 60, step: 1, kf: false }),
-            h('p.cl-note', null, 'Fills from the clip\'s start to its end. Stretch the clip over the whole edit for a video progress bar.')
+            info('Fills from the clip\'s start to its end. Stretch the clip over the whole edit for a video progress bar.')
         ]);
     }
 
@@ -549,10 +556,9 @@ export class Inspector {
         const bg = p.canvas.background;
         const setBg = (fn, label) => app.commit(label, (q) => fn(q.canvas.background), { remix: false });
         const canvas = [
-            h('p.cl-note', null, 'Nothing selected: project settings. Select a clip on the timeline or the canvas to edit it.'),
             labeled('Aspect', segmented(Object.keys(ASPECTS).map((k) => [k, k]), p.canvas.aspect, (v) => app.commit('Aspect ratio', (q) => { const [w, hh] = ASPECTS[v]; q.canvas.aspect = v; q.canvas.width = w; q.canvas.height = hh; }, { remix: false }))),
             labeled('Frame rate', select(FPS_CHOICES.map((f) => [f, `${f} fps`]), p.canvas.fps, (v) => app.commit('Frame rate', (q) => { q.canvas.fps = +v; relayout(q); }))),
-            h('p.cl-note', null, `${p.canvas.width} x ${p.canvas.height} design canvas. Export can render 720p to 4K from it.`)
+            info(`Nothing is selected, so these are the project settings. ${p.canvas.width} × ${p.canvas.height} design canvas; export renders 720p to 4K from it.`)
         ];
         const bgBody = [
             segmented([['blur', 'Blurred'], ['color', 'Solid'], ['gradient', 'Gradient'], ['image', 'Image'], ['none', 'Transparent']], bg.type, (v) => setBg((b) => { b.type = v; }, 'Background')),
@@ -562,7 +568,7 @@ export class Inspector {
                 bg.type === 'gradient' ? colorFieldP(app, 'canvas.background.color2', 'To') : null,
                 bg.type === 'gradient' ? slider({ label: 'Angle', min: 0, max: 360, step: 1, value: bg.angle ?? 160, unit: '°', onInput: (v, f) => app.live('Gradient angle', (q) => { q.canvas.background.angle = v; }, f) }) : null) : null,
             bg.type === 'image' ? labeled('Image', select([['', '(choose)'], ...Object.values(p.media).filter((m) => m.kind === 'image').map((m) => [m.id, m.name])], bg.mediaId || '', (v) => setBg((b) => { b.mediaId = v || null; }, 'Background image'))) : null,
-            bg.type === 'none' ? h('p.cl-note', null, 'Transparent: shown as a checkerboard. Export as a PNG sequence (ZIP) to keep the alpha channel.') : null
+            bg.type === 'none' ? info('Transparent: shown as a checkerboard. Export as a PNG sequence (ZIP) to keep the alpha channel.') : null
         ];
         const mix = [
             toggle('Normalize loudness on export', p.mix.normalize, (on) => app.commit('Normalize', (q) => { q.mix.normalize = on; })),
@@ -570,7 +576,7 @@ export class Inspector {
             slider({ label: 'True-peak ceiling', min: -3, max: 0, step: 0.1, value: p.mix.truePeak, unit: 'dBTP', onInput: (v, f) => { if (f) app.commit('True peak', (q) => { q.mix.truePeak = v; }); } }),
             toggle('Duck music under voice', p.mix.ducking.enabled, (on) => app.commit('Auto-ducking', (q) => { q.mix.ducking.enabled = on; })),
             p.mix.ducking.enabled ? slider({ label: 'Duck by', min: 3, max: 24, step: 0.5, value: p.mix.ducking.amount, unit: 'dB', onInput: (v, f) => { if (f) app.commit('Ducking amount', (q) => { q.mix.ducking.amount = v; }); } }) : null,
-            h('p.cl-note', null, 'Voice is the main track plus any audio track whose role is "voice" (track name menu). -14 LUFS / -1 dBTP is what TikTok, Instagram and YouTube normalize to.'),
+            info('Voice is the main track plus any audio track whose role is "voice" (track name menu). -14 LUFS / -1 dBTP is what TikTok, Instagram and YouTube normalize to.'),
             btn('Measure the mix', () => app.emit('loudness'), { icon: 'tachometer-alt' })
         ];
         return [this.sec('Canvas', canvas), this.sec('Background', bgBody), this.sec('Mix & loudness', mix)];
