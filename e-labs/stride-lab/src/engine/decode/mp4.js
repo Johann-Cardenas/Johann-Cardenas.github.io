@@ -77,8 +77,8 @@ function findBox(dv, start, end, path) {
  * @param {ArrayBuffer} buffer
  * @returns {{ok:true, track:VideoTrackInfo} | {ok:false, reason:string}}
  */
-export function parseMp4(buffer) {
-    try { return parseBuffer(buffer); }
+export function parseMp4(buffer, opts = {}) {
+    try { return parseBuffer(buffer, opts); }
     catch (error) {
         if (error instanceof RangeError || error instanceof TypeError) return { ok: false, reason: 'malformed-isobmff' };
         throw error;
@@ -96,7 +96,7 @@ function tableCount(dv, box, stride, header = 8) {
     return count;
 }
 
-function parseBuffer(buffer) {
+function parseBuffer(buffer, opts = {}) {
     const dv = new DataView(buffer);
     const end = buffer.byteLength;
 
@@ -126,7 +126,15 @@ function parseBuffer(buffer) {
         if (!mdhd || !stbl) continue;
 
         const elst = findBox(dv, trak.start, trak.end, ['edts', 'elst']);
-        if (elst && hasNonTrivialEdit(dv, elst)) return { ok: false, reason: 'edit-list' };
+        let edit = null;
+        if (elst && hasNonTrivialEdit(dv, elst)) {
+            /* Stride Lab refuses any edit (default). A caller that maps time
+               itself (Cutline) may opt in to the forms phones write: one edit
+               at rate 1, optionally after an empty lead-in. Anything else is
+               still refused. */
+            edit = opts.simpleEdits ? simpleEdit(dv, elst, movieTimescale(dv, moov)) : null;
+            if (!edit) return { ok: false, reason: 'edit-list' };
+        }
 
         const mv = u8(dv, mdhd.start);   /* version */
         if (mv > 1) throw new RangeError('unsupported time header');
@@ -181,11 +189,46 @@ function parseBuffer(buffer) {
             track: {
                 id, timescale, width, height,
                 codec: sd.codec, description: sd.description,
-                samples, rotationDeg, mirrored
+                samples, rotationDeg, mirrored,
+                ...(edit ? { edit } : {})
             }
         };
     }
     return { ok: false, reason: 'no-video-track' };
+}
+
+function movieTimescale(dv, moov) {
+    const mvhd = findBox(dv, moov.start, moov.end, ['mvhd']);
+    if (!mvhd) return 0;
+    const v = u8(dv, mvhd.start);
+    requireBytes(mvhd, v === 1 ? 24 : 16);
+    return v === 1 ? u32(dv, mvhd.start + 20) : u32(dv, mvhd.start + 12);
+}
+
+/**
+ * The edit forms phones and ffmpeg write: [empty lead-in] + one edit at rate 1.
+ * Returns { mediaTime (track units), duration (s, 0 = to the end), delay (s) } or null.
+ */
+function simpleEdit(dv, elst, mts) {
+    const version = u8(dv, elst.start);
+    if (version > 1 || !(mts > 0)) return null;
+    const stride = version === 1 ? 20 : 12;
+    const count = tableCount(dv, elst, stride);
+    const entries = [];
+    let p = elst.start + 8;
+    for (let i = 0; i < count; i++) {
+        const segDur = version === 1 ? Number(new DataView(dv.buffer, dv.byteOffset + p, 8).getBigUint64(0)) : u32(dv, p);
+        const mediaTime = version === 1 ? Number(new DataView(dv.buffer, dv.byteOffset + p + 8, 8).getBigInt64(0)) : (u32(dv, p + 4) | 0);
+        const rateInt = u16(dv, p + (version === 1 ? 16 : 8)), rateFrac = u16(dv, p + (version === 1 ? 18 : 10));
+        entries.push({ segDur, mediaTime, rateInt, rateFrac });
+        p += stride;
+    }
+    let delay = 0;
+    if (entries.length === 2 && entries[0].mediaTime === -1) delay = entries.shift().segDur / mts;
+    if (entries.length !== 1) return null;
+    const e = entries[0];
+    if (e.mediaTime < 0 || e.rateInt !== 1 || e.rateFrac !== 0) return null;
+    return { mediaTime: e.mediaTime, duration: e.segDur / mts, delay };
 }
 
 /** Only the identity edit (or none) is safe to ignore. */

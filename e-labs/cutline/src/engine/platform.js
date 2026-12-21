@@ -84,13 +84,31 @@ export function recommendedBitrate(width, height, fps, mbpsAt1080p30 = 16) {
 }
 
 /** H.264 codec string with a level that covers the frame size and rate. */
-export function avcCodecFor(width, height, fps) {
+export function avcCodecFor(width, height, fps, bitrate = 0) {
     const mbs = Math.ceil(width / 16) * Math.ceil(height / 16);
     const rate = mbs * fps;
-    // [level, max frame MBs, max MB/s] from ITU-T H.264 Table A-1
-    const levels = [[0x28, 8192, 245760], [0x2a, 8704, 522240], [0x32, 22080, 589824], [0x33, 36864, 983040], [0x34, 36864, 2073600]];
-    const lv = levels.find(([, f, r]) => mbs <= f && rate <= r) || levels[levels.length - 1];
+    // [level, max frame MBs, max MB/s, max bitrate in High profile (MaxBR x 1.25, bit/s)] from ITU-T H.264 Table A-1.
+    // A stream above its level's bitrate is legal to write and plays on a desktop, but a phone or TV
+    // hardware decoder sized to the level can stall on it: the level must cover all three.
+    const levels = [[0x28, 8192, 245760, 25e6], [0x29, 8192, 245760, 62.5e6], [0x2a, 8704, 522240, 62.5e6], [0x32, 22080, 589824, 168.75e6], [0x33, 36864, 983040, 300e6], [0x34, 36864, 2073600, 300e6]];
+    const lv = levels.find(([, f, r, br]) => mbs <= f && rate <= r && bitrate <= br) || levels[levels.length - 1];
     return `avc1.6400${lv[0].toString(16).padStart(2, '0')}`;
+}
+
+/** HEVC Main profile codec string with the lowest level that covers size, rate and bitrate (ITU-T H.265
+    Table A.8). Main tier up to level 5.1 (most widely decoded in hardware); past that, the high tier of the
+    lowest level that fits, rather than level 6.x, which phones decode in software or not at all. */
+export function hevcCodecFor(width, height, fps, bitrate = 0) {
+    const ps = width * height, sr = ps * fps;
+    // [level_idc, MaxLumaPs, MaxLumaSr, MaxBR main tier, MaxBR high tier (bit/s)]
+    const levels = [[93, 983040, 33177600, 10e6, 0], [120, 2228224, 66846720, 12e6, 30e6], [123, 2228224, 133693440, 20e6, 50e6], [150, 8912896, 267386880, 25e6, 100e6], [153, 8912896, 534773760, 40e6, 160e6], [156, 8912896, 1069547520, 60e6, 240e6]];
+    const fits = levels.filter(([, p, r]) => ps <= p && sr <= r);
+    // main tier is what hardware decoders support most widely: use it up to level 5.1, then the high tier
+    const main = fits.find(([lv, , , m]) => lv <= 153 && bitrate <= m);
+    if (main) return `hvc1.1.6.L${main[0]}.B0`;
+    const high = fits.find(([, , , , hgh]) => bitrate <= hgh);
+    if (high) return `hvc1.1.6.H${high[0]}.B0`;
+    return 'hvc1.1.6.H156.B0';
 }
 
 /* ---------------- licensing ---------------- */

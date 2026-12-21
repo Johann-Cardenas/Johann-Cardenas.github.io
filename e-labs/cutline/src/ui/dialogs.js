@@ -8,7 +8,6 @@ import { h, icon, btn, clear, modal, select, toggle, slider, toast, download, pr
 import { EXPORT_PRESETS, DURATION_LIMITS, outputSize, recommendedBitrate, preflight, licenseCheck, SAFE_ZONES } from '../engine/platform.js';
 import { ASPECTS, projectDuration, createProject } from '../engine/project.js';
 import { toFCPXML } from '../engine/fcpxml.js';
-import { zipStore } from '../engine/formats.js';
 import { layerBounds } from '../engine/geometry.js';
 import { planFrame } from '../engine/frameplan.js';
 import { store } from '../media/store.js';
@@ -20,7 +19,7 @@ import { STARTERS } from '../engine/templates.js';
 
 const FORMATS = [
     ['mp4', 'Video (MP4)'], ['gif', 'Animated GIF'], ['png-seq', 'PNG sequence with alpha (ZIP)'], ['still', 'Still frame (PNG)'],
-    ['wav', 'Audio (WAV)'], ['mp3', 'Audio (MP3)'], ['m4a', 'Audio (AAC .m4a)'], ['fcpxml', 'Final Cut Pro XML (.fcpxml)'], ['project', 'Project file (.cutline.json)'], ['bundle', 'Project + media (ZIP)']
+    ['wav', 'Audio (WAV)'], ['mp3', 'Audio (MP3)'], ['m4a', 'Audio (AAC .m4a)'], ['fcpxml', 'Final Cut Pro XML (.fcpxml)'], ['project', 'Project file without media (.cutline.zip)'], ['bundle', 'Project file with media (.cutline.zip)']
 ];
 
 export async function exportDialog(app) {
@@ -99,23 +98,19 @@ async function startExport(app, st) {
     const range = rangeFor(app, st);
     const name = p.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'cutline';
     const ex = await import('../export/exporter.js');
-    if (st.format === 'project') { download(new Blob([JSON.stringify(p, null, 1)], { type: 'application/json' }), `${name}.cutline.json`); return; }
+    if (st.format === 'project') { app.saveToFile(false); return; }
     if (st.format === 'fcpxml') {
         const names = Object.fromEntries(Object.values(p.media).map((m) => [m.id, m.name]));
         download(new Blob([toFCPXML(p, { fileNames: names })], { type: 'application/xml' }), `${name}.fcpxml`);
         toast('FCPXML written. Put the media files in the same folder and relink them in Final Cut Pro or DaVinci Resolve.', 'info', 7000);
         return;
     }
-    if (st.format === 'bundle') {
-        const files = [{ name: 'project.cutline.json', data: new TextEncoder().encode(JSON.stringify(p)) }];
-        for (const m of Object.values(p.media)) {
-            const b = app.lib.blobs.get(m.id);
-            if (b) files.push({ name: `media/${m.id}__${m.name.replace(/[\\/:*?"<>|]+/g, '_')}`, data: new Uint8Array(await b.arrayBuffer()) });
-        }
-        download(new Blob([zipStore(files)], { type: 'application/zip' }), `${name}.cutline.zip`);
-        return;
-    }
+    if (st.format === 'bundle') { app.saveToFile(true); return; }
     const job = task('Preparing export…');
+    // hand the hardware decoders to the export: paused preview elements and exact-frame lanes each hold one,
+    // and a machine has only a few (the preview reloads what it needs on the next frame)
+    if (app.playing) app.pause();
+    if (app.sources && app.sources.releaseAll) app.sources.releaseAll();
     // keep the screen on: a sleeping screen hides the page and the browser slows it down
     let wake = null;
     try { wake = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch { /* not allowed: fine */ }
@@ -201,7 +196,8 @@ export async function projectsDialog(app) {
         h('div.cl-row', null,
             h('div.cl-chips', null, Object.entries(STARTERS).map(([k, S]) => h('button.cl-chip', { type: 'button', onclick: async () => { m.close(); await app.newProject(S.make()); } }, icon('plus'), ' ', S.label))),
             h('span.cl-grow'),
-            btn('Open file…', async () => { const [f] = await pickFiles({ accept: '.json,.cutline,.zip', multiple: false }); if (f) { m.close(); app.importAny([f]); } }, { icon: 'folder-open' })),
+            btn('Open a project file…', async () => { const [f] = await pickFiles({ accept: '.json,.cutline,.zip', multiple: false }); if (f) { m.close(); app.importAny([f]); } }, { icon: 'folder-open' }),
+            btn('Save current to a file…', () => { m.close(); app.saveToFile(true); }, { icon: 'save', title: 'Project + media in one .cutline.zip, to keep it safe outside this browser' })),
         h('div.cl-row', null, search, select([['modified', 'Recent'], ['name', 'Name'], ['duration', 'Length']], st.sort, (v) => { st.sort = v; draw(); })),
         grid,
         h('p.cl-note', null, 'Projects and media live in this browser\'s storage on this device. Export a project + media ZIP to move or back one up.')), { wide: true });
@@ -250,9 +246,9 @@ export async function loudnessDialog(app) {
 export const SHORTCUTS = [
     ['Space / K', 'Play / pause'], ['J / L', 'Back / forward 1 s'], ['Left / Right', 'Previous / next frame'], ['Shift+Left / Right', 'Back / forward 1 s'],
     ['Home / End', 'Start / end'], ['S', 'Split at the playhead'], ['Delete', 'Delete selection'], ['Shift+Delete', 'Ripple delete'],
-    ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'], ['Ctrl+D', 'Duplicate'], ['Ctrl+C / Ctrl+V', 'Copy / paste clips (paste a link or a file to import it)'], ['Ctrl+] / Ctrl+[', 'Bring forward / send backward'], ['Ctrl+Shift+] / [', 'Bring to front / send to back'], ['Ctrl+Alt+C / V', 'Copy / paste attributes'],
+    ['Ctrl+S', 'Save in this browser (and keep a version)'], ['Ctrl+Shift+S', 'Save the project to a file, with media'], ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'], ['Ctrl+D', 'Duplicate'], ['Ctrl+C / Ctrl+V', 'Copy / paste clips (paste a link or a file to import it)'], ['Ctrl+] / Ctrl+[', 'Bring forward / send backward'], ['Ctrl+Shift+] / [', 'Bring to front / send to back'], ['Ctrl+Alt+C / V', 'Copy / paste attributes'],
     ['Ctrl+A', 'Select all'], ['Esc', 'Clear selection'], ['M', 'Add marker'], ['B', 'Tap a beat'], ['T', 'Add text'], ['I / O', 'Trim clip start / end to the playhead'],
-    ['+ / -', 'Zoom the timeline'], ['Ctrl+K', 'Command palette'], ['Ctrl+E', 'Export'], ['Ctrl+S', 'Save a version'], ['F', 'Fit the timeline'], ['?', 'This list'],
+    ['+ / -', 'Zoom the timeline'], ['Ctrl+K', 'Command palette'], ['Ctrl+E', 'Export'], ['F', 'Fit the timeline'], ['?', 'This list'],
     ['Alt+wheel on the preview', 'Scale the selected layer'], ['Pinch (touch)', 'Zoom the timeline / scale and rotate a layer']
 ];
 

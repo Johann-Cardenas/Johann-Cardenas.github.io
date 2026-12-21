@@ -1,5 +1,5 @@
 import { group, check, checkNear } from './harness.mjs';
-import { muxMP4, listBoxes, aacConfig } from '../src/engine/mp4mux.js';
+import { muxMP4, listBoxes, aacConfig, nclx } from '../src/engine/mp4mux.js';
 import { parseMp4 } from '../../stride-lab/src/engine/decode/mp4.js';
 import { crc32, zipStore, encodeWAV, decodeWAV, encodeGIF, parseCube, sampleCube, identityCube, cubeToText, cubeToRGBA8 } from '../src/engine/formats.js';
 import { curveLUT, autoColor, colorMatch, applyGainOffset, channelStats, detectShots, trackPoint, phaseCorrelate, stabilizePath, toGray } from '../src/engine/vision.js';
@@ -111,6 +111,15 @@ export default function run() {
             check('composition offsets restore presentation order', cts.every((c, i) => c - shift === want[i]), JSON.stringify(cts));
         }
         check('AudioSpecificConfig AAC-LC 48k stereo', aacConfig(48000, 2)[0] === 0x11 && aacConfig(48000, 2)[1] === 0x90);
+
+        // colr must repeat the encoder's colour description (Chrome hardware: full range, sRGB transfer)
+        const colrOf = (bytes) => { const b = listBoxes(bytes).length; const i = [...bytes].findIndex((_, j) => bytes[j] === 0x63 && bytes[j + 1] === 0x6f && bytes[j + 2] === 0x6c && bytes[j + 3] === 0x72); const dv = new DataView(bytes.buffer, bytes.byteOffset); return b && i > 0 ? { p: dv.getUint16(i + 8), t: dv.getUint16(i + 10), m: dv.getUint16(i + 12), full: bytes[i + 14] >> 7 } : null; };
+        const hw = muxMP4({ video: { codec: 'avc', width: 640, height: 360, description: avcC, colorSpace: { primaries: 'bt709', transfer: 'iec61966-2-1', matrix: 'bt709', fullRange: true }, samples: bf } });
+        const cHw = colrOf(hw);
+        check('colr carries the encoder\'s full range and sRGB transfer', cHw && cHw.p === 1 && cHw.t === 13 && cHw.m === 1 && cHw.full === 1, JSON.stringify(cHw));
+        const cDef = colrOf(b2);
+        check('colr without a reported colour space is BT.709 limited range', cDef && cDef.p === 1 && cDef.t === 1 && cDef.m === 1 && cDef.full === 0, JSON.stringify(cDef));
+        check('nclx maps limited-range BT.709 from the software encoder', JSON.stringify(nclx({ primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false })) === JSON.stringify({ primaries: 1, transfer: 1, matrix: 1, fullRange: false }));
     }
 
     group('ZIP, WAV, GIF, .cube');

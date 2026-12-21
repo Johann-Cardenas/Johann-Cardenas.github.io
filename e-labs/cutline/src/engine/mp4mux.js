@@ -124,9 +124,30 @@ function videoEntry(w, v) {
             else w.box(cfg, () => w.bytes(v.description));
         }
         w.box('pasp', () => { w.u32(1); w.u32(1); });
-        // colour: BT.709, limited range — what the encoder produces from sRGB canvas
-        w.box('colr', () => { w.str('nclx'); w.u16(1); w.u16(1); w.u16(1); w.u8(0); });
+        const c = nclx(v.colorSpace);
+        w.box('colr', () => { w.str('nclx'); w.u16(c.primaries); w.u16(c.transfer); w.u16(c.matrix); w.u8(c.fullRange ? 0x80 : 0); });
     });
+}
+
+/* WebCodecs VideoColorSpace names -> ISO/IEC 23091-2 code points. */
+const PRIMARIES = { bt709: 1, bt470bg: 5, smpte170m: 6, bt2020: 9, smpte432: 12 };
+const TRANSFER = { bt709: 1, smpte170m: 6, linear: 8, 'iec61966-2-1': 13, pq: 16, hlg: 18 };
+const COEFFS = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6, 'bt2020-ncl': 9 };
+
+/**
+ * The colr box must describe the stream as the encoder wrote it. A box that
+ * disagrees with the stream's own VUI (Chrome's hardware encoder writes full
+ * range, its software encoder limited range) shows wrong levels in players
+ * that trust the container. Without a reported colour space: BT.709 limited.
+ */
+export function nclx(cs) {
+    if (!cs) return { primaries: 1, transfer: 1, matrix: 1, fullRange: false };
+    return {
+        primaries: PRIMARIES[cs.primaries] ?? 1,
+        transfer: TRANSFER[cs.transfer] ?? 1,
+        matrix: COEFFS[cs.matrix] ?? 1,
+        fullRange: !!cs.fullRange
+    };
 }
 
 function descriptor(w, tag, body) {

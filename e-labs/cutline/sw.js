@@ -4,7 +4,7 @@
    CDN model weights are left to the browser's HTTP cache and the
    libraries' own caches. Media never passes through here: it lives in
    IndexedDB. */
-const CACHE = 'cutline-v1.3.1';
+const CACHE = 'cutline-v1.4';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

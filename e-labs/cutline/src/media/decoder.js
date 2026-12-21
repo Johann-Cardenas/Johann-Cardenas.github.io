@@ -15,12 +15,16 @@ import { waitMs } from '../export/pace.js';
 export async function probeMp4(blob) {
     try {
         const buf = await blob.arrayBuffer();
-        const r = parseMp4(buf);
+        // phones write an edit list into every clip with B-frames (and Photos trims with one): accept the simple forms
+        const r = parseMp4(buf, { simpleEdits: true });
         if (!r.ok) return null;
         const d = displaySize(r.track);
         return { buffer: buf, track: r.track, fps: measuredFps(r.track), width: d.width, height: d.height, rotationDeg: r.track.rotationDeg, mirrored: r.track.mirrored };
     } catch { return null; }
 }
+
+/** Decoded-but-unused plus submitted frames one lane may hold (see frameAtOnce). */
+const MAX_AHEAD = 4;
 
 /** WebCodecs source for one clip lane. */
 export class CodecSource {
@@ -40,8 +44,12 @@ export class CodecSource {
         this.config = config;
         const t = probe.track;
         this.bytes = new Uint8Array(probe.buffer);
-        const minCts = Math.min(...t.samples.map((s) => s.cts));
-        this.samples = t.samples.map((s) => ({ ...s, pts: (s.cts - minCts) / t.timescale, dur: s.duration / t.timescale }));
+        // presentation time as a player computes it: the edit's start is time 0 (after any empty lead-in);
+        // without an edit, the earliest frame is time 0
+        const e = t.edit;
+        const zero = e ? e.mediaTime : Math.min(...t.samples.map((s) => s.cts));
+        const lead = e ? e.delay : 0;
+        this.samples = t.samples.map((s) => ({ ...s, pts: (s.cts - zero) / t.timescale + lead, dur: s.duration / t.timescale }));
         this.frameDur = 1 / (probe.fps || 30);
         this.queue = [];
         this.next = 0;
@@ -117,12 +125,16 @@ export class CodecSource {
 
     async frameAtOnce(t) {
         if (this.error) throw this.error;
-        const eps = this.frameDur * 0.25;
+        // the frame NEAREST to t (ties to the earlier one), as a <video> seek to mid-frame and ffmpeg's fps
+        // conversion choose. "The last frame started by t" judders on phone clips: a few ms of timestamp jitter
+        // flips a frame between repeated and skipped.
+        const eps = this.frameDur * 0.5;
         const pick = () => {
             let best = null;
-            for (const q of this.queue) if (q.pts <= t + eps) best = q;
+            for (const q of this.queue) if (!best || Math.abs(q.pts - t) < Math.abs(best.pts - t) - 1e-6) best = q;
             return best;
         };
+        // settled once a decoded frame lies more than half a frame past t: nothing later can be nearer
         const known = () => this.queue.some((q) => q.pts > t + eps) || (this.ended && this.queue.length);
         const first = this.queue[0];
         const lastFedPts = this.next > 0 ? this.samples[Math.min(this.next, this.samples.length) - 1].pts : -Infinity;
@@ -136,15 +148,20 @@ export class CodecSource {
         while (!known()) {
             if (this.error) throw this.error;
             if (this.next < this.samples.length) {
-                if (this.dec.decodeQueueSize < 6) this.feed(4);
+                // never hold more than a few decoded frames: a hardware decoder has an output pool of ~10 frames
+                // (measured: 12 held open and it stops, and flush() never returns), and every frame this lane
+                // keeps plus the clone it hands out takes a slot
+                if (this.queue.length + this.dec.decodeQueueSize < MAX_AHEAD) this.feed(1);
                 await this.waitOutput(this.dec.decodeQueueSize ? 60 : 5);
             } else if (!this.ended) {
-                await this.dec.flush().catch(() => {});
+                // a flush that never resolves (a hardware decoder whose output frames are all held) must not
+                // hang the export: give it the same 8 s as any other stall, then restart from the keyframe
+                const flushed = await Promise.race([this.dec.flush().then(() => true, () => true), waitMs(8000).then(() => false)]);
+                if (!flushed) throw new Error('decoder stalled (flush did not finish in 8 s)');
                 this.ended = true;
             } else break;
             // drop frames that are certainly behind
-            const keep = pick();
-            while (this.queue.length > 1 && this.queue[0] !== keep && this.queue[1].pts <= t + eps) this.queue.shift().f.close();
+            while (this.queue.length > 1 && this.queue[1].pts <= t + 1e-6) this.queue.shift().f.close();
             if (++guard > 20000) throw new Error('decoder stalled');
             if (this.dec.decodeQueueSize > 0 && performance.now() - this.lastOut > 8000) throw new Error('decoder stalled (no output for 8 s)');
         }

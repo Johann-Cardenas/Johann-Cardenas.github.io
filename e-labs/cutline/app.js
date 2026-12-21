@@ -7,7 +7,7 @@
    ============================================================ */
 
 import { App } from './src/ui/app-state.js';
-import { h, icon, btn, iconBtn, clear, toast, menu, pickFiles, download } from './src/ui/dom.js';
+import { h, icon, btn, iconBtn, clear, toast, menu, pickFiles, download, modal } from './src/ui/dom.js';
 import { TimelineView } from './src/ui/timeline-view.js';
 import { Preview } from './src/ui/preview.js';
 import { Inspector } from './src/ui/inspector.js';
@@ -25,6 +25,8 @@ import { duplicateClips, addMarker, placeClip, insertOnMain, trimClip, relayout,
 import { mat3inv, applyH } from './src/engine/geometry.js';
 import { FONTS } from './src/engine/catalog.js';
 import { store } from './src/media/store.js';
+import { buildProjectFile, readProjectFile, saveBlobAs } from './src/media/project-file.js';
+import { task } from './src/ai/ops.js';
 import { deepClone, uid } from './src/engine/util.js';
 import { makePreviewSegmenter, applyAutoColor, applyColorMatch, removeSilence, removeFillers, hookReport, trackFrom } from './src/ai/ops.js';
 
@@ -58,8 +60,9 @@ const undoBtn = iconBtn('undo', 'Undo (Ctrl+Z)', () => app.undo());
 const redoBtn = iconBtn('redo', 'Redo (Ctrl+Shift+Z)', () => app.redo());
 const top = h('div.cl-top', { role: 'toolbar', 'aria-label': 'Project' },
     h('div.cl-top__group', null,
-        iconBtn('folder-open', 'Projects', () => projectsDialog(app)),
-        nameInput, saveState),
+        iconBtn('folder-open', 'Projects in this browser', () => projectsDialog(app)),
+        nameInput, saveState,
+        btn('Save', (e) => { const r = e.currentTarget.getBoundingClientRect(); fileMenu(r.left, r.bottom + 4); }, { icon: 'save', title: 'Save the project to a file, or open one (Ctrl+Shift+S saves with media)', cls: 'cl-save-btn' })),
     h('div.cl-top__group', null,
         undoBtn, redoBtn,
         iconBtn('history', 'Version history', () => versionsDialog(app)),
@@ -136,6 +139,33 @@ let lastDur = 0;
 app.on('change', () => { const d = app.duration(); if (lastDur < 0.01 && d > 0.01) requestAnimationFrame(() => timeline.fit()); lastDur = d; });
 app.on('dirty', (d) => { saveState.className = 'cl-savestate' + (d ? ' is-dirty' : ''); clear(saveState).append(icon(d ? 'circle' : 'check'), d ? ' Editing' : ' Saved'); });
 
+/* ---------------- project files ---------------- */
+function fileMenu(x, y) {
+    menu(x, y, [
+        { label: 'Save in this browser now', icon: 'check', key: 'Ctrl+S', onClick: () => app.saveNow(`Saved ${new Date().toLocaleTimeString()}`).then(() => toast('Saved in this browser (also kept as a version).', 'success', 1600)) },
+        { label: 'Save project to a file, with media…', icon: 'save', key: 'Ctrl+Shift+S', onClick: () => app.saveToFile(true) },
+        { label: 'Save project to a file, without media', icon: 'file-alt', title: 'Small. Opening it on another device asks you to relink the media.', onClick: () => app.saveToFile(false) },
+        '-',
+        { label: 'Open a project file…', icon: 'folder-open', onClick: async () => { const [f] = await pickFiles({ accept: '.zip,.json,.cutline', multiple: false }); if (f) app.importAny([f]); } },
+        { label: 'Projects in this browser…', icon: 'th-large', onClick: () => projectsDialog(app) }
+    ]);
+}
+
+app.saveToFile = async (withMedia = true) => {
+    await app.saveNow();
+    const job = task(withMedia ? 'Preparing the project file…' : 'Saving the project file…');
+    try {
+        const r = await buildProjectFile(deepClone(app.p), app.lib, { withMedia, signal: job.signal, onProgress: (f) => job.progress(f, `Preparing the project file: ${Math.round(f * 100)}%`) });
+        job.done();
+        const how = await saveBlobAs(r.blob, r.name, download);
+        if (how === 'cancelled') return;
+        const mb = (r.bytes / 1048576).toFixed(r.bytes > 1048576 * 10 ? 0 : 1);
+        toast(`${how === 'saved' ? 'Saved' : 'Downloaded'} ${r.name} (${mb} MB${withMedia ? `, ${r.media} file${r.media === 1 ? '' : 's'}` : ''}). Open it later with Save > Open a project file.` + (r.missing.length ? ` ${r.missing.length} media file(s) were not in this browser and are not included.` : ''), r.missing.length ? 'warn' : 'success', 7000);
+    } catch (e) {
+        job.done(/cancel/i.test(e.message) ? 'Cancelled.' : 'Could not save the project file: ' + e.message, /cancel/i.test(e.message) ? 'info' : 'error');
+    }
+};
+
 /* ---------------- app methods used by panels ---------------- */
 app.importAny = async (files) => {
     const media = [];
@@ -160,33 +190,27 @@ app.importAny = async (files) => {
 };
 
 async function importBundle(file) {
-    // store-only ZIP written by Cutline: local headers carry sizes, so a linear walk is enough
-    const buf = new Uint8Array(await file.arrayBuffer());
-    const dv = new DataView(buf.buffer);
-    const files = {};
-    let o = 0;
-    const dec = new TextDecoder();
-    while (o + 30 <= buf.length && dv.getUint32(o, true) === 0x04034b50) {
-        const size = dv.getUint32(o + 18, true), nlen = dv.getUint16(o + 26, true), xlen = dv.getUint16(o + 28, true);
-        const name = dec.decode(buf.subarray(o + 30, o + 30 + nlen));
-        const start = o + 30 + nlen + xlen;
-        files[name] = buf.subarray(start, start + size);
-        o = start + size;
-    }
-    const pj = files['project.cutline.json'];
-    if (!pj) { toast('That ZIP is not a Cutline project bundle.', 'error'); return; }
-    const p = migrate(JSON.parse(dec.decode(pj)));
-    for (const [name, data] of Object.entries(files)) {
-        if (!name.startsWith('media/') || name.indexOf('__', 6) < 0) continue;
-        const id = name.slice(6, name.indexOf('__', 6));
-        const meta = p.media[id];
-        if (!meta) continue;
-        await store.putMedia(id, new Blob([data], { type: meta.mime || '' }), { name: meta.name, kind: meta.kind });
-        meta.stored = true;
-    }
-    p.id = uid('p');
-    await app.newProject(p);
-    toast(`Opened bundle "${p.name}".`, 'success');
+    const job = task('Opening the project file…');
+    try {
+        const r = await readProjectFile(file, { onProgress: (f) => job.progress(f, `Opening the project file: ${Math.round(f * 100)}%`) });
+        const p = r.project;
+        job.done();
+        // the same project is already in this browser: replace it with the file, or keep both
+        const here = await store.listProjects().then((l) => l.find((x) => x.id === p.id)).catch(() => null);
+        if (here) {
+            const choice = await new Promise((res) => modal('This project is already in this browser', h('p', null,
+                `"${here.name}" was last changed here on ${new Date(here.modified).toLocaleString()}. The file you opened is "${p.name}".`), {
+                actions: [{ label: 'Cancel', onClick: () => res(null) }, { label: 'Keep both', onClick: () => res('both') }, { label: 'Replace with the file', primary: true, onClick: () => res('replace') }],
+                onClose: () => res(null) }));
+            if (!choice) return;
+            if (choice === 'both') { p.id = uid('p'); p.name = `${p.name} (from file)`; }
+        }
+        // replacing the project that is open: load the file straight over it (newProject would save the open copy first)
+        if (app.p.id === p.id) { await app.load(p); await app.saveNow(); }
+        else await app.newProject(p);
+        store.persist().catch(() => {});
+        toast(`Opened "${p.name}"${r.withMedia ? ` with ${r.media} media file${r.media === 1 ? '' : 's'}` : ''}. It is saved in this browser too.`, 'success', 5000);
+    } catch (e) { job.done(e.message, 'error'); }
 }
 
 app.analyzeMusic = async (id) => {
@@ -408,6 +432,7 @@ document.addEventListener('keydown', (e) => {
     if (mod && k.toLowerCase() === 'y') { app.redo(); return done(); }
     if (mod && k.toLowerCase() === 'k') { openPalette(app); return done(); }
     if (mod && k.toLowerCase() === 'e') { exportDialog(app); return done(); }
+    if (mod && e.shiftKey && k.toLowerCase() === 's') { app.saveToFile(true); return done(); }
     if (mod && k.toLowerCase() === 's') { app.saveNow(`Saved ${new Date().toLocaleTimeString()}`).then(() => toast('Version saved.', 'success', 1200)); return done(); }
     if (mod && k.toLowerCase() === 'd') { const ids = app.selected().map((c) => c.id); if (ids.length) app.commit('Duplicate', (q) => { app.sel = new Set(duplicateClips(q, ids).map((c) => c.id)); }); return done(); }
     if (mod && e.altKey && k.toLowerCase() === 'c') { const c = app.primary(); if (c) { app.attrClipboard = timeline.clipboardAttrs = copyAttributes(c); toast('Attributes copied', 'info', 1000); } return done(); }

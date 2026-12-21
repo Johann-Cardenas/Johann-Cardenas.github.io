@@ -4,6 +4,8 @@
    two different moments), kept in step with the audio clock.
    ============================================================ */
 
+import { FrameServer } from './decoder.js';
+
 const MAX_ELEMENTS = 10;
 
 export class PreviewSources {
@@ -14,6 +16,40 @@ export class PreviewSources {
         this.segmenter = null;  // set by the cutout module: (L, image) -> mask|null
         this.playing = false;
         this.onFrame = null;
+        // paused or scrubbing: the export's own frame-exact decoder, so a still preview IS the exported frame
+        // (a <video> seek can land a few frames off; measured 3 frames on a 24 fps export)
+        this.exact = typeof VideoDecoder !== 'undefined' ? new FrameServer({ getProbe: async (id) => lib.probes.get(id) || null, getUrl: (id) => lib.url(id), getFps: (id) => (getProject().media[id] && getProject().media[id].fps) || 30 }) : null;
+        this.stills = new Map();   // clipId -> { time, image (ImageBitmap), rot, mirror, pending, want }
+    }
+
+    /** The exact frame for a paused clip, or null while it is being decoded (the <video> frame shows meanwhile). */
+    exactFrame(clipId, mediaId, t) {
+        if (!this.exact || !this.lib.probes.get(mediaId)) return null;   // no demux (WebM): the element is all there is
+        let st = this.stills.get(clipId);
+        if (!st) { st = { time: NaN, image: null, pending: false, want: t, mediaId }; this.stills.set(clipId, st); }
+        st.want = t;
+        if (st.image && st.mediaId === mediaId && Math.abs(st.time - t) < 1e-6) return st;
+        if (!st.pending) {
+            st.pending = true;
+            const run = async () => {
+                const at = st.want, mid = mediaId;
+                try {
+                    const f = await this.exact.frame(clipId, mid, at);
+                    if (f) {
+                        const bmp = await createImageBitmap(f.image);
+                        f.image.close();
+                        if (st.image) st.image.close();
+                        Object.assign(st, { image: bmp, time: at, mediaId: mid, rot: f.kind === 'codec' ? f.rot : 0, mirror: f.kind === 'codec' ? f.mirror : false });
+                    }
+                } catch { st.failed = true; }
+                if (!st.failed && Math.abs(st.want - at) > 1e-6 && !this.playing) return run();   // the playhead moved on: newest only
+                st.pending = false;
+                this.exact.trim(8000);
+                this.onFrame && this.onFrame();
+            };
+            run();
+        }
+        return st.image && st.mediaId === mediaId && Math.abs(st.time - t) < 1e-6 ? st : null;
     }
 
     element(clipId, mediaId) {
@@ -43,6 +79,8 @@ export class PreviewSources {
     }
 
     drop(clipId) {
+        const st = this.stills.get(clipId);
+        if (st && !st.pending) { if (st.image) st.image.close(); this.stills.delete(clipId); }
         const e = this.els.get(clipId);
         if (!e) return;
         e.alive = false;
@@ -105,13 +143,25 @@ export class PreviewSources {
 
     pauseAll() { for (const e of this.els.values()) if (!e.v.paused) e.v.pause(); }
 
+    /** Give back every hardware decoder (before an export); everything is recreated on the next frame. */
+    releaseAll() {
+        for (const id of [...this.els.keys()]) this.drop(id);
+        for (const [id, st] of [...this.stills]) if (!st.pending) { if (st.image) st.image.close(); this.stills.delete(id); }
+        if (this.exact) this.exact.close();
+    }
+
     /* ---------- compositor interface ---------- */
 
     frame(L) {
         const s = L.source;
         if (!s) return null;
         if (s.kind === 'video') {
-            const e = this.element(L.clipId === '__bg' ? '__bg' : L.clipId, s.mediaId);
+            const id = L.clipId === '__bg' ? '__bg' : L.clipId;
+            if (!this.playing) {
+                const st = this.exactFrame(id, s.mediaId, s.time);
+                if (st) return { key: 'x:' + id, image: st.image, w: st.image.width, h: st.image.height, stamp: 'exact:' + st.time, rot: st.rot, mirror: st.mirror };
+            }
+            const e = this.element(id, s.mediaId);
             if (!e) return null;
             if (!this.playing && Math.abs(e.v.currentTime - (s.time + e.half)) > 0.02) this.seek(e, s.time);
             if (e.v.readyState < 2) {

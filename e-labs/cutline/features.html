@@ -94,13 +94,14 @@
         <table>
             <tr><td>Project library, duplicates, rename, sort, thumbnails</td><td><span class="st st--yes">Built</span></td><td>IndexedDB; Projects dialog with search and sort.</td></tr>
             <tr><td>Auto-save and version history</td><td><span class="st st--yes">Built</span></td><td>Saves 1.2 s after each edit; a snapshot every 3 min and on Ctrl+S; restore keeps a "Before restore" copy.</td></tr>
+            <tr><td>Save a project to a file and open it again</td><td><span class="st st--yes">Built</span></td><td>Save &gt; "with media" (Ctrl+Shift+S) writes one .cutline.zip with the project, every media file and its LUTs (ZIP64 past 4 GB, built without copying the footage into memory); "without media" is small and asks for relinking. Opening one asks before replacing the same project in this browser.</td></tr>
             <tr><td>Unlimited undo/redo</td><td><span class="st st--yes">Built</span></td><td>300 steps; a drag is one step.</td></tr>
             <tr><td>Media import</td><td><span class="st st--part">Partial</span></td><td>Files, drag and drop, camera, paste, and direct file links from sites that allow downloads (CORS). Cloud drives only through the OS file picker.</td></tr>
             <tr><td>Import from a YouTube / TikTok / Instagram link</td><td><span class="st st--no">Not built</span></td><td>These sites serve no file at their links and lock their streams to their own players; ripping needs a server that would also receive your links, and their terms forbid it. Pasting such a link explains this and points to the legitimate routes (YouTube Studio download of your own uploads, the YouTube Audio Library).</td></tr>
             <tr><td>Bins, tags, colour tags, favourites, notes, metadata</td><td><span class="st st--yes">Built</span></td><td>Folders, tags, notes, licence, details.</td></tr>
             <tr><td>Smart media search</td><td><span class="st st--sub">Substitute</span></td><td>Searches names, tags, notes and spoken words from transcripts. No visual content search.</td></tr>
             <tr><td>Ideas / storyboard</td><td><span class="st st--yes">Built</span></td><td>Script, shot list, markers with review status (Notes panel).</td></tr>
-            <tr><td>Cloud sync, cross-device handoff</td><td><span class="st st--no">Not built</span></td><td>Needs an account and a server. Projects export as JSON or a ZIP bundle instead.</td></tr>
+            <tr><td>Cloud sync, cross-device handoff</td><td><span class="st st--no">Not built</span></td><td>Needs an account and a server. A project file (.cutline.zip) carries a project between browsers and computers instead.</td></tr>
             <tr><td>Proxy editing</td><td><span class="st st--part">Partial</span></td><td>Preview renders at reduced resolution (Auto/half/quarter); no transcoded proxies.</td></tr>
             <tr><td>Asset cleanup</td><td><span class="st st--yes">Built</span></td><td>Finds media no project uses; shows storage use.</td></tr>
         </table>

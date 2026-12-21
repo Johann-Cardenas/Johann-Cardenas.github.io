@@ -30,7 +30,7 @@ src/ai/       Whisper (transformers.js), MediaPipe vision, editing assistants
 src/export/   WebCodecs + MP4 export, GIF, PNG sequence, audio (WAV/MP3/AAC), stills
 src/ui/       panels, inspector, timeline, preview, dialogs, capture, palette,
               songs-shelf.js (My songs), beat-layout.js (the beat layout dialog)
-test/         node test/run.mjs — 636 checks, no dependencies; export-harness.html — frame-exact export check in a browser
+test/         node test/run.mjs — 652 checks, no dependencies; export-harness.html — frame-exact export check in a browser; make-fixtures.mjs — camera-like source clips (needs ffmpeg)
 tools/banner.html   draws the E-Labs card banner
 ```
 
@@ -40,9 +40,13 @@ tools/banner.html   draws the E-Labs card banner
 node test/run.mjs
 ```
 
-Export is checked in a browser, not in Node: serve the repository and open `test/export-harness.html?auto`. It exports barcoded test clips through the real exporter and reads every frame back (count, duration, which source frame, PSNR). Rerun it after changing the exporter, the decoders or the compositor (DECISIONS D25–D29).
+Export is checked in a browser, not in Node. Once, run `node test/make-fixtures.mjs` (needs ffmpeg) to make the camera-like clips (B-frames, 29.97 fps, variable frame rate, HEVC, rotation, long GOP) into `test/fixtures/`; then serve the repository and open `test/export-harness.html?auto` (`?only=<name>` for one case, `?only=matrix` for the quality matrix). Every case exports barcoded footage through the real exporter and checks: the frame count and track length; that each output frame shows the source frame the timeline asks for (no repeated or skipped frame); PSNR against an ideal render; that the editor's paused preview shows the same frame as the file; and that a `<video>` plays every frame in order. `?upload` also PUTs each file to the test server for ffmpeg. 42 cases, all passing at v1.4. Rerun it after changing the exporter, the decoders, the muxer or the compositor (DECISIONS D25–D38).
 
 The render suite fails if a catalogue entry (effect, transition, blend mode) has no shader or frame-plan case, so a menu item cannot silently render nothing.
+
+## Saving projects
+
+Every edit is saved in this browser 1.2 s later, and Ctrl+S keeps a named version. To keep a project safe outside the browser (cleared site data, another computer), use **Save > Save project to a file, with media** (Ctrl+Shift+S): one `.cutline.zip` with the project, every media file and its LUTs. Open it with **Save > Open a project file** or by dropping it on the page. See DECISIONS D37.
 
 ## My songs and beat layouts
 

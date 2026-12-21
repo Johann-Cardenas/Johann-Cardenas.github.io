@@ -11,7 +11,7 @@ import { planFrame, planSources, captionPagesFor } from '../engine/frameplan.js'
 import { projectDuration, ASPECTS } from '../engine/project.js';
 import { timelineBeats } from '../engine/timeline.js';
 import { muxMP4, aacConfig } from '../engine/mp4mux.js';
-import { outputSize, avcCodecFor, recommendedBitrate } from '../engine/platform.js';
+import { outputSize, avcCodecFor, hevcCodecFor, recommendedBitrate } from '../engine/platform.js';
 import { encodeGIF, encodeWAV, zipStore } from '../engine/formats.js';
 import { FrameServer } from '../media/decoder.js';
 import { deepClone } from '../engine/util.js';
@@ -45,8 +45,8 @@ export function capabilities() {
  */
 export async function pickVideoConfig(W, H, fps, bitrate, codecPref, force = {}) {
     const cands = [];
-    if (codecPref === 'hevc') cands.push({ codec: 'hvc1.1.6.L123.B0', kind: 'hevc', hevc: { format: 'hevc' } });
-    cands.push({ codec: avcCodecFor(W, H, fps), kind: 'avc', avc: { format: 'avc' } });
+    if (codecPref === 'hevc') cands.push({ codec: hevcCodecFor(W, H, fps, bitrate), kind: 'hevc', hevc: { format: 'hevc' } });
+    cands.push({ codec: avcCodecFor(W, H, fps, bitrate), kind: 'avc', avc: { format: 'avc' } });
     cands.push({ codec: 'avc1.640034', kind: 'avc', avc: { format: 'avc' } });
     cands.push({ codec: 'avc1.4d0034', kind: 'avc', avc: { format: 'avc' } });
     const hws = force.hardwareAcceleration ? [force.hardwareAcceleration] : ['prefer-hardware', 'no-preference', 'prefer-software'];
@@ -82,6 +82,9 @@ async function encodeAudio(channels, sr, conf) {
             const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
             chunks.push({ data, pts: chunk.timestamp, duration: chunk.duration || Math.round(1024 / sr * 1e6), key: true });
             if (meta && meta.decoderConfig && meta.decoderConfig.description && !description) description = new Uint8Array(meta.decoderConfig.description);
+            // what the encoder wrote into the stream (Chrome: hardware full range, software limited range);
+            // the container must say the same or Apple players and some transcoders show the wrong levels
+            if (meta && meta.decoderConfig && meta.decoderConfig.colorSpace && !colorSpace) { const c = meta.decoderConfig.colorSpace; colorSpace = c.toJSON ? c.toJSON() : { ...c }; }
         },
         error: (e) => { throw e; }
     });
@@ -192,7 +195,10 @@ export async function exportVideo(p0, lib, opts) {
     const N = Math.max(1, Math.round((b - a) * fps));
     const t0 = performance.now();
     let vconf = await pickVideoConfig(W, H, fps, bitrate, opts.codec, opts.encoder || {});
-    if (!vconf) return exportRealtime(p, lib, { ...opts, W, H, fps, a, b, bitrate });
+    // never slip into real-time recording when the browser HAS an encoder: a recording drops frames whenever
+    // the machine is busy, which is exactly a file that does not play smoothly. Say what to change instead.
+    if (!vconf && opts.allowRealtime) return exportRealtime(p, lib, { ...opts, W, H, fps, a, b, bitrate });
+    if (!vconf) throw new Error(`This browser's video encoder does not accept ${W}x${H} at ${fps} fps and ${(bitrate / 1e6).toFixed(1)} Mbps. Lower the resolution, frame rate or bitrate.`);
     let video;
     try { video = await encodeFrames(p, lib, { ...opts, W, H, fps, a, N, vconf }); }
     catch (e) {
@@ -217,7 +223,7 @@ export async function exportVideo(p0, lib, opts) {
         if (aconf) audio = await encodeAudio(ch, 48000, aconf);
     }
     opts.onProgress && opts.onProgress({ stage: 'mux', done: 0, total: 1 });
-    const bytes = muxMP4({ video: { codec: vconf.kind, width: W, height: H, description: video.description, samples: video.samples }, audio, comment: opts.comment || '' });
+    const bytes = muxMP4({ video: { codec: vconf.kind, width: W, height: H, description: video.description, colorSpace: video.colorSpace, samples: video.samples }, audio, comment: opts.comment || '' });
     return {
         blob: new Blob([bytes], { type: 'video/mp4' }), ext: 'mp4', width: W, height: H, fps, codec: vconf.cfg.codec, audioCodec: audio ? audio.codec : null,
         frames: N, seconds: (performance.now() - t0) / 1000, method: 'WebCodecs', encoder: `${vconf.cfg.hardwareAcceleration}, ${vconf.cfg.bitrateMode}`, retried: !!video.retried,
@@ -236,7 +242,7 @@ async function encodeFrames(p, lib, o) {
     const { W, H, fps, a, N, vconf } = o;
     const renderer = new FrameRenderer(p, lib, { W, H, fps, cutout: o.cutout, mix: o.mix });
     const samples = [];
-    let description = null, encError = null, lastOut = performance.now();
+    let description = null, colorSpace = null, encError = null, lastOut = performance.now();
     const enc = new VideoEncoder({
         output: (chunk, meta) => {
             lastOut = performance.now();
@@ -285,7 +291,7 @@ async function encodeFrames(p, lib, o) {
     if (samples.length !== N || pts.size !== N) throw new Error(`The encoder returned ${samples.length} of ${N} frames (${pts.size} distinct times).`);
     if (!description && vconf.kind !== 'vp9') throw new Error('The encoder gave no decoder configuration.');
     if (!samples[0].key) throw new Error('The first encoded frame is not a keyframe.');
-    return { samples, description, checked: true };
+    return { samples, description, colorSpace, checked: true };
 }
 
 /** Real-time fallback: draw frames on a timer into a captured canvas. */

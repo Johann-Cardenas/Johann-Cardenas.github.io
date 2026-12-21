@@ -7,7 +7,7 @@ import { rmsEnvelope } from '../src/engine/dsp.js';
 import { History } from '../src/engine/history.js';
 import { fillBeatTemplate, slotDurations, BEAT_TEMPLATES, placeTextTemplate, TEXT_TEMPLATES, projectToTemplate, projectFromTemplate, applyCaptionPreset } from '../src/engine/templates.js';
 import { toFCPXML } from '../src/engine/fcpxml.js';
-import { preflight, licenseCheck, safeRect, outputSize, avcCodecFor, recommendedBitrate, SAFE_ZONES, EXPORT_PRESETS } from '../src/engine/platform.js';
+import { preflight, licenseCheck, safeRect, outputSize, avcCodecFor, hevcCodecFor, recommendedBitrate, SAFE_ZONES, EXPORT_PRESETS } from '../src/engine/platform.js';
 import { EFFECTS, TRANSITIONS, LOOKS, CAPTION_PRESETS, TEXT_PRESETS } from '../src/engine/catalog.js';
 import { defaultCaptionStyle } from '../src/engine/project.js';
 
@@ -206,6 +206,10 @@ export default function run() {
         check('H.264 level 4.0 for 1080p30', avcCodecFor(1080, 1920, 30) === 'avc1.640028');
         check('H.264 level 4.2 for 1080p60', avcCodecFor(1080, 1920, 60) === 'avc1.64002a');
         check('H.264 level 5.1+ for 4K30', ['avc1.640033', 'avc1.640034'].includes(avcCodecFor(2160, 3840, 30)));
+        check('H.264 level rises with bitrate (40 Mbps 1080p30 is past level 4.0)', avcCodecFor(1080, 1920, 30, 40e6) === 'avc1.640029' && avcCodecFor(1080, 1920, 30, 16e6) === 'avc1.640028');
+        check('H.264 level covers the recommended bitrate at every preset size', [[1080, 1920, 30], [1080, 1920, 60], [2160, 3840, 30], [2160, 3840, 60], [720, 1280, 30]].every(([w, hh, f]) => { const br = recommendedBitrate(w, hh, f); const lv = parseInt(avcCodecFor(w, hh, f, br).slice(-2), 16); const cap = { 0x28: 25e6, 0x29: 62.5e6, 0x2a: 62.5e6, 0x32: 168.75e6, 0x33: 300e6, 0x34: 300e6 }[lv]; return br <= cap; }));
+        check('HEVC level 4 for 1080p30, 4.1 for 1080p60 or a higher bitrate, 5.0 for 4K30, 5.1 for 4K60', hevcCodecFor(1080, 1920, 30, 10e6) === 'hvc1.1.6.L120.B0' && hevcCodecFor(1080, 1920, 30, 16e6) === 'hvc1.1.6.L123.B0' && hevcCodecFor(1080, 1920, 60, 20e6) === 'hvc1.1.6.L123.B0' && hevcCodecFor(2160, 3840, 30, 20e6) === 'hvc1.1.6.L150.B0' && hevcCodecFor(2160, 3840, 60, 35e6) === 'hvc1.1.6.L153.B0');
+        check('HEVC prefers main tier up to level 5.1, then the high tier of the lowest fitting level (4K30 at 64 Mbps: H150, not level 6.2)', hevcCodecFor(2160, 3840, 30, 64e6) === 'hvc1.1.6.H150.B0' && hevcCodecFor(1080, 1920, 30, 40e6) === 'hvc1.1.6.L153.B0');
         check('bitrate grows with pixels and fps', recommendedBitrate(2160, 3840, 30) > recommendedBitrate(1080, 1920, 30) && recommendedBitrate(1080, 1920, 60) > recommendedBitrate(1080, 1920, 30));
         check('every export preset maps to a size', Object.values(EXPORT_PRESETS).every((e) => outputSize(e.aspect, e.resolution).width > 0));
         check('catalogue sizes', Object.keys(EFFECTS).length >= 30 && Object.keys(TRANSITIONS).length >= 25 && Object.keys(LOOKS).length >= 12);
