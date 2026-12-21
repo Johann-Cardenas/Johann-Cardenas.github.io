@@ -94,9 +94,23 @@ function rangeFor(app, st) {
 function sourceNote(app, st) {
     if (!st || !(st.codec + st.element)) return null;
     const name = (id) => (app.p.media[id] && app.p.media[id].name) || 'a clip';
-    if (st.repeated) return h('p.cl-note.cl-warn', null, icon('exclamation-triangle'),
-        ` ${st.repeated} source frame${st.repeated === 1 ? ' was' : 's were'} repeated (in ${st.repeatedIn.map(name).join(', ')}), so motion there is not smooth.` +
-        (st.fallbacks.length ? ` ${st.fallbacks.map((f) => `${name(f.mediaId)}: ${f.why}`).join('; ')}.` : '') + ' Export again; if it repeats, note the phone and its camera settings (resolution, frame rate, HDR) for the bug report.');
+    if (st.repeated) {
+        // what was asked for and what came back, per file: the details a bug report needs (see sourceDetails)
+        const details = sourceDetails(app, st);
+        console.warn('Cutline export: source frames misread', details);
+        const offs = (st.repeatedAt || []).filter((r) => r.offMs !== null).map((r) => r.offMs);
+        return h('div', null,
+            h('p.cl-note.cl-warn', null, icon('exclamation-triangle'),
+                ` ${st.repeated} source frame${st.repeated === 1 ? ' was' : 's were'} repeated (in ${st.repeatedIn.map(name).join(', ')}), so motion there is not smooth.` +
+                (st.fallbacks.length ? ` ${st.fallbacks.map((f) => `${name(f.mediaId)}: ${f.why}`).join('; ')}.` : '') +
+                (offs.length ? ` Decoder frame vs. file: ${offs.slice(0, 6).map((o) => `${o > 0 ? '+' : ''}${o} ms`).join(', ')}.` : '') +
+                ' Copy the details for the bug report.'),
+            btn('Copy details', async () => {
+                const text = JSON.stringify(details, null, 1);
+                try { await navigator.clipboard.writeText(text); toast('Export details copied', 'ok'); }
+                catch { download(new Blob([text], { type: 'application/json' }), 'cutline-export-details.json'); }
+            }, { icon: 'clipboard', title: 'Per-file timing tables and the first misread frames, as JSON' }));
+    }
     const held = st.held ? h('p.cl-note', null, icon('info-circle'),
         ` ${st.held} frame${st.held === 1 ? '' : 's'} repeat the one before because the clip itself has no frame there (${st.heldIn.map(name).join(', ')}). ` +
         'Phones record fewer frames in low light (on an iPhone: the Auto FPS setting under Settings > Camera > Record Video); the export matches the original.') : null;
@@ -104,6 +118,20 @@ function sourceNote(app, st) {
     if (st.element) return h('p.cl-note', null, icon('info-circle'),
         ` ${st.element} of ${st.codec + st.element} source frames were read through the browser's player, which is slower but still frame-exact (${st.fallbacks.map((f) => `${name(f.mediaId)}: ${f.why}`).join('; ')}).`);
     return h('p.cl-note.cl-ok', null, icon('check-circle'), ` Every source frame read exactly (${st.codec} frames, no repeats).`);
+}
+
+/** Export source stats with clip names in place of media ids, for a bug report. */
+function sourceDetails(app, st) {
+    const name = (id) => (app.p.media[id] && app.p.media[id].name) || id;
+    const files = {};
+    for (const [id, f] of Object.entries(st.files || {})) files[name(id)] = f;
+    return {
+        app: 'Cutline', browser: navigator.userAgent, fps: app.p.canvas.fps,
+        read: { exact: st.codec, player: st.element, misread: st.repeated, held: st.held },
+        fallbacks: st.fallbacks.map((f) => ({ file: name(f.mediaId), why: f.why })),
+        misreads: (st.repeatedAt || []).map((r) => ({ ...r, mediaId: undefined, file: name(r.mediaId) })),
+        files
+    };
 }
 
 async function startExport(app, st) {

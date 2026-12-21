@@ -408,6 +408,9 @@ export const CASES = [
     { name: 'iPhone 4K60 HDR (HEVC Main 10 HLG .mov) into a 1080p30 export', src: { fixture: 'iphone_4k60_hevc10_hlg' }, clips: [{ in: 0, out: 2.9 }], sampleEvery: 5, minPsnr: 0, minDetail: 0 },
     { name: 'iPhone 4K60 HDR, 60 fps project, cuts', src: { fixture: 'iphone_4k60_hevc10_hlg' }, clips: [{ in: 1.2, out: 2.4 }, { in: 0.2, out: 0.9 }], projectFps: 60, sampleEvery: 6, minPsnr: 0, minDetail: 0 },
     { name: 'iPhone HDR, trimmed into three cuts', src: { fixture: 'iphone_hevc10_hlg_portrait' }, clips: [{ in: 2.1, out: 3.3 }, { in: 0.4, out: 1.0 }, { in: 3.6, out: 4.8 }], sampleEvery: 5, minPsnr: 0, minDetail: 0 },
+    // what a beat layout + slot filler builds: many short cuts, mid-GOP, each retimed to its slot, 60 fps project
+    { name: 'beat slots: iPhone HDR 30 fps, retimed short cuts, 60 fps project', src: { fixture: 'iphone_hevc10_hlg_portrait' }, clips: [{ in: 0.3, out: 0.95, speed: 1.13 }, { in: 2.2, out: 2.7, speed: 0.87 }, { in: 1.05, out: 1.8, speed: 1.29 }, { in: 3.1, out: 3.5, speed: 0.71 }, { in: 4.0, out: 4.85, speed: 1.41 }, { in: 0.6, out: 1.1, speed: 0.93 }, { in: 2.9, out: 3.6, speed: 1.07 }], projectFps: 60, sampleEvery: 8, minPsnr: 0, minDetail: 0 },
+    { name: 'beat slots: H.264 29.97 B-frames, retimed short cuts, 60 fps project', src: { fixture: 'iphone_h264_2997_bframes' }, clips: [{ in: 0.3, out: 0.95, speed: 1.13 }, { in: 2.2, out: 2.7, speed: 0.87 }, { in: 1.05, out: 1.8, speed: 1.29 }, { in: 3.1, out: 3.5, speed: 0.71 }, { in: 4.0, out: 4.85, speed: 1.41 }], projectFps: 60, sampleEvery: 8 },
     { name: '25 fps, 10 s GOP, cuts far from keyframes, 25 fps project', src: { fixture: 'pal25_long_gop' }, clips: [{ in: 6.2, out: 7.4 }, { in: 3.1, out: 4.5 }, { in: 8.0, out: 9.8 }], projectFps: 25, sampleEvery: 5 },
     { name: '1080 source exported at 4K', src: { w: 1080, h: 1920, fps: 30, seconds: 2 }, clips: [{ in: 0, out: 2 }], resolution: 2160, sampleEvery: 6, minDetail: 20 }
 ];

@@ -251,7 +251,7 @@ export class FrameServer {
         this.lanes = new Map();
         // what the export actually read: frames from the exact decoder, from the browser's player, files that had
         // to fall back, and source frames repeated where the timeline had moved on by a whole source frame
-        this.stats = { codec: 0, element: 0, fallbacks: [], repeated: 0, repeatedIn: [], repeatedAt: [], held: 0, heldIn: [], heldAt: [] };
+        this.stats = { codec: 0, element: 0, fallbacks: [], repeated: 0, repeatedIn: [], repeatedAt: [], held: 0, heldIn: [], heldAt: [], files: {} };
     }
     async lane(key, mediaId) {
         let l = this.lanes.get(key);
@@ -260,6 +260,7 @@ export class FrameServer {
         let src = probe ? await CodecSource.create(probe) : null;
         if (!src) { src = new ElementSource(this.getUrl(mediaId), (probe && probe.fps) || this.getFps(mediaId)); this.noteFallback(mediaId, probe ? 'decoder refused the file' : 'not an MP4/MOV the exact decoder reads'); }
         l = { src, mediaId, used: 0, fps: (probe && probe.fps) || this.getFps(mediaId) || 30, lastT: null, lastId: null };
+        if (src instanceof CodecSource && !this.stats.files[mediaId]) this.stats.files[mediaId] = describeSource(src);
         this.lanes.set(key, l);
         return l;
     }
@@ -290,7 +291,11 @@ export class FrameServer {
         const note = (kind) => {
             this.stats[kind]++;
             const at = kind === 'repeated' ? 'repeatedAt' : 'heldAt';
-            if (this.stats[at].length < 12) this.stats[at].push({ t: +t.toFixed(4), id, want: codec ? +l.src.nearestPts(t).toFixed(6) : null });
+            if (this.stats[at].length < 12) {
+                const want = codec ? l.src.nearestPts(t) : null;
+                // got/want in ms: a constant offset means the decoder relabels frames; ~one frame means a real misread
+                this.stats[at].push({ mediaId, t: +t.toFixed(4), id: +(+id).toFixed(6), want: want === null ? null : +want.toFixed(6), offMs: want === null ? null : +((id - want) * 1000).toFixed(3) });
+            }
             const inn = kind === 'repeated' ? 'repeatedIn' : 'heldIn';
             if (!this.stats[inn].includes(mediaId)) this.stats[inn].push(mediaId);
         };
@@ -306,6 +311,18 @@ export class FrameServer {
         for (const [k, l] of this.lanes) if (now - l.used > ms) { l.src.close(); this.lanes.delete(k); }
     }
     close() { for (const l of this.lanes.values()) l.src.close(); this.lanes.clear(); }
+}
+
+/** What a bug report needs to know about a clip the exact decoder read: its timing table, not its pixels. */
+function describeSource(src) {
+    const t = src.probe.track, steps = new Map();
+    for (const x of t.samples) steps.set(x.duration, (steps.get(x.duration) || 0) + 1);
+    return {
+        codec: src.config.codec, size: `${t.width}x${t.height}`, fps: +(src.probe.fps || 0).toFixed(3), timescale: t.timescale, frames: t.samples.length,
+        keyframes: t.samples.filter((x) => x.sync).length, edit: t.edit || null, firstPts: +src.ptsSorted[0].toFixed(6),
+        // sample durations in track units and how often each occurs (phones jitter; ffmpeg does not)
+        durations: [...steps].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([d, n]) => `${d}x${n}`).join(' ')
+    };
 }
 
 /** Sample frames for analysis (shots, stabilization, tracking, thumbnails). */
