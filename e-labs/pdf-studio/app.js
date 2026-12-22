@@ -14,6 +14,7 @@ const C = globalThis.PDFStudioCore,
   P = globalThis.PDFLib;
 C.setFontLoader(Premium.loadFont);
 const X = globalThis.PDFStudioPremium;
+const T = globalThis.PDFStudioTools;
 const tools = [
   {
     id: "merge",
@@ -288,13 +289,39 @@ const tools = [
     description:
       "Use QPDF to rebuild structural tables and compress streams in a readable PDF. Recovery is best-effort; missing content and severely damaged files cannot be reconstructed.",
   },
+  {
+    id: "sanitize",
+    name: "Remove hidden data",
+    category: "advanced",
+    short: "Share the page, not its history.",
+    description:
+      "Remove document information, XMP metadata, JavaScript and launch actions, automatic actions, embedded files, page thumbnails, private application data and unreferenced objects from one original PDF. Optionally remove annotations and links, or flatten form fields. Page content is kept as it is.",
+  },
+  {
+    id: "attachments",
+    name: "Attachments",
+    category: "edit",
+    short: "Everything that travels with it.",
+    description:
+      "List the files embedded in your PDFs and download one or all of them, or attach new files to one original PDF. Attached files are stored unchanged.",
+  },
+  {
+    id: "extract-images",
+    name: "Extract images",
+    category: "convert",
+    short: "The pictures, as they were placed.",
+    description:
+      "Save the raster images embedded in the selected pages to a ZIP. JPEG and JPEG 2000 images are copied byte for byte; RGB, grayscale and indexed images are saved as PNG. A report lists anything skipped.",
+  },
 ];
+// Category colours: one OKLCH band (tint L 0.966 C 0.028, tone L 0.555 C 0.135),
+// hues spread around the wheel; organize shares the primary's hue.
 const tones = {
-  organize: ["#eef0ff", "#6d78cb"],
-  edit: ["#edf5f0", "#629d83"],
-  convert: ["#fff3e9", "#c69365"],
-  optimize: ["#f3edfa", "#a082bb"],
-  advanced: ["#edf3fa", "#5689ab"],
+  organize: ["#f0f2ff", "#6866bf"],
+  edit: ["#e7faea", "#258846"],
+  convert: ["#ffefe2", "#ad5907"],
+  optimize: ["#ffedfa", "#a54f8c"],
+  advanced: ["#e0f9ff", "#0082ab"],
 };
 let tool = tools[0],
   category = "all",
@@ -362,6 +389,9 @@ const conciseCopy = {
   blank: "Find and omit visually blank pages.",
   web: "Prepare a PDF for progressive loading.",
   repair: "Rebuild readable PDF structures.",
+  sanitize: "Strip metadata, scripts and embedded files.",
+  attachments: "List, extract or add embedded files.",
+  "extract-images": "Save embedded images as files.",
 };
 const cautions = {
   "pdf-word": "Text only. Layout and images are not preserved.",
@@ -376,8 +406,11 @@ const cautions = {
   protect: "No password recovery. Keep your password.",
   unlock: "Enter the password before adding the file.",
   blank: "Faint content may be removed. Review the report.",
-  metadata: "Basic metadata only. Hidden content remains.",
+  metadata: "Basic metadata only. Use Remove hidden data for the rest.",
   repair: "Best effort. Missing content cannot be restored.",
+  sanitize: "Hidden data only. Visible page content is not checked.",
+  attachments: "Attached files are not scanned. Open them with care.",
+  "extract-images": "CMYK, JBIG2 and fax images are listed, not converted.",
 };
 let draggedPageId = null,
   previewZoom = 1;
@@ -391,7 +424,17 @@ function actionLabel() {
       repair: "Recover PDF",
       blank: "Remove blanks",
       web: "Optimize PDF",
+      sanitize: "Remove hidden data",
+      "extract-images": "Extract images",
+      attachments:
+        $("attach-mode")?.value === "attach" ? "Attach files" : "Extract all",
     }[tool.id] || "Export"
+  );
+}
+function renderRunLabel() {
+  $("run").replaceChildren(
+    document.createTextNode(actionLabel()),
+    uiIcon("right"),
   );
 }
 function updateCaution() {
@@ -507,6 +550,17 @@ const iconPaths = {
     "M12 2c-6 6-6 14 0 20",
   ],
   repair: ["m14 5 5-2-2 5-3 1-8 10-3-3 10-8z"],
+  sanitize: ["M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z", "m9 12 2 2 4-4"],
+  attachments: [
+    "m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4L14.5 7",
+  ],
+  "extract-images": [
+    "M3 4h12v10H3z",
+    "m5 12 3-4 2 3 2-2 3 3",
+    "M7 7h.01",
+    "M19 9v11",
+    "m15.5 16.5 3.5 3.5 3.5-3.5",
+  ],
 };
 function toolIcon(id) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -560,6 +614,7 @@ function status(message, error = false) {
   $("status").classList.toggle("error", error);
 }
 function sizes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
   return bytes < 1024 * 1024
     ? `${(bytes / 1024).toFixed(1)} KB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -567,15 +622,20 @@ function sizes(bytes) {
 function renderTools() {
   const grid = $("tool-grid");
   grid.replaceChildren();
-  const filtered = tools.filter(
-    (t) =>
-      (category === "all" ||
-        t.category === category ||
-        (category === "favorites" && favorites.has(t.id))) &&
-      `${t.name} ${t.short} ${t.description}`
-        .toLowerCase()
-        .includes($("search").value.toLowerCase()),
-  );
+  const query = $("search").value.trim().toLowerCase();
+  // Name matches first, then tools that only mention the words in their copy.
+  const filtered = tools
+    .filter(
+      (t) =>
+        (category === "all" ||
+          t.category === category ||
+          (category === "favorites" && favorites.has(t.id))) &&
+        `${t.name} ${t.short} ${t.description}`.toLowerCase().includes(query),
+    )
+    .sort(
+      (a, b) =>
+        b.name.toLowerCase().includes(query) - a.name.toLowerCase().includes(query),
+    );
   const compact = category === "all" && !$("search").value && !catalogExpanded;
   $("show-all-tools").hidden = category !== "all" || !!$("search").value;
   $("show-all-tools").textContent = catalogExpanded
@@ -1158,11 +1218,8 @@ function chooseTool(next) {
           : "Add your files, choose the pages you need, adjust the settings, then export your finished work.";
   $("load-example").hidden =
     ["images-pdf", "word-pdf", "forms"].includes(tool.id) || !!sources.length;
-  $("run").replaceChildren(
-    document.createTextNode(actionLabel()),
-    uiIcon("right"),
-  );
   $("options").replaceChildren();
+  renderRunLabel();
   closePreview();
   const imageMode = tool.id === "images-pdf",
     textMode = tool.id === "word-pdf";
@@ -1180,8 +1237,21 @@ function chooseTool(next) {
     select("Split mode", "split-mode", [
       ["each", "One PDF per selected page"],
       ["groups", "Groups of pages"],
+      ["ranges", "Custom ranges"],
+      ["bookmarks", "Top-level bookmarks"],
     ]);
     field("Pages per group", "group-size", "2", "number");
+    const ranges = field("Ranges · one PDF each", "split-ranges", "", "text", " ");
+    ranges.placeholder = "1-3, 5, 8-";
+    ranges.autocomplete = "off";
+    ranges.spellcheck = false;
+    ranges.title =
+      "Page numbers in the current order. 8- runs to the last page; ranges may repeat pages.";
+    ranges.addEventListener("input", updateSplitOptions);
+    const sections = el("p", "option-note split-sections");
+    sections.id = "split-sections";
+    $("options").append(sections);
+    $("split-mode").addEventListener("change", updateSplitOptions);
   }
   if (tool.id === "compress")
     select("Compression", "compression", [
@@ -1540,6 +1610,45 @@ function chooseTool(next) {
     $("options").append(fields);
     renderFormFields();
   }
+  if (tool.id === "sanitize") {
+    checkbox("Also remove annotations and links", "sanitize-annotations").title =
+      "Comments, highlights, stamps and links. Form fields are handled separately.";
+    checkbox("Flatten form fields", "sanitize-forms").title =
+      "Draw current field values into the page and remove the fillable fields.";
+    const found = el("div", "inventory");
+    found.id = "hidden-data";
+    found.setAttribute("aria-live", "polite");
+    $("options").append(found);
+    for (const id of ["sanitize-annotations", "sanitize-forms"])
+      $(id).addEventListener("change", renderHiddenData);
+  }
+  if (tool.id === "attachments") {
+    select("Action", "attach-mode", [
+      ["extract", "Extract all · ZIP"],
+      ["attach", "Attach files to the PDF"],
+    ]);
+    const picker = el("label", "secondary file-button attach-picker"),
+      input = el("input");
+    picker.id = "attach-picker";
+    picker.append(uiIcon("plus"), document.createTextNode("Choose files"));
+    input.type = "file";
+    input.multiple = true;
+    input.id = "attach-files";
+    input.addEventListener("change", () => addPendingAttachments(input));
+    picker.append(input);
+    const list = el("div", "inventory");
+    list.id = "attachment-list";
+    $("options").append(picker, list);
+    $("attach-mode").addEventListener("change", () => {
+      renderRunLabel();
+      renderAttachments();
+    });
+  }
+  if (tool.id === "extract-images") {
+    const found = el("div", "inventory");
+    found.id = "image-inventory";
+    $("options").append(found);
+  }
   if (
     ![
       "images-pdf",
@@ -1550,6 +1659,8 @@ function chooseTool(next) {
       "unlock",
       "web",
       "repair",
+      "sanitize",
+      "attachments",
     ].includes(tool.id)
   )
     field(
@@ -1603,10 +1714,256 @@ function chooseTool(next) {
       }
     });
   updateEditOptions();
+  renderRunLabel();
+  renderInventories();
   renderRecipe();
   renderTools();
   updateSummary();
   status(sources.length ? "Ready." : "Add files to start.");
+}
+function checkbox(label, id) {
+  const wrap = el("label", "field check-field"),
+    input = el("input");
+  input.type = "checkbox";
+  input.id = id;
+  wrap.append(input, document.createTextNode(label));
+  $("options").append(wrap);
+  return wrap;
+}
+function inventory(rows, empty) {
+  if (!rows.length) return el("p", "option-note", empty);
+  const list = el("ul", "inventory-list");
+  for (const [label, count, action] of rows) {
+    const item = el("li");
+    item.append(el("span", "", label));
+    if (count !== undefined && count !== null) item.append(el("b", "", String(count)));
+    if (action) item.append(action);
+    list.append(item);
+  }
+  return list;
+}
+const outlineCache = new WeakMap(),
+  attachmentCache = new WeakMap();
+function sourceOutline(source) {
+  if (!outlineCache.has(source)) {
+    let starts = [];
+    try {
+      starts = source.kind === "pdf" ? T.outlineStarts(source.doc) : [];
+    } catch {
+      starts = [];
+    }
+    outlineCache.set(source, starts);
+  }
+  return outlineCache.get(source);
+}
+function bookmarkPlan(entries) {
+  const starts = sources.flatMap((source) =>
+    sourceOutline(source)
+      .filter((start) => start.index !== null)
+      .map((start) => ({ key: `${source.id}:${start.index}`, title: start.title })),
+  );
+  return T.bookmarkGroups(
+    entries.map((entry) => `${entry.source.id}:${entry.index}`),
+    starts,
+  );
+}
+function updateSplitOptions() {
+  if (tool.id !== "split" || !$("split-mode")) return;
+  const mode = value("split-mode"),
+    input = $("split-ranges"),
+    hint = input.parentElement.querySelector("small");
+  $("group-size").parentElement.hidden = mode !== "groups";
+  input.parentElement.hidden = mode !== "ranges";
+  // Custom ranges name their own pages, so the selection field has no effect.
+  if ($("page-ranges")) $("page-ranges").parentElement.hidden = mode === "ranges";
+  let message = "",
+    invalid = false;
+  if (mode === "ranges" && input.value.trim() && pages.length) {
+    try {
+      const count = T.parseSplitRanges(input.value, pages.length).length;
+      message = `${count} PDF${count === 1 ? "" : "s"}`;
+    } catch (error) {
+      message = error.message;
+      invalid = true;
+    }
+  }
+  hint.textContent = message;
+  hint.classList.toggle("error", invalid);
+  input.setAttribute("aria-invalid", String(invalid));
+  const sections = $("split-sections");
+  sections.hidden = mode !== "bookmarks" || !pages.length;
+  if (!sections.hidden) {
+    try {
+      const count = bookmarkPlan(pages.filter((page) => page.selected)).length;
+      sections.textContent = `${count} section${count === 1 ? "" : "s"}`;
+      sections.classList.remove("error");
+    } catch (error) {
+      sections.textContent = error.message;
+      sections.classList.add("error");
+    }
+  }
+}
+let hiddenScan = 0;
+async function renderHiddenData() {
+  const host = $("hidden-data");
+  if (!host) return;
+  const scan = ++hiddenScan;
+  if (sources.length !== 1 || sources[0].kind !== "pdf") {
+    host.replaceChildren(
+      el("p", "option-note", sources.length ? "Use exactly one PDF." : ""),
+    );
+    return;
+  }
+  if (sources[0].size > 60 * 1024 * 1024) {
+    host.replaceChildren(el("p", "option-note", "Findings appear in the report after export."));
+    return;
+  }
+  host.setAttribute("aria-busy", "true");
+  try {
+    await new Promise((resolve) => setTimeout(resolve));
+    const doc = await P.PDFDocument.load(sources[0].bytes.slice(), {
+      updateMetadata: false,
+    });
+    const rows = T.removeHiddenData(doc, {
+      annotations: $("sanitize-annotations")?.checked,
+      forms: $("sanitize-forms")?.checked,
+    });
+    if (scan !== hiddenScan || !host.isConnected) return;
+    host.replaceChildren(
+      el("strong", "inventory-title", "Found"),
+      inventory(
+        rows.map((row) => [row.label, row.count]),
+        "Nothing hidden found.",
+      ),
+    );
+  } catch (error) {
+    if (scan === hiddenScan) host.replaceChildren(el("p", "option-note", friendlyError(error)));
+  } finally {
+    if (scan === hiddenScan) host.setAttribute("aria-busy", "false");
+  }
+}
+function sourceAttachments(source) {
+  if (!attachmentCache.has(source)) {
+    let list = [];
+    try {
+      list = source.kind === "pdf" ? T.listAttachments(source.doc) : [];
+    } catch {
+      list = [];
+    }
+    attachmentCache.set(source, list);
+  }
+  return attachmentCache.get(source);
+}
+let pendingAttachments = [];
+async function addPendingAttachments(input) {
+  const files = Array.from(input.files || []);
+  input.value = "";
+  let total = pendingAttachments.reduce((n, file) => n + file.bytes.length, 0);
+  for (const file of files) {
+    if (total + file.size > 100 * 1024 * 1024) {
+      status("Attachments are limited to 100 MB in total.", true);
+      break;
+    }
+    pendingAttachments.push({
+      id: crypto.randomUUID(),
+      name: T.baseName(file.name),
+      type: file.type,
+      lastModified: file.lastModified,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    });
+    total += file.size;
+  }
+  renderAttachments();
+}
+function iconButton(icon, label, action) {
+  const button = el("button", "icon-button inventory-action");
+  button.type = "button";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.append(uiIcon(icon));
+  button.addEventListener("click", action);
+  return button;
+}
+function renderAttachments() {
+  const host = $("attachment-list");
+  if (!host) return;
+  const attach = value("attach-mode") === "attach";
+  $("attach-picker").hidden = !attach;
+  const existing = sources.flatMap((source) =>
+    sourceAttachments(source).map((item) => ({ source, item })),
+  );
+  const rows = existing.map(({ source, item }) => [
+    `${item.name}${sources.length > 1 ? ` · ${source.name}` : ""}${item.where === "Document" ? "" : ` · ${item.where}`}`,
+    item.size === null ? "" : sizes(item.size),
+    iconButton("down", `Download ${item.name}`, () => {
+      try {
+        downloadFile(
+          T.attachmentBytes(item),
+          item.name,
+          item.mime || "application/octet-stream",
+        );
+      } catch (error) {
+        status(friendlyError(error), true);
+      }
+    }),
+  ]);
+  const parts = [
+    el("strong", "inventory-title", "In this PDF"),
+    inventory(rows, sources.length ? "No embedded files." : "Add a PDF to list its files."),
+  ];
+  if (attach)
+    parts.push(
+      el("strong", "inventory-title", "To attach"),
+      inventory(
+        pendingAttachments.map((file) => [
+          file.name,
+          sizes(file.bytes.length),
+          iconButton("close", `Remove ${file.name}`, () => {
+            pendingAttachments = pendingAttachments.filter((item) => item.id !== file.id);
+            renderAttachments();
+          }),
+        ]),
+        "No files chosen.",
+      ),
+    );
+  host.replaceChildren(...parts);
+}
+function imageItems(entries) {
+  return entries.map((entry) => ({
+    doc: entry.source.doc,
+    pageIndex: entry.index,
+    pageNumber: pages.indexOf(entry) + 1,
+    sourceKey: entry.source.id,
+  }));
+}
+function renderImageInventory() {
+  const host = $("image-inventory");
+  if (!host) return;
+  const entries = pages.filter((page) => page.selected && page.source.kind === "pdf");
+  if (!entries.length) {
+    host.replaceChildren();
+    return;
+  }
+  try {
+    const { images, pages: withImages } = T.imageInventory(imageItems(entries));
+    host.replaceChildren(
+      inventory(
+        [
+          ["Images", images],
+          ["Pages with images", withImages],
+        ],
+        "",
+      ),
+    );
+  } catch (error) {
+    host.replaceChildren(el("p", "option-note", friendlyError(error)));
+  }
+}
+function renderInventories() {
+  updateSplitOptions();
+  renderHiddenData();
+  renderAttachments();
+  renderImageInventory();
 }
 function applyRange() {
   try {
@@ -1622,6 +1979,8 @@ function applyRange() {
 function updateSummary() {
   draftRecovery.changed();
   refreshOutputPreview();
+  updateSplitOptions();
+  renderImageInventory();
   const count = pages.filter((p) => p.selected).length;
   if ($("crop-scope"))
     $("crop-scope").options[0].textContent =
@@ -1631,9 +1990,23 @@ function updateSummary() {
     `${sources.length} file${sources.length === 1 ? "" : "s"} · ${sizes(sources.reduce((n, s) => n + s.size, 0))}`;
   $("selection-summary").textContent =
     `${count} of ${pages.length} pages selected`;
-  $("export-count").textContent = pages.length
-    ? `${count} page${count === 1 ? "" : "s"} selected`
-    : "Add files";
+  const wholeDocument = [
+    "forms",
+    "metadata",
+    "compare",
+    "unlock",
+    "web",
+    "repair",
+    "sanitize",
+    "attachments",
+  ].includes(tool.id);
+  $("export-count").textContent = !pages.length
+    ? "Add files"
+    : wholeDocument
+      ? sources.length === 1
+        ? "Whole document"
+        : `${sources.length} documents`
+      : `${count} page${count === 1 ? "" : "s"} selected`;
   $("run").disabled = busy || count === 0;
   $("document-area").hidden = !sources.length;
   $("dropzone").hidden = !!sources.length;
@@ -1783,6 +2156,8 @@ async function addFiles(fileList) {
   renderFiles();
   renderPages();
   if (tool.id === "forms") renderFormFields();
+  renderHiddenData();
+  renderAttachments();
   if (sources.length && value("output-name") === "studio-document")
     $("output-name").value = C.safeName(
       sources[0].name.replace(/\.[^.]+$/, "") + "-studio",
@@ -1902,6 +2277,8 @@ function renderFiles() {
       renderPages();
       updateSummary();
       if (tool.id === "forms") renderFormFields();
+      renderHiddenData();
+      renderAttachments();
     });
     row.append(remove);
     $("file-list").append(row);
@@ -3417,7 +3794,8 @@ async function run() {
     let bytes,
       extension = "pdf",
       mime = "application/pdf",
-      doc;
+      doc,
+      message = null;
     let premiumResult;
     if (
       [
@@ -3556,25 +3934,155 @@ async function run() {
       mime = "application/zip";
       doc = null;
     } else if (tool.id === "split") {
-      const group =
-        value("split-mode") === "each"
-          ? 1
-          : number("group-size", 1, entries.length);
-      if (!Number.isInteger(group))
-        throw new Error("Pages per group must be a whole number.");
-      const files = {};
-      for (let i = 0; i < entries.length; i += group) {
-        announceProgress(i + 1, entries.length);
-        const subset = entries.slice(i, i + group),
-          part = await C.assemble(subset);
-        await C.applyMarks(part, subset);
-        files[
-          `pages-${String(i + 1).padStart(3, "0")}-${String(i + subset.length).padStart(3, "0")}.pdf`
-        ] = await part.save();
+      const mode = value("split-mode"),
+        pad = (n) => String(n).padStart(3, "0"),
+        parts = [];
+      if (mode === "ranges")
+        for (const range of T.parseSplitRanges(value("split-ranges"), pages.length))
+          parts.push({
+            name:
+              range.first === range.last
+                ? `page-${pad(range.first + 1)}`
+                : `pages-${pad(range.first + 1)}-${pad(range.last + 1)}`,
+            items: pages.slice(range.first, range.last + 1),
+          });
+      else if (mode === "bookmarks")
+        bookmarkPlan(entries).forEach((group, i) =>
+          parts.push({
+            name: `${String(i + 1).padStart(2, "0")}-${C.safeName(group.title ?? "front matter").slice(0, 60)}`,
+            items: group.indices.map((index) => entries[index]),
+          }),
+        );
+      else {
+        const group =
+          mode === "each" ? 1 : number("group-size", 1, entries.length);
+        if (!Number.isInteger(group))
+          throw new Error("Pages per group must be a whole number.");
+        for (let i = 0; i < entries.length; i += group) {
+          const items = entries.slice(i, i + group);
+          parts.push({
+            name: `pages-${pad(i + 1)}-${pad(i + items.length)}`,
+            items,
+          });
+        }
+      }
+      if (
+        mode !== "ranges" &&
+        entries.some((entry) => entry.source.kind !== "pdf")
+      )
+        throw new Error("This tool needs PDF files.");
+      const files = {},
+        names = T.uniqueNames(parts.map((part) => `${part.name}.pdf`));
+      for (let i = 0; i < parts.length; i++) {
+        announceProgress(i + 1, parts.length);
+        const part = await C.assemble(parts[i].items);
+        await C.applyMarks(part, parts[i].items);
+        files[names[i]] = await part.save();
       }
       bytes = C.zip(files);
       extension = "zip";
       mime = "application/zip";
+      message = `${parts.length} PDF${parts.length === 1 ? "" : "s"} in your ZIP.`;
+    } else if (tool.id === "sanitize") {
+      requireOriginal();
+      const clean = await P.PDFDocument.load(sources[0].bytes.slice(), {
+        updateMetadata: false,
+      });
+      const rows = T.removeHiddenData(clean, {
+        annotations: $("sanitize-annotations").checked,
+        forms: $("sanitize-forms").checked,
+      });
+      report(
+        "Hidden data removed",
+        rows.length
+          ? rows.map((row) => `${row.label}: ${row.count}`)
+          : ["Nothing hidden was found."],
+      );
+      bytes = await clean.save({
+        useObjectStreams: true,
+        updateFieldAppearances: false,
+      });
+      const total = rows.reduce((n, row) => n + row.count, 0);
+      message = total
+        ? `Removed ${total} hidden item${total === 1 ? "" : "s"}. Review the report.`
+        : "Nothing hidden was found. Your copy is ready.";
+    } else if (tool.id === "attachments") {
+      if (value("attach-mode") === "attach") {
+        requireOriginal();
+        if (!pendingAttachments.length)
+          throw new Error("Choose files to attach first.");
+        const host = await P.PDFDocument.load(sources[0].bytes.slice(), {
+          updateMetadata: false,
+        });
+        await T.attachFiles(host, pendingAttachments);
+        bytes = await host.save({
+          useObjectStreams: true,
+          updateFieldAppearances: false,
+        });
+        message = `Attached ${pendingAttachments.length} file${pendingAttachments.length === 1 ? "" : "s"}. ${sizes(bytes.length)}`;
+        pendingAttachments = [];
+      } else {
+        const found = sources.flatMap((source) =>
+          sourceAttachments(source).map((item) => ({ source, item })),
+        );
+        if (!found.length) throw new Error("No embedded files found.");
+        const prefix = (source) =>
+          sources.length > 1
+            ? `${C.safeName(source.name.replace(/\.pdf$/i, ""))}/`
+            : "";
+        const names = T.uniqueNames(
+            found.map(({ source, item }) => prefix(source) + item.name),
+          ),
+          files = {};
+        found.forEach(({ item }, i) => {
+          files[names[i]] = T.attachmentBytes(item);
+        });
+        report(
+          "Attachments",
+          found.map(
+            ({ item }, i) =>
+              `${names[i]} · ${sizes(files[names[i]].length)}${item.where === "Document" ? "" : ` · ${item.where}`}`,
+          ),
+        );
+        bytes = C.zip(files);
+        extension = "zip";
+        mime = "application/zip";
+        message = `${found.length} file${found.length === 1 ? "" : "s"} in your ZIP.`;
+      }
+    } else if (tool.id === "extract-images") {
+      const items = imageItems(entries),
+        seen = new Set(),
+        files = {},
+        exported = [],
+        skipped = [];
+      for (let i = 0; i < items.length; i++) {
+        announceProgress(i + 1, items.length);
+        if (i % 8 === 7) await new Promise((resolve) => setTimeout(resolve));
+        const part = T.extractImages([items[i]], { seen });
+        Object.assign(files, part.files);
+        exported.push(...part.exported);
+        skipped.push(...part.skipped);
+      }
+      report("Image extraction", [
+        ...exported.map(
+          (image) =>
+            `${image.name} · ${image.width} × ${image.height} · ${image.format}${image.notes.length ? ` · ${image.notes.join(" and ")} not included` : ""}`,
+        ),
+        ...skipped.map(
+          (item) =>
+            `Skipped on page ${item.page}${item.width ? ` (${item.width} × ${item.height})` : ""}: ${item.reason}.`,
+        ),
+      ]);
+      if (!exported.length)
+        throw new Error(
+          skipped.length
+            ? "No image could be extracted. See the report."
+            : "The selected pages contain no embedded images.",
+        );
+      bytes = C.zip(files);
+      extension = "zip";
+      mime = "application/zip";
+      message = `${exported.length} image${exported.length === 1 ? "" : "s"} extracted${skipped.length ? `, ${skipped.length} skipped` : ""}.`;
     } else if (
       tool.id === "redact" ||
       tool.id === "flatten" ||
@@ -3693,6 +4201,7 @@ async function run() {
         : 0;
     status(
       premiumResult?.message ||
+        message ||
         `${originalKept ? "Already optimized; the original was kept." : "Done. Your download is ready."} ${sizes(bytes.length)}${tool.id === "compress" ? (delta > 0 ? ` · ${delta}% smaller than the input.` : " · No size reduction. Try image compression for image-heavy PDFs.") : ""}`,
     );
   } catch (error) {
@@ -3742,9 +4251,12 @@ async function clearWorkspace() {
   $("search-count").textContent = "";
   $("file-input").value = "";
   $("output-name").value = "studio-document";
+  pendingAttachments = [];
   renderFiles();
   renderPages();
   if (tool.id === "forms") renderFormFields();
+  renderHiddenData();
+  renderAttachments();
   status("Workspace cleared.");
   setBusy(false);
 }
@@ -3788,6 +4300,8 @@ function restoreSettings(settings) {
   showCropSettings();
   updateEditOptions();
   updateCaution();
+  renderRunLabel();
+  if (tool.id === "split") updateSplitOptions();
   refreshOutputPreview();
 }
 function renderPresets() {
@@ -4803,11 +5317,13 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (
-    e.key === "/" &&
-    !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
+    (e.key === "/" &&
+      !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) ||
+    (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey) && !e.altKey)
   ) {
     e.preventDefault();
     $("search").focus();
+    $("search").select();
   }
   if (e.key === "Escape") {
     if (gesture) {
@@ -4893,6 +5409,104 @@ $("delete-preset").addEventListener("click", () => {
   renderPresets();
 });
 $("search-pages").addEventListener("click", searchPages);
+async function insertBlankPage(before) {
+  if (busy || !pages.length) return;
+  const chosen = pages.flatMap((page, index) => (page.selected ? [index] : []));
+  const at = chosen.length
+    ? before
+      ? chosen[0]
+      : chosen[chosen.length - 1] + 1
+    : pages.length;
+  const neighbour = pages[before ? at : at - 1] || pages[at] || pages[0];
+  if (neighbour.source.kind !== "pdf") return;
+  setBusy(true);
+  try {
+    const original = neighbour.source.doc.getPage(neighbour.index),
+      box = original.getCropBox(),
+      turn =
+        (((original.getRotation().angle + neighbour.rotation) % 360) + 360) % 360,
+      [width, height] =
+        turn % 180 ? [box.height, box.width] : [box.width, box.height];
+    const blank = await P.PDFDocument.create();
+    blank.addPage([width, height]);
+    const bytes = await blank.save();
+    const source = {
+      id: crypto.randomUUID(),
+      name: "Blank page",
+      size: bytes.length,
+      bytes,
+      kind: "pdf",
+      doc: await P.PDFDocument.load(bytes.slice()),
+      viewer: await pdfjs.getDocument({
+        data: bytes.slice(),
+        standardFontDataUrl: "../../pdfjs/web/standard_fonts/",
+        isEvalSupported: false,
+      }).promise,
+    };
+    rememberPages();
+    sources.push(source);
+    const page = newPage(source, 0);
+    pages.splice(at, 0, page);
+    if ($("page-ranges")) $("page-ranges").value = "";
+    closePreview();
+    renderFiles();
+    renderPages();
+    updateSummary();
+    status(`Blank page inserted as page ${at + 1}.`);
+  } catch (error) {
+    status(friendlyError(error), true);
+  } finally {
+    setBusy(false);
+  }
+}
+$("blank-page").addEventListener("click", (event) =>
+  insertBlankPage(event.shiftKey || event.altKey),
+);
+// Rail keyboard: Ctrl/Cmd+K or "/" to search, arrows through the tool grid.
+function toolCards() {
+  return [...document.querySelectorAll("#tool-grid .tool-card")];
+}
+function gridColumns() {
+  return Math.max(
+    1,
+    getComputedStyle($("tool-grid")).gridTemplateColumns.split(" ").filter(Boolean)
+      .length,
+  );
+}
+$("search").addEventListener("keydown", (event) => {
+  const cards = toolCards();
+  if (event.key === "ArrowDown" && cards.length) {
+    event.preventDefault();
+    cards[0].focus();
+  } else if (event.key === "Enter" && cards.length) {
+    event.preventDefault();
+    cards[0].click();
+  } else if (event.key === "Escape" && $("search").value) {
+    event.preventDefault();
+    event.stopPropagation();
+    $("search").value = "";
+    renderTools();
+  }
+});
+$("tool-grid").addEventListener("keydown", (event) => {
+  const cards = toolCards(),
+    index = cards.indexOf(document.activeElement);
+  if (index < 0) return;
+  const columns = gridColumns(),
+    step = {
+      ArrowRight: 1,
+      ArrowLeft: -1,
+      ArrowDown: columns,
+      ArrowUp: -columns,
+      Home: -index,
+      End: cards.length - 1 - index,
+    }[event.key];
+  if (step === undefined) return;
+  event.preventDefault();
+  const next = index + step;
+  if (next < 0 && event.key === "ArrowUp") $("search").focus();
+  else cards[Math.min(cards.length - 1, Math.max(0, next))].focus();
+});
 $("page-search").addEventListener("keydown", (event) => {
   if (event.key === "Enter") searchPages();
 });

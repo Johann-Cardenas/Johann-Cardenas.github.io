@@ -33,14 +33,14 @@ const base = process.env.PDF_STUDIO_TEST_URL || "http://127.0.0.1:8765";
     const miniatures = await page
       .locator(".tool-miniature")
       .evaluateAll((nodes) => nodes.map((node) => node.outerHTML));
-    assert.equal(miniatures.length, 32);
-    assert.equal(new Set(miniatures).size, 32);
+    assert.equal(miniatures.length, 35);
+    assert.equal(new Set(miniatures).size, 35);
     assert.equal(
       await page.locator('.tool-miniature[aria-hidden="true"]').count(),
-      32,
+      35,
     );
     console.log(
-      "PASS 32 distinct decorative vector miniatures and concise cards",
+      "PASS 35 distinct decorative vector miniatures and concise cards",
     );
     const choose = async (name) => {
       await page.locator("#search").fill(name);

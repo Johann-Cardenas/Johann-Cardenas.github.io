@@ -35,6 +35,7 @@
     <script defer src="vendor/fflate.min.js"></script>
     <script defer src="core.js"></script>
     <script defer src="premium-core.js"></script>
+    <script defer src="document-tools.js"></script>
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -218,7 +219,14 @@
                 ><span id="search-count" role="status"></span
                 ><button id="reverse-pages" class="text-button">Reverse</button
                 ><button id="odd-pages" class="text-button">Odd</button
-                ><button id="even-pages" class="text-button">Even</button>
+                ><button id="even-pages" class="text-button">Even</button
+                ><button
+                  id="blank-page"
+                  class="text-button"
+                  title="Insert a blank page after the selected pages. Shift-click inserts it before them."
+                >
+                  ＋ Blank page
+                </button>
               </div>
               <div id="search-results" class="search-results" hidden></div>
               <div class="page-toolbar">
@@ -405,7 +413,9 @@
               </p>
               <p>
                 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> exports.
-                <kbd>/</kbd> finds a tool. <kbd>Esc</kbd> closes the preview.
+                <kbd>/</kbd> or <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd>
+                finds a tool; arrows move through the results.
+                <kbd>Esc</kbd> closes the preview.
               </p>
             </details>
             <p class="small-note">

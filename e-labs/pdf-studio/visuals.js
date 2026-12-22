@@ -102,6 +102,12 @@ export function toolMiniature(id) {
     picture(44, 41);
     arrow(102, 56);
     page(154, 25);
+  } else if (id === "extract-images") {
+    page(43, 21, 45, 70, false);
+    picture(46, 38);
+    arrow(104, 56);
+    picture(158, 28);
+    picture(150, 52);
   } else if (id === "pdf-images") {
     page(43, 25);
     arrow(104, 56);
@@ -137,7 +143,7 @@ export function toolMiniature(id) {
       opacity: 0.18,
       stroke: "none",
     });
-    rect(153, 42, 29, 8, { fill: "#dd859f", opacity: 0.7, stroke: "none" });
+    rect(153, 42, 29, 8, { fill: "var(--mini-mark, #e274ab)", opacity: 0.7, stroke: "none" });
     path("M119 30v56", { "stroke-dasharray": "2 5", opacity: 0.25 });
   } else if (id === "nup") {
     rect(82, 12, 76, 89, { fill: "var(--mini-paper,#fff)" });
@@ -257,6 +263,25 @@ export function toolMiniature(id) {
     if (id === "web") {
       circle(151, 75, 17, { fill: "var(--mini-paper,#fff)" });
       path("M134 75h34M151 58c-10 11-10 23 0 34 10-11 10-23 0-34");
+    }
+    if (id === "sanitize") {
+      for (let i = 0; i < 3; i++)
+        rect(50 + i * 5, 32 + i * 17, 28, 8, {
+          rx: 2,
+          "stroke-dasharray": "2 3",
+          opacity: 0.4,
+        });
+      path("M151 52 135 58v12c0 10 7 16 16 18 9-2 16-8 16-18V58Z", {
+        fill: "var(--mini-paper,#fff)",
+      });
+      path("m143 70 5 5 10-10");
+    }
+    if (id === "attachments") {
+      rect(152, 50, 30, 38, { fill: "var(--mini-paper,#fff)" });
+      path("M159 62h16m-16 8h16m-16 8h10", { opacity: 0.35 });
+      path("M139 12v38a8 8 0 0 1-16 0V20a5 5 0 0 1 10 0v28a2.5 2.5 0 0 1-5 0V24", {
+        "stroke-width": 2,
+      });
     }
     if (id === "repair") {
       path("m130 78 20-20 2-10 10-4-3 9-8 3-19 21Z", {

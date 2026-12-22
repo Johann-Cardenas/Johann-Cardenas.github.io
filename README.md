@@ -107,7 +107,7 @@ ones that take a file never upload it.
 | App | What it is | Notes |
 | :--- | :--- | :--- |
 | **Road Bike Project** | Digital twin of a Cannondale Synapse road bike — build, CAD, aero, structure, gearing, upgrades | Three.js; own LBM-LES wind tunnel and Abaqus frame model behind the data packs |
-| **PDF Studio** | Edit, convert, scan and protect PDFs — 32 tools | Local OCR and workflows, entirely on device |
+| **PDF Studio** | Edit, convert, scan and protect PDFs — 35 tools | Local OCR and workflows, entirely on device |
 | **Cutline** | Short-form vertical video editor for TikTok, Reels and Shorts | WebGL2 compositor, beat sync, Whisper captions, WebCodecs MP4 export; nothing uploaded |
 | **Gear3D** | True-to-scale 3D visualizer of truck axle configurations and aircraft landing gear | Three.js. 22 FHWA trucks, 7 measured aircraft, 16 FAA gear configurations; FAA Order 5300.7 nomenclature implemented as a grammar |
 | **QR Studio** | Designed QR generator — shaped modules, gradients, logo excavation, frames | Its own ISO/IEC 18004 encoder; no runtime dependency |

@@ -1,12 +1,12 @@
 # PDF Studio 2.0
 
-A static, client-side PDF workspace with 32 tools for E-Labs. Serve the repository over HTTP and open `e-labs/pdf-studio/`. No build or account is required. Documents are processed locally. Enable **Save a recovery draft on this device** to retain the exam and its editing state in this browser. OCR engines, language models, QPDF WebAssembly and export fonts are self-hosted and load on demand. See [vendor notices](vendor/NOTICE.md) for pinned dependencies and licenses.
+A static, client-side PDF workspace with 35 tools for E-Labs. Serve the repository over HTTP and open `e-labs/pdf-studio/`. No build or account is required. Documents are processed locally. Enable **Save a recovery draft on this device** to retain the exam and its editing state in this browser. OCR engines, language models, QPDF WebAssembly and export fonts are self-hosted and load on demand. See [vendor notices](vendor/NOTICE.md) for pinned dependencies and licenses.
 
 ## Tools
 
 - Merge: assemble selected pages from multiple PDFs in file or custom page order.
-- Split: individual pages or fixed-size groups in a ZIP archive.
-- Organize: select, reorder, rotate, duplicate, and exclude pages. File arrows regroup pages by file.
+- Split: individual pages, fixed-size groups, custom ranges such as `1-3, 5, 8-` (an open end runs to the last page; checked as you type), or one PDF per top-level bookmark, in a ZIP archive. Pages before the first bookmark become a front-matter file.
+- Organize: select, reorder, rotate, duplicate, and exclude pages. File arrows regroup pages by file. **＋ Blank page** inserts an empty page sized like its neighbour after the selected pages (Shift-click: before them); Undo removes it.
 - Compress: structural optimization with object streams, or flattened JPEG pages at 120 dpi / 75% quality or 72 dpi / 50%. Structural optimization keeps the original when an unchanged single file is already smaller.
 - Edit: place new text (Latin, Greek and Cyrillic), rectangular translucent highlights, and PNG/JPG images with a page preview. Existing text is not rewritten.
 - Sign: draw or type a visual signature in the page settings. Place it on the preview, then use Select to reposition, resize, or delete it. Drag the corner handle to resize proportionally. This is a visual signature.
@@ -19,7 +19,7 @@ A static, client-side PDF workspace with 32 tools for E-Labs. Serve the reposito
 - Crop: drag around the area to keep, adjust its corner handles, or enter exact margins in PDF points. Choose **All selected pages** for shared margins or **This page** to set margins individually. In individual mode, pages without margins retain their full size. Saved workspaces preserve individual margins. Cropped content remains recoverable.
 - Redact: drag to mark sensitive areas or click to place a preset rectangle. Use Select to reposition, resize by the corner handle, or delete individual regions, with undo and redo. Export creates a new image-only PDF at 144 dpi. Redaction rectangles are painted black before JPEG encoding; underlying text, vectors, annotations, attachments, and metadata are not copied. All selected pages are flattened. Redaction marks block other export tools so they cannot accidentally be saved as cosmetic overlays.
 - Fill AcroForms: text, checkbox, radio, dropdown, and list fields from one original PDF. Optionally flatten the filled fields. XFA is unsupported.
-- Document details: set or clear title, author, subject, and keywords for one original PDF. This is not a full document sanitization tool.
+- Document details: set or clear title, author, subject, and keywords for one original PDF. Use Remove hidden data for a fuller cleanup.
 - Flatten: render a new image-only PDF at 144 dpi.
 - OCR: English, Spanish, or combined local recognition, exported as TXT or a new image PDF with an invisible searchable text layer. Accuracy is approximate; review names, numbers and poor scans. PDF output preserves rendered appearance, not original interactive objects or accessibility tags.
 - Compare: two original PDFs in file order, with a three-column PDF report showing original, revised, and pink pixel differences. Comparison runs at up to 72 dpi; large pages are downsampled to bound memory. It is a visual comparison, not semantic or legal equivalence checking.
@@ -36,6 +36,9 @@ A static, client-side PDF workspace with 32 tools for E-Labs. Serve the reposito
 - Optimize for web: QPDF linearization for compatible progressive-loading servers/viewers. It may increase file size and does not recompress images.
 - Recover PDF structure: best-effort QPDF table/stream rewriting, with PDF-LIB reserialization of readable objects when damaged cross-reference offsets prevent the first attempt. Missing content and severely damaged files cannot be reconstructed.
 - Compression also supports separately processing selected pages from each input file into a batch ZIP.
+- Remove hidden data: for one original PDF, removes the document information dictionary, XMP metadata streams, the file identifier, document JavaScript and JavaScript/launch/submit/import actions (including in links and bookmarks), automatic (AA) actions, embedded files and file-attachment annotations, portfolio settings, XFA packages, page thumbnails, PieceInfo private data, and objects nothing refers to (such as earlier revisions). Options also remove annotations and links, or flatten form fields into the page. The settings list what the PDF contains before you export; the report lists what was removed. Page content streams, bookmarks and plain links are kept. Visible text and images are not inspected.
+- Attachments: lists embedded files (document attachments and file-attachment annotations) with sizes; download one, extract all to a ZIP, or attach new files (up to 100 MB in total) to one original PDF. Path components in stored names are dropped and duplicate names are numbered.
+- Extract images: saves each distinct image object on the selected pages once. JPEG and JPEG 2000 streams are copied byte for byte; RGB, grayscale (1–16 bit) and indexed images are re-encoded losslessly as PNG, with PNG/TIFF predictors undone, inverted Decode arrays applied and 8-bit soft masks merged as transparency. CMYK, Lab, Separation/DeviceN, JBIG2 and CCITT images, stencil masks and inline images are listed in the report as skipped, not converted.
 
 ## Productive workflows
 
@@ -77,13 +80,13 @@ Annotations belong to their page and are exported by page assembly, split, PDF-t
 
 ## Validation
 
-Run `node e-labs/pdf-studio/test/core.cjs` for document-level tests. Browser validation uses the optional Playwright script `test/browser.cjs` with a locally installed Playwright package, a running HTTP server, and Chrome (`PDF_STUDIO_BROWSER` may override the executable). Set `PDF_STUDIO_TEST_URL` to override the default `http://127.0.0.1:8765`.
+Run `node e-labs/pdf-studio/test/core.cjs` for document-level tests, including split plans, hidden-data removal (each item re-parsed out of the saved file, page content compared), attachment round trips and image extraction against PNGs decoded independently with Node's zlib. Browser validation uses the optional Playwright script `test/browser.cjs` with a locally installed Playwright package, a running HTTP server, and Chrome (`PDF_STUDIO_BROWSER` may override the executable). Set `PDF_STUDIO_TEST_URL` to override the default `http://127.0.0.1:8765`.
 
 Run `node e-labs/pdf-studio/test/premium.cjs` for print layouts, comparison math, bookmarks and Unicode fonts. The optional `test/premium-browser.cjs` covers real encryption/unlock, OCR, comparison reports, imposition, batch processing, saved workspaces, presets, output handoff and private runtime requests. Install `playwright-core` externally and expose it through `NODE_PATH`. Downloads and screenshots go to temporary directories.
 
-The interface includes loading and processing states, contextual instructions, a locally generated sample document, up to 20 page-arrangement undo steps, reusable download links, responsive light/dark themes, reduced-motion support, and keyboard placement of annotations (arrows then Enter; Shift increases the step). Ctrl/Cmd+Enter exports; `/` focuses tool search; Escape closes the preview.
+The interface includes loading and processing states, contextual instructions, a locally generated sample document, up to 20 page-arrangement undo steps, reusable download links, responsive light/dark themes, reduced-motion support, and keyboard placement of annotations (arrows then Enter; Shift increases the step). Ctrl/Cmd+Enter exports; `/` or Ctrl/Cmd+K focuses tool search, which ranks name matches first; arrow keys move through the results and Enter opens a tool; Escape closes the preview.
 
-The visual refresh adds a dedicated E-Labs document-stack illustration and 32 individual vector tool miniatures, with a shared SVG icon set. Default copy is shortened; full tool descriptions, notes and guidance are expandable, while essential cautions remain visible. Drag page previews to reorder them (arrows remain available), zoom or fit the page preview, and use Page Up/Down to browse. `test/design-browser.cjs` checks these interactions and the refreshed layouts.
+Colour is one token system at the top of `styles.css` (light and dark designed as a pair): an electric indigo primary, a vermilion-to-amber warm accent kept for the main action and the focus ring, neutrals tinted with the primary, and tool categories in one OKLCH lightness/chroma band (`tones` in `app.js`). Text meets WCAG AA 4.5:1 and form-control borders and the focus ring 3:1 in both themes. The visual refresh adds a dedicated E-Labs document-stack illustration and 35 individual vector tool miniatures, with a shared SVG icon set. Default copy is shortened; full tool descriptions, notes and guidance are expandable, while essential cautions remain visible. Drag page previews to reorder them (arrows remain available), zoom or fit the page preview, and use Page Up/Down to browse. `test/design-browser.cjs` checks these interactions and the refreshed layouts.
 
 Dependency license notices are in `vendor/`. PDF.js retains its existing repository license headers.
 

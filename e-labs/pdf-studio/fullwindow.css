@@ -8,7 +8,7 @@
    - the bar is slim and stays put;
    - the tool picker is a pinned rail on the left that scrolls by
      itself (filters, search, the three workflows, then the tiles,
-     two to a row; "All 32 tools" still expands it);
+     two to a row; "All 35 tools" still expands it);
    - the chosen tool's workspace takes the rest of the window, with
      the setup panel and the closing note under it.
 
@@ -24,7 +24,7 @@
         position: sticky; top: 0; z-index: 30;
         box-sizing: border-box; height: var(--pdf-bar);
         max-width: none; margin: 0; padding: 0 20px;
-        background: var(--paper);
+        background: var(--bg);
     }
     .brand { font-size: 16px; gap: 10px; }
     .brand-mark { width: 30px; height: 31px; font-size: 20px; border-radius: 8px; }
