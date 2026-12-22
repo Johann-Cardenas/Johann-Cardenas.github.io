@@ -29,56 +29,15 @@
 
     <link rel="stylesheet" href="../../assets/css/main.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="fullwindow.css" />
     <link rel="canonical" href="https://www.johanncardenas.com/e-labs/leaps/">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js" defer></script>
 </head>
-<body class="LeapsApp is-preload">
+<body class="LeapsApp">
     <div id="page-wrapper">
-
-        <!-- Header -->
-        <section id="header">
-            <h1><a href="../../index.html">Johann Cardenas</a></h1>
-            <nav id="nav">
-                <ul>
-                    <li><a href="../../index.html">Home</a></li>
-                    <li>
-                        <a href="../../Projects.html">Projects</a>
-                        <ul>
-                            <li><a href="../../projects/IDOT_Traffic.html">Traffic Factors for ME Pavement Design</a></li>
-                            <li><a href="../../projects/CCAT_Hydroplaning.html">Quantification of Hydroplaning Risks</a></li>
-                            <li><a href="../../projects/ACRP_FEM.html">ME Overload Permitting for Airfields</a></li>
-                            <li><a href="../../projects/EV_Trucks.html">Impact of HDEVs on Flexible Pavements</a></li>
-                            <li><a href="../../projects/FAA_Data.html">ML-Based Models for Airfield Pavements</a></li>
-                            <li><a href="../../projects/MS_Thesis.html">Impact of DWL on Flexible Pavements</a></li>
-                        </ul>
-                    </li>
-                    <li><a href="../../Publications.html">Publications</a></li>
-                    <li><a href="../../Resume.html">Resume</a></li>
-                    <li><a href="../../Blog.html">Blog</a></li>
-                    <li><a href="../../News.html">News</a></li>
-                    <li class="current">
-                        <a href="../../E-Labs.html">E-Labs</a>
-                        <ul>
-                            <li><a href="../../e-labs/road-bike/index.html">Road Bike Project</a></li>
-                            <li><a href="../../e-labs/gear3d/index.html">Gear3D</a></li>
-                            <li><a href="../../e-labs/pdf-studio/index.html">PDF Studio</a></li>
-                            <li><a href="../../e-labs/cutline/index.html">Cutline</a></li>
-                            <li><a href="../../e-labs/qr-studio/index.html">QR Studio</a></li>
-                            <li><a href="../../e-labs/leaps/index.html">LEAPS</a></li>
-                            <li><a href="../../e-labs/stride-lab/index.html">Stride Lab</a></li>
-                            <li><a href="../../e-labs/cross-section-studio/index.html">Cross-Section Studio</a></li>
-                            <li><a href="../../e-labs/finite-elemented/index.html">Finite-Elemented</a></li>
-                            <li><a href="../../e-labs/frontier/index.html">Frontier</a></li>
-                            <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" target="_blank" rel="noopener">AirCrafter</a></li>
-                            <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" target="_blank" rel="noopener">Asphera</a></li>
-                        </ul>
-                    </li>
-                </ul>
-            </nav>
-        </section>
 
         <!-- Main App -->
         <section id="main">
@@ -91,7 +50,7 @@
                             <i class="fas fa-arrow-left"></i> Back to E-Labs
                         </a>
                         <div class="header-badges">
-                            <a href="documentation.html" class="header-badge header-badge-link"><i class="fas fa-book-open"></i> Documentation</a>
+                            <a href="documentation.html" class="header-badge header-badge-link" title="Usage, theory, validation and references. Conventions: tension-positive stresses, z downward, deflection positive down, engineering shear strains, interfaces on a WinJULEA slip value. Switching load idealization keeps the total force constant."><i class="fas fa-book-open"></i> Documentation</a>
                             <span class="header-badge"><i class="fas fa-microchip"></i> LEAF-JS Engine</span>
                             <span class="header-badge"><i class="fas fa-code-branch"></i> v2.0</span>
                         </div>
@@ -418,31 +377,9 @@
                 </div>
 <!-- LEAPS:APP:END -->
 
-                <!-- About strip. The full detail lives in documentation.html. -->
-                <div class="lp-about">
-                    <div class="lp-about-col">
-                        <h3><i class="fas fa-square-root-alt"></i> The engine</h3>
-                        <p>Multilayer elastic analysis of pavement stresses, strains and displacements.</p>
-                    </div>
-                    <div class="lp-about-col">
-                        <h3><i class="fas fa-shapes"></i> Three idealizations</h3>
-                        <p>Choose a point, line or circular load. Switching keeps the total force constant.</p>
-                    </div>
-                    <div class="lp-about-col">
-                        <h3><i class="fas fa-drafting-compass"></i> Conventions</h3>
-                        <p>Tension-positive stresses, z downward, deflection positive down, engineering shear strains, interfaces on a WinJULEA slip value. SI or English display, mm·N·MPa internally.</p>
-                    </div>
-                    <div class="lp-about-cta">
-                        <a href="documentation.html" class="lp-doc-link"><i class="fas fa-book-open"></i> Open full documentation</a>
-                        <span class="lp-about-cta-note">Usage, theory, validation and references.</span>
-                    </div>
-                </div>
 
             </div>
         </section>
-
-        <!-- Footer -->
-        <div id="footer-placeholder"></div>
 
     </div>
 
@@ -460,13 +397,6 @@
     </script>
 
     <!-- Site scripts -->
-    <script src="../../assets/js/components.js"></script>
-    <script src="../../assets/js/jquery.min.js"></script>
-    <script src="../../assets/js/jquery.dropotron.min.js"></script>
-    <script src="../../assets/js/breakpoints.min.js"></script>
-    <script src="../../assets/js/util.js"></script>
-    <script src="../../assets/js/main.js"></script>
     <script src="../../assets/js/theme-toggle.js"></script>
-    <script src="../../assets/js/back-to-top.js"></script>
 </body>
 </html>

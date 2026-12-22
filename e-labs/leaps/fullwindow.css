@@ -1,0 +1,72 @@
+/* ============================================================
+   LEAPS — full window
+   ------------------------------------------------------------
+   The workbench is the page, as in Cutline (its DECISIONS D41):
+   no site header, nav or footer. One slim bar carries the way
+   back, the name and the badges, and the site's theme button sits
+   at its right end instead of floating over the panels.
+
+   On a desktop-sized window (wider than 1080px, the app's own
+   desktop band, and at least 620px tall) the workspace fills what
+   is left of the window and every panel scrolls inside itself, so
+   the page never scrolls. Tablets and phones keep the responsive
+   ladder in styles.css, where scrolling the page is the point.
+
+   This file is separate from styles.css because the CEE 406 port reads styles.css (and the block
+   between the LEAPS:APP markers) and must not see page-layout rules.
+   ============================================================ */
+
+/* ---------- the page frame ---------- */
+.LeapsApp #page-wrapper, .LeapsApp #main { padding: 0; margin: 0; }
+.LeapsApp #main { position: relative; }
+.LeapsApp .lp-page { max-width: none; margin: 0; padding: 0 .75rem .75rem; }
+
+/* ---------- one slim bar ---------- */
+.LeapsApp .lp-page .app-header {
+    display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
+    margin: 0; padding: .5rem 3.1rem .5rem .1rem; min-height: 50px;
+}
+.LeapsApp .lp-page .header-nav { display: contents; }
+.LeapsApp .lp-page .back-btn { order: 0; white-space: nowrap; font-size: .85rem; }
+.LeapsApp .lp-page :is(.back-btn, a.header-badge), .LeapsApp .lp-page :is(.back-btn, a.header-badge):hover { text-decoration: none; }
+.LeapsApp .lp-page .back-btn { border: 0; border-bottom: 0; padding: 0; background: none; box-shadow: none; color: var(--lp-ink2); }
+.LeapsApp .lp-page .back-btn:hover, .LeapsApp .lp-page .back-btn:focus-visible { color: var(--lp-accent); background: none; }
+.LeapsApp .lp-page .header-content h1 .lp-icon { width: 28px; height: 28px; border-radius: 7px; font-size: .8rem; flex: none; }
+.LeapsApp .lp-page .header-content h1 { display: flex; align-items: center; gap: .45em; }
+.LeapsApp .lp-page .header-content { order: 1; min-width: 0; }
+.LeapsApp .lp-page .header-content h1 { font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; }
+.LeapsApp .lp-page .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.LeapsApp .lp-page .header-badges { order: 2; margin-left: auto; }
+.LeapsApp .lp-page .header-badge { font-size: .68rem; }
+
+/* the site's floating theme button would sit on a panel; park it in the bar */
+.LeapsApp .theme-toggle {
+    position: absolute; top: 9px; right: .75rem; bottom: auto;
+    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
+}
+.LeapsApp .theme-toggle:hover { transform: none; }
+
+/* phones: the bar keeps one row of links; version and standard chips go */
+@media (max-width: 719px) {
+    .LeapsApp .lp-page .header-badge:not(a) { display: none; }
+    .LeapsApp .lp-page .app-header { gap: .5rem .8rem; }
+    .LeapsApp .lp-page .header-badges { flex: 1 1 100%; margin-left: 0; flex-wrap: wrap; }
+    .LeapsApp .lp-page .header-badges:not(:has(a)) { display: none; }
+}
+
+/* ---------- desktop: the workspace fills the window ---------- */
+@media (min-width: 1081px) and (min-height: 620px) {
+    .LeapsApp .lp-page {
+        display: flex; flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+    }
+    .LeapsApp .lp-page > .app-header { flex: none; }
+
+    .LeapsApp .lp-app { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+    .LeapsApp .lp-topbar, .LeapsApp .lp-dock, .LeapsApp .lp-statusbar { flex: none; }
+    .LeapsApp .lp-body { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    .LeapsApp .lp-left, .LeapsApp .lp-right { max-height: none; min-height: 0; }
+    .LeapsApp .lp-viewport { min-height: 0; }
+    .LeapsApp .lp-dock-body { max-height: 30vh; max-height: 30dvh; overflow: auto; }
+}

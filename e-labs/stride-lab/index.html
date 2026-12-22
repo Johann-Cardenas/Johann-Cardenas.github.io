@@ -32,52 +32,11 @@
 
     <link rel="stylesheet" href="../../assets/css/main.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="fullwindow.css" />
     <link rel="canonical" href="https://www.johanncardenas.com/e-labs/stride-lab/">
 </head>
-<body class="StrideLab is-preload">
+<body class="StrideLab">
 <div id="page-wrapper">
-
-    <!-- Header -->
-    <section id="header">
-        <h1><a href="../../index.html">Johann Cardenas</a></h1>
-        <nav id="nav">
-            <ul>
-                <li><a href="../../index.html">Home</a></li>
-                <li>
-                    <a href="../../Projects.html">Projects</a>
-                    <ul>
-                        <li><a href="../../projects/IDOT_Traffic.html">Traffic Factors for ME Pavement Design</a></li>
-                        <li><a href="../../projects/CCAT_Hydroplaning.html">Quantification of Hydroplaning Risks</a></li>
-                        <li><a href="../../projects/ACRP_FEM.html">ME Overload Permitting for Airfields</a></li>
-                        <li><a href="../../projects/EV_Trucks.html">Impact of HDEVs on Flexible Pavements</a></li>
-                        <li><a href="../../projects/FAA_Data.html">ML-Based Models for Airfield Pavements</a></li>
-                        <li><a href="../../projects/MS_Thesis.html">Impact of DWL on Flexible Pavements</a></li>
-                    </ul>
-                </li>
-                <li><a href="../../Publications.html">Publications</a></li>
-                <li><a href="../../Resume.html">Resume</a></li>
-                <li><a href="../../Blog.html">Blog</a></li>
-                <li><a href="../../News.html">News</a></li>
-                <li class="current">
-                    <a href="../../E-Labs.html">E-Labs</a>
-                    <ul>
-                        <li><a href="../../e-labs/road-bike/index.html">Road Bike Project</a></li>
-                        <li><a href="../../e-labs/gear3d/index.html">Gear3D</a></li>
-                        <li><a href="../../e-labs/pdf-studio/index.html">PDF Studio</a></li>
-                        <li><a href="../../e-labs/cutline/index.html">Cutline</a></li>
-                        <li><a href="../../e-labs/qr-studio/index.html">QR Studio</a></li>
-                        <li><a href="../../e-labs/leaps/index.html">LEAPS</a></li>
-                        <li><a href="../../e-labs/stride-lab/index.html">Stride Lab</a></li>
-                        <li><a href="../../e-labs/cross-section-studio/index.html">Cross-Section Studio</a></li>
-                        <li><a href="../../e-labs/finite-elemented/index.html">Finite-Elemented</a></li>
-                        <li><a href="../../e-labs/frontier/index.html">Frontier</a></li>
-                        <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" target="_blank" rel="noopener">AirCrafter</a></li>
-                        <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" target="_blank" rel="noopener">Asphera</a></li>
-                    </ul>
-                </li>
-            </ul>
-        </nav>
-    </section>
 
     <!-- Main App -->
     <section id="main">
@@ -88,6 +47,7 @@
                 <div class="header-nav">
                     <a href="../../E-Labs.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to E-Labs</a>
                     <div class="header-badges">
+                        <a href="science.html" class="header-badge header-badge-link sl-badge-medical" title="Fitness tool, not a medical device. 2D video estimates, not validated against force plates or motion capture."><i class="fas fa-info-circle"></i> Not a medical device</a>
                         <a href="science.html" class="header-badge header-badge-link"><i class="fas fa-flask"></i> Method &amp; limits</a>
                         <span class="header-badge sl-badge-device"><i class="fas fa-lock"></i> On-device</span>
                         <span class="header-badge"><i class="fas fa-code-branch"></i> <span id="sl-version">v1.3.4</span></span>
@@ -460,13 +420,6 @@
             </div>
 
             <!-- Standing disclaimer. Not dismissable on a first view, by design. -->
-            <aside class="sl-disclaimer" id="sl-disclaimer">
-                <i class="fas fa-info-circle"></i>
-                <div>
-                    <strong>Fitness tool, not a medical device.</strong> 2D video estimates, not validated against
-                    force plates or motion capture. <a href="science.html">Method &amp; limits</a>.
-                </div>
-            </aside>
 
             <!-- Metric detail sheet -->
             <div class="sl-sheet" id="sl-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sl-sheet-title">
@@ -483,18 +436,9 @@
         </div>
     </section>
 
-    <!-- Footer -->
-    <div id="footer-placeholder"></div>
 </div>
 
-<script src="../../assets/js/components.js" defer></script>
-<script src="../../assets/js/jquery.min.js" defer></script>
-<script src="../../assets/js/jquery.dropotron.min.js" defer></script>
-<script src="../../assets/js/breakpoints.min.js" defer></script>
-<script src="../../assets/js/util.js" defer></script>
-<script src="../../assets/js/main.js" defer></script>
 <script src="../../assets/js/theme-toggle.js" defer></script>
-<script src="../../assets/js/back-to-top.js" defer></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

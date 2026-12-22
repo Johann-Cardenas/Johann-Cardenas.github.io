@@ -1,0 +1,76 @@
+/* ============================================================
+   Stride Lab — full window
+   ------------------------------------------------------------
+   The workbench is the page, as in Cutline (its DECISIONS D41):
+   no site header, nav or footer. One slim bar carries the way
+   back, the name and the badges, and the site's theme button sits
+   at its right end instead of floating over the panels.
+
+   On a desktop-sized window (wider than 1180px, the app's own
+   desktop band, and at least 620px tall) the workspace fills what
+   is left of the window and every panel scrolls inside itself, so
+   the page never scrolls. Tablets and phones keep the responsive
+   ladder in styles.css, where scrolling the page is the point.
+
+   This file is separate from styles.css so the layout of the page can change without touching the
+   app's component styles.
+   ============================================================ */
+
+/* ---------- the page frame ---------- */
+.StrideLab #page-wrapper, .StrideLab #main { padding: 0; margin: 0; }
+.StrideLab #main { position: relative; }
+.StrideLab .sl-app { max-width: none; margin: 0; padding: 0 .75rem .75rem; }
+
+/* ---------- one slim bar ---------- */
+.StrideLab .sl-app .app-header {
+    display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
+    margin: 0; padding: .5rem 3.1rem .5rem .1rem; min-height: 50px;
+}
+.StrideLab .sl-app .header-nav { display: contents; }
+.StrideLab .sl-app .back-btn { order: 0; white-space: nowrap; font-size: .85rem; }
+.StrideLab .sl-app :is(.back-btn, a.header-badge), .StrideLab .sl-app :is(.back-btn, a.header-badge):hover { text-decoration: none; }
+.StrideLab .sl-app .back-btn { border: 0; border-bottom: 0; padding: 0; background: none; box-shadow: none; color: var(--sl-ink2); }
+.StrideLab .sl-app .back-btn:hover, .StrideLab .sl-app .back-btn:focus-visible { color: var(--sl-accent); background: none; }
+.StrideLab .sl-app .header-content h1 .sl-icon { width: 28px; height: 28px; border-radius: 7px; font-size: .8rem; flex: none; }
+.StrideLab .sl-app .header-content h1 { display: flex; align-items: center; gap: .45em; }
+.StrideLab .sl-app .header-content { order: 1; min-width: 0; }
+.StrideLab .sl-app .header-content h1 { font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; }
+.StrideLab .sl-app .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.StrideLab .sl-app .header-badges { order: 2; margin-left: auto; }
+.StrideLab .sl-app .header-badge { font-size: .68rem; }
+
+/* the site's floating theme button would sit on a panel; park it in the bar */
+.StrideLab .theme-toggle {
+    position: absolute; top: 9px; right: .75rem; bottom: auto;
+    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
+}
+.StrideLab .theme-toggle:hover { transform: none; }
+.StrideLab .sl-badge-medical i { color: var(--sl-warn); }
+
+/* phones: the bar keeps one row of links; version and standard chips go */
+@media (max-width: 719px) {
+    .StrideLab .sl-app .header-badge:not(a) { display: none; }
+    .StrideLab .sl-app .app-header { gap: .5rem .8rem; }
+    .StrideLab .sl-app .header-badges { flex: 1 1 100%; margin-left: 0; flex-wrap: wrap; }
+    .StrideLab .sl-app .header-badges:not(:has(a)) { display: none; }
+    /* both links open science.html; the disclaimer is the one to keep */
+    .StrideLab .sl-app a.header-badge:not(.sl-badge-medical) { display: none; }
+}
+
+/* ---------- desktop: the workspace fills the window ---------- */
+@media (min-width: 1181px) and (min-height: 620px) {
+    .StrideLab .sl-app {
+        display: flex; flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+    }
+    .StrideLab .sl-app > .app-header { flex: none; }
+
+    .StrideLab .sl-workspace { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+    .StrideLab .sl-topbar, .StrideLab .sl-dock { flex: none; }
+    .StrideLab .sl-body { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    .StrideLab .sl-left, .StrideLab .sl-right { max-height: none; min-height: 0; }
+    .StrideLab .sl-center { min-height: 0; overflow: auto; }
+    /* the dock opens with the first result; capped so the player keeps most of the height (the chevron folds it) */
+    .StrideLab .sl-dock-body { max-height: 30vh; max-height: 30dvh; }
+}

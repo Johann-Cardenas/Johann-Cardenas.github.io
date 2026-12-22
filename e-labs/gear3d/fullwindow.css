@@ -1,0 +1,49 @@
+/* ============================================================
+   Gear3D — full window
+   ------------------------------------------------------------
+   The workbench is the page, as in Cutline (its DECISIONS D41):
+   no site header, nav or footer. One slim bar carries the way
+   back, the name and the badges, and the site's theme button sits
+   at its right end instead of floating over the panels.
+
+   On a desktop-sized window (wider than 1100px, the app's own
+   desktop band, and at least 620px tall) the workspace fills what
+   is left of the window and every panel scrolls inside itself, so
+   the page never scrolls. Tablets and phones keep the responsive
+   ladder in styles.css, where scrolling the page is the point.
+
+   This file is separate from styles.css because the CEE 406 port
+   (CEE-406/scripts/port-gear3d/port-css.mjs) rewrites styles.css with
+   asserted match counts; page layout does not belong in the port.
+   ============================================================ */
+
+/* ---------- the page frame ---------- */
+.Gear3D #page-wrapper, .Gear3D #main { padding: 0; margin: 0; }
+.Gear3D #main { position: relative; }
+.Gear3D .g3-app { max-width: none; margin: 0; padding: 0 .75rem .6rem; }
+
+/* ---------- the title block is the bar ---------- */
+.Gear3D .g3-app .app-header { padding: .5rem 3.1rem .5rem 0; }
+
+/* the site's floating theme button would sit on a panel; park it in the bar */
+.Gear3D .theme-toggle {
+    position: absolute; top: 20px; right: .75rem; bottom: auto;
+    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
+}
+.Gear3D .theme-toggle:hover { transform: none; }
+
+/* ---------- desktop: the workspace fills the window ---------- */
+@media (min-width: 1101px) and (min-height: 620px) {
+    .Gear3D .g3-app {
+        display: flex; flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+    }
+    .Gear3D .g3-app > .app-header { flex: none; }
+
+    .Gear3D .g3-studio {
+        flex: 1 1 0; min-height: 0; margin-top: 0; gap: .5rem;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .Gear3D .g3-panel, .Gear3D .g3-figure { min-height: 0; }
+}

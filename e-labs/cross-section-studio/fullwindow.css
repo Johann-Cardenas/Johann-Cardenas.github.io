@@ -1,0 +1,73 @@
+/* ============================================================
+   Cross-Section Studio — full window
+   ------------------------------------------------------------
+   The workbench is the page, as in Cutline (its DECISIONS D41):
+   no site header, nav or footer. One slim bar carries the way
+   back, the name and the badges, and the site's theme button sits
+   at its right end instead of floating over the panels.
+
+   On a desktop-sized window (wider than 1180px, the app's own
+   desktop band, and at least 620px tall) the workspace fills what
+   is left of the window and every panel scrolls inside itself, so
+   the page never scrolls. Tablets and phones keep the responsive
+   ladder in styles.css, where scrolling the page is the point.
+
+   This file is separate from styles.css so the layout of the page can change without touching the
+   app's component styles (and the CEE 406 copy, which shares them).
+   ============================================================ */
+
+/* ---------- the page frame ---------- */
+.CrossSectionStudio #page-wrapper, .CrossSectionStudio #main { padding: 0; margin: 0; }
+.CrossSectionStudio #main { position: relative; }
+.CrossSectionStudio .xs-app { max-width: none; margin: 0; padding: 0 .75rem .75rem; }
+
+/* ---------- one slim bar ---------- */
+.CrossSectionStudio .xs-app .app-header {
+    display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
+    margin: 0; padding: .5rem 3.1rem .5rem .1rem; min-height: 50px;
+}
+.CrossSectionStudio .xs-app .header-nav { display: contents; }
+.CrossSectionStudio .xs-app .back-btn { order: 0; white-space: nowrap; font-size: .85rem; }
+.CrossSectionStudio .xs-app :is(.back-btn, a.header-badge), .CrossSectionStudio .xs-app :is(.back-btn, a.header-badge):hover { text-decoration: none; }
+.CrossSectionStudio .xs-app .back-btn { border: 0; border-bottom: 0; padding: 0; background: none; box-shadow: none; color: var(--xs-text-secondary); }
+.CrossSectionStudio .xs-app .back-btn:hover, .CrossSectionStudio .xs-app .back-btn:focus-visible { color: var(--xs-primary); background: none; }
+.CrossSectionStudio .xs-app .header-content h1 .xs-icon { width: 28px; height: 28px; border-radius: 7px; font-size: .8rem; flex: none; }
+.CrossSectionStudio .xs-app .header-content h1 { display: flex; align-items: center; gap: .45em; }
+.CrossSectionStudio .xs-app .header-content { order: 1; min-width: 0; }
+.CrossSectionStudio .xs-app .header-content h1 { font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; }
+.CrossSectionStudio .xs-app .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.CrossSectionStudio .xs-app .header-badges { order: 2; margin-left: auto; }
+.CrossSectionStudio .xs-app .header-badge { font-size: .68rem; }
+
+/* the site's floating theme button would sit on a panel; park it in the bar */
+.CrossSectionStudio .theme-toggle {
+    position: absolute; top: 9px; right: .75rem; bottom: auto;
+    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
+}
+.CrossSectionStudio .theme-toggle:hover { transform: none; }
+
+/* phones: the bar keeps one row of links; version and standard chips go */
+@media (max-width: 719px) {
+    .CrossSectionStudio .xs-app .header-badge:not(a) { display: none; }
+    .CrossSectionStudio .xs-app .app-header { gap: .5rem .8rem; }
+    .CrossSectionStudio .xs-app .header-badges { flex: 1 1 100%; margin-left: 0; flex-wrap: wrap; }
+    .CrossSectionStudio .xs-app .header-badges:not(:has(a)) { display: none; }
+}
+
+/* ---------- desktop: the workspace fills the window ---------- */
+@media (min-width: 1181px) and (min-height: 620px) {
+    .CrossSectionStudio .xs-app {
+        display: flex; flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+    }
+    .CrossSectionStudio .xs-app > .app-header { flex: none; }
+
+    .CrossSectionStudio .xs-studio {
+        flex: 1 1 0; min-height: 0; margin-top: 0; gap: .6rem;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .CrossSectionStudio .xs-panel { min-height: 0; }
+    .CrossSectionStudio .xs-viewport { min-height: 0; }
+    .CrossSectionStudio .xs-layers { max-height: 32vh; max-height: 32dvh; overflow-y: auto; }
+}
