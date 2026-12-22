@@ -12,11 +12,12 @@
 
 import { renderOrder, projectDuration } from './project.js';
 import { evalParam, animState, easeFn } from './keyframes.js';
-import { sourceTime } from './time.js';
+import { sourceTime, speedAt, blendFrames } from './time.js';
 import { EFFECTS, LOOKS } from './catalog.js';
 import { timelineWords, paginate, isFiller, censor, isEmphasis, emojiFor } from './captions.js';
 import { fitSize, layerH, applyH } from './geometry.js';
 import { clamp, lastLE } from './util.js';
+import { animatorFrame, textCase } from './textlayout.js';
 
 const GRADE_KEYS = ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'saturation', 'vibrance', 'temperature', 'tint', 'sharpness', 'vignette', 'grain', 'fade'];
 const TRANSFORM_KEYS = ['x', 'y', 'scale', 'rotation', 'rotX', 'rotY', 'perspective', 'opacity', 'lens'];
@@ -129,6 +130,11 @@ export function resolveLayer(p, c, T, ctx, W, H) {
         let s = c.kind === 'video' ? sourceTime(c, tau) : tau;
         if (mm && mm.duration) s = clamp(s, 0, Math.max(0, mm.duration - 1e-3));
         L.source = { kind: mm ? mm.kind : c.kind, mediaId: mid, time: s };
+        // smooth slow motion: the two source frames around s and the weight of the second (D45)
+        if (c.kind === 'video' && c.smooth === 'blend') {
+            const b = blendFrames(s, (mm && mm.fps) || 30, speedAt(c, tau), mm && mm.duration);
+            if (b) L.source.blend = b;
+        }
         L.size = mm && mm.width ? [mm.width, mm.height] : [1080, 1920];
         if (c.kind === 'sticker') {
             const k = (c.sticker.size || 200) / Math.max(L.size[0], L.size[1]);
@@ -183,7 +189,12 @@ function applyFollow(p, c, L, T, W, H) {
 
 function rasterSpec(p, c, tau, T, ctx, a) {
     switch (c.kind) {
-        case 'text': return { type: 'text', style: c.text, content: c.text.content, reveal: a.reveal, wipe: a.wipe };
+        case 'text': {
+            const st = c.text;
+            // per-letter / word / line animator (D47): its moment, or done once every unit has arrived
+            const anim = animatorFrame(st.animator, st.content, tau, c.duration, textCase(st));
+            return { type: 'text', style: st, content: st.content, reveal: a.reveal, wipe: a.wipe, anim };
+        }
         case 'caption': return captionClipSpec(c, tau);
         case 'sticker': return { type: 'sticker', emoji: c.sticker.emoji, size: c.sticker.size };
         case 'shape': return { type: 'shape', shape: c.shape, reveal: a.reveal };
@@ -330,7 +341,12 @@ function mainOp(p, track, T, ctx, W, H) {
 /** Every media frame a plan needs: [{mediaId, time}] (for the export frame server). */
 export function planSources(plan) {
     const out = [];
-    const add = (L) => { if (L && L.source && L.source.mediaId && L.source.kind !== 'color') out.push({ mediaId: L.source.mediaId, time: L.source.time, kind: L.source.kind }); };
+    const add = (L) => {
+        if (!L || !L.source || !L.source.mediaId || L.source.kind === 'color') return;
+        const b = L.source.blend;
+        out.push({ mediaId: L.source.mediaId, time: b ? b.a : L.source.time, kind: L.source.kind });
+        if (b && b.w > 0) out.push({ mediaId: L.source.mediaId, time: b.b, kind: L.source.kind, blend: true });
+    };
     for (const op of plan.ops) {
         if (op.op === 'layer') add(op.layer);
         if (op.op === 'transition') { add(op.a); add(op.b); }

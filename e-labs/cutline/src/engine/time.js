@@ -112,6 +112,29 @@ export function speedAt(clip, tau) {
     return clip.reverse ? -v : v;
 }
 
+/** Frame blending for slow motion (D45). Below 1x a source frame would be
+    shown several times in a row; instead the output mixes the two source
+    frames either side of the source time s, weighted by where s falls
+    between them. This is frame BLENDING (a cross-fade), not optical flow:
+    nothing in between is invented, a fast edge shows as a double image.
+    Frames are on the media's nominal grid k / fps (the grid the frame
+    servers' nearest-frame pick lands on). Returns null where nothing is
+    blended: rate >= 1, a freeze (rate 0) or an unknown frame rate.
+    { a, b } are source times of the two frames, w the weight of b (0 on an
+    exact frame, where only a is drawn). */
+export function blendFrames(s, fps, rate, duration = Infinity) {
+    const r = Math.abs(rate);
+    if (!(fps > 0) || !(r > 1e-6) || r >= 1 - 1e-9 || !Number.isFinite(s)) return null;
+    const f = Math.max(0, s) * fps;
+    let i = Math.floor(f + 1e-6);
+    let w = f - i;
+    if (w < 1e-3) w = 0;                                   // on a frame (within 1/1000 of one): that frame alone
+    else if (w > 1 - 1e-3) { i += 1; w = 0; }
+    const last = Number.isFinite(duration) && duration > 0 ? Math.max(0, Math.floor(duration * fps - 1e-6)) : Infinity;
+    if (i >= last) { i = Math.min(i, last); w = 0; }      // past the last frame: nothing to blend towards
+    return { a: i / fps, b: (i + 1) / fps, w: +w.toFixed(4) };
+}
+
 /** Inverse map: the local time at which source time s is shown, or null when
     s is not inside the clip's range. Used to place source-time analysis
     (beats, transcript words, silences) on the timeline. */

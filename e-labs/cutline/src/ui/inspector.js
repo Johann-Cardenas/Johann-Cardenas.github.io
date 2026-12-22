@@ -8,7 +8,10 @@ import { h, icon, btn, iconBtn, clear, section, select, toggle, segmented, tip, 
 import { num, bool, choice, color, labeled, valueAt, tauOf } from './fields.js';
 import { curveEditor, colorWheel } from './curve-editor.js';
 import { clipById, mainTrack, ASPECTS, FPS_CHOICES, HSL_BANDS, defaultColor, createClip } from '../engine/project.js';
-import { EFFECTS, BLEND_MODES, LOOKS, TEXT_PRESETS, FONTS, SHAPES, STICKER_EMOJI } from '../engine/catalog.js';
+import { EFFECTS, BLEND_MODES, LOOKS, TEXT_PRESETS, FONTS, SHAPES, STICKER_EMOJI, fontDef, nearestWeight } from '../engine/catalog.js';
+import { TEXT_ANIMATORS, ANIMATOR_UNITS, ANIMATOR_ORDERS } from '../engine/textlayout.js';
+import { fontPicker, titlePreview } from './font-picker.js';
+import { applyTextStyle } from '../engine/templates.js';
 import { ANIM_IN, ANIM_LABELS, ANIM_OUT, ANIM_LOOP, EASINGS } from '../engine/keyframes.js';
 import { SPEED_PRESETS, applyPresetOnBeat, SPEED_MIN, SPEED_MAX } from '../engine/time.js';
 import { retimeSnapped, relayout, LAYOUTS, applyLayout, ATTRIBUTE_GROUPS, pasteAttributes, addEffect as addEffectTo } from '../engine/timeline.js';
@@ -208,7 +211,10 @@ export class Inspector {
         body.push(h('div.cl-row', null,
             bool(app, c, 'reverse', 'Reverse', { remix: true }),
             bool(app, c, 'speed.preservePitch', 'Keep voice pitch', { remix: true, title: 'Time-stretch (WSOLA) instead of varispeed when the speed is constant' })));
-        if (c.kind === 'video') body.push(info('Smooth slow motion: Cutline blends neighbouring frames rather than inventing new ones (no optical-flow model).'));
+        if (c.kind === 'video') {
+            body.push(labeled('Smooth', segmented([['none', 'Off'], ['blend', 'Frame blend']], c.smooth || 'none', (v) => app.commit('Smooth slow motion', (q) => { for (const id of app.sel.size ? app.sel : [c.id]) { const x = clipById(q, id); if (x && x.kind === 'video') x.smooth = v; } }))));
+            body.push(info('Smooth: below 1x, Frame blend mixes the two source frames around each moment instead of showing one frame several times. It is a cross-fade, not optical flow: nothing in between is invented, and fast motion shows as a double image.'));
+        }
         return this.sec('Speed', body, { open: false });
     }
 
@@ -458,44 +464,124 @@ export class Inspector {
         }));
     }
 
-    /* ---------------- text ---------------- */
+    /* ---------------- text (v1.8: D46, D47) ---------------- */
     textSection(c) {
         const app = this.app, t = c.text;
+        const set = (label, fn) => app.commit(label, (q) => { for (const id of app.sel.size ? app.sel : [c.id]) { const x = clipById(q, id); if (x && x.kind === 'text') fn(x.text, x); } });
         const ta = h('textarea.cl-input.cl-text-input', { rows: 3, 'aria-label': 'Text content' });
         ta.value = t.content;
         ta.addEventListener('input', () => app.live('Edit text', (q) => { clipById(q, c.id).text.content = ta.value; }));
         ta.addEventListener('change', () => app.endLive('Edit text'));
-        const fonts = select(FONTS.map((f) => [f.name, f.name]), t.font, (v) => { ensureFont(v); app.commit('Font', (q) => { for (const id of app.sel) { const x = clipById(q, id); if (x && x.text) x.text.font = v; } }); });
-        const presets = h('div.cl-chips', null, Object.entries(TEXT_PRESETS).map(([k, P]) => h('button.cl-chip', { type: 'button', onclick: () => { ensureFont(P.text.font); app.commit(`Style: ${P.label}`, (q) => { for (const id of app.sel) { const x = clipById(q, id); if (x && x.text) x.text = mergeDeep(x.text, P.text); } }); } }, P.label)));
-        const style = [
-            labeled('Font', fonts),
+        // one scrolling strip of styles, each drawn by the text raster (the Text panel has the large tiles)
+        const presets = h('div.cl-stylestrip', { role: 'list', 'aria-label': 'Styles' }, Object.entries(TEXT_PRESETS).map(([k, P]) => {
+            ensureFont(P.text.font, P.text.weight || 400, !!P.text.italic);
+            return h('button.cl-stylestrip__b', { type: 'button', role: 'listitem', title: `Style: ${P.label}`, 'aria-label': `Style: ${P.label}`, onclick: () => app.commit(`Style: ${P.label}`, (q) => { for (const id of app.sel.size ? app.sel : [c.id]) { const x = clipById(q, id); if (x && x.kind === 'text') x.text = applyTextStyle(x.text, k); } }) },
+                titlePreview({ ...P.text, content: P.sample ? P.sample.replace(/\*/g, '').split(' ').slice(-1)[0] : 'Aa' }, { w: 64, h: 40 }));
+        }));
+        const def = fontDef(t.font);
+        const weights = (def && def.w) || [400, 700];
+        const WNAME = { 100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' };
+        const caseNow = t.case && t.case !== 'none' ? t.case : t.uppercase ? 'upper' : 'none';
+        const font = [
+            labeled('Font', fontPicker(t.font, (v) => set('Font', (x) => { x.font = v; const d = fontDef(v); if (d && d.w && !d.w.includes(x.weight)) x.weight = nearestWeight(d, x.weight); }))),
+            h('div.cl-row', null,
+                select(weights.map((w) => [w, WNAME[w] || w]), nearestWeight(def, t.weight || 400), (v) => set('Weight', (x) => { x.weight = +v; }), { title: 'Weight' }),
+                bool(app, c, 'text.italic', 'Italic')),
             num(app, c, 'text.size', 'Size', { min: 12, max: 400, step: 1, kf: false, def: 84 }),
-            labeled('Weight', select([[300, 'Light'], [400, 'Regular'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extra bold'], [900, 'Black']], t.weight, (v) => app.commit('Weight', (q) => { clipById(q, c.id).text.weight = +v; }))),
-            h('div.cl-row', null, bool(app, c, 'text.italic', 'Italic'), bool(app, c, 'text.uppercase', 'Caps')),
-            segmented([['left', '', 'align-left'], ['center', '', 'align-center'], ['right', '', 'align-right']], t.align, (v) => app.commit('Align', (q) => { clipById(q, c.id).text.align = v; })),
-            color(app, c, 'text.color', 'Colour'),
-            labeled('Fill', select([['solid', 'Solid'], ['linear', 'Gradient']], t.fill?.type || 'solid', (v) => app.commit('Fill', (q) => { const x = clipById(q, c.id); x.text.fill = { ...(x.text.fill || { colors: ['#ffffff', '#22d3d1'], angle: 90 }), type: v }; }))),
-            t.fill?.type === 'linear' ? h('div', null, color(app, c, 'text.fill.colors.0', 'From'), color(app, c, 'text.fill.colors.1', 'To'), num(app, c, 'text.fill.angle', 'Angle', { min: 0, max: 360, step: 1, kf: false, unit: '°' })) : null,
+            labeled('Case', segmented([['none', 'Aa'], ['upper', 'AA'], ['lower', 'aa'], ['title', 'Tt']], caseNow, (v) => set('Letter case', (x) => { x.case = v; x.uppercase = v === 'upper'; }))),
+            labeled('Align', segmented([['left', '', 'align-left'], ['center', '', 'align-center'], ['right', '', 'align-right'], ['justify', '', 'align-justify']], t.align, (v) => set('Align', (x) => { x.align = v; }))),
             num(app, c, 'text.letterSpacing', 'Letter spacing', { min: -0.1, max: 0.5, step: 0.005, kf: false, def: 0 }),
-            num(app, c, 'text.lineHeight', 'Line height', { min: 0.8, max: 2.2, step: 0.01, kf: false, def: 1.15 }),
-            num(app, c, 'text.maxWidth', 'Wrap width', { min: 0.2, max: 1, kf: false, def: 0.86 }),
-            num(app, c, 'text.curve', 'Curve', { min: -1, max: 1, kf: false, def: 0, title: 'Bend the line along an arc (text on a path)' })
+            num(app, c, 'text.lineHeight', 'Line height', { min: 0.7, max: 2.4, step: 0.01, kf: false, def: 1.15 }),
+            num(app, c, 'text.maxWidth', 'Wrap width', { min: 0.2, max: 1, kf: false, def: 0.86 })
         ];
-        const deco = [
-            color(app, c, 'text.stroke.color', 'Outline'), num(app, c, 'text.stroke.width', 'Outline width', { min: 0, max: 40, step: 0.5, kf: false, def: 0 }),
-            color(app, c, 'text.shadow.color', 'Shadow'), num(app, c, 'text.shadow.blur', 'Shadow blur', { min: 0, max: 60, step: 1, kf: false, def: 0 }),
-            num(app, c, 'text.shadow.y', 'Shadow offset', { min: -40, max: 40, step: 1, kf: false, def: 4 }), num(app, c, 'text.shadow.opacity', 'Shadow opacity', { min: 0, max: 1, kf: false, def: 0.6 }),
-            color(app, c, 'text.glow.color', 'Glow'), num(app, c, 'text.glow.size', 'Glow size', { min: 0, max: 80, step: 1, kf: false, def: 0 }),
-            labeled('Background', select([['block', 'Block'], ['line', 'Per line']], t.bg.mode, (v) => app.commit('Background', (q) => { clipById(q, c.id).text.bg.mode = v; }))),
-            color(app, c, 'text.bg.color', 'Background colour'), num(app, c, 'text.bg.opacity', 'Background opacity', { min: 0, max: 1, kf: false, def: 0 }),
-            num(app, c, 'text.bg.pad', 'Padding', { min: 0, max: 80, step: 1, kf: false, def: 18 }), num(app, c, 'text.bg.radius', 'Corner radius', { min: 0, max: 60, step: 1, kf: false, def: 14 })
+        // fill and outlines
+        const fill = t.fill || { type: 'solid' };
+        const imgs = Object.values(app.p.media).filter((m) => m.kind === 'image');
+        const paint = [
+            labeled('Fill', segmented([['solid', 'Solid'], ['linear', 'Linear'], ['radial', 'Radial'], ['image', 'Image']], fill.type || 'solid', (v) => set('Fill', (x) => { x.fill = { colors: [x.color || '#ffffff', '#22d3d1'], angle: 90, ...(x.fill || {}), type: v }; if (v === 'image' && !x.fill.mediaId && imgs[0]) x.fill.mediaId = imgs[0].id; }))),
+            fill.type === 'linear' || fill.type === 'radial'
+                ? h('div', null, color(app, c, 'text.fill.colors.0', fill.type === 'radial' ? 'Centre' : 'From'), color(app, c, 'text.fill.colors.1', fill.type === 'radial' ? 'Edge' : 'To'),
+                    fill.type === 'linear' ? num(app, c, 'text.fill.angle', 'Angle', { min: 0, max: 360, step: 1, kf: false, unit: '°', def: 90 }) : null)
+                : fill.type === 'image'
+                    ? h('div', null, imgs.length ? labeled('Image', select(imgs.map((m) => [m.id, m.name]), fill.mediaId, (v) => set('Fill image', (x) => { x.fill.mediaId = v; }))) : h('p.cl-note', null, 'Import an image to fill the letters with it.'), num(app, c, 'text.fill.scale', 'Image scale', { min: 0.5, max: 4, step: 0.05, kf: false, def: 1 }))
+                    : color(app, c, 'text.color', 'Colour'),
+            h('div.cl-sub', null, 'Outline'),
+            ...this.outlineRow(c, 'text.stroke', null),
+            ...(t.strokes || []).flatMap((o, i) => this.outlineRow(c, `text.strokes.${i}`, i)),
+            btn('Add outline', () => set('Add outline', (x) => { const n = (x.strokes || []).length; x.strokes = [...(x.strokes || []), { color: n % 2 ? '#000000' : '#22d3d1', width: Math.max(4, (x.stroke?.width || 6) + 6 + n * 6), position: 'outer', opacity: 1 }]; }), { icon: 'plus' }),
+            info('Outlines outside the letters stack widest first; an inside outline is clipped to the letters. Add several for layered sticker-style titles.')
+        ];
+        const effects = [
+            color(app, c, 'text.shadow.color', 'Shadow'),
+            num(app, c, 'text.shadow.opacity', 'Shadow opacity', { min: 0, max: 1, kf: false, def: 0.6 }),
+            num(app, c, 'text.shadow.blur', 'Shadow blur', { min: 0, max: 80, step: 1, kf: false, def: 0 }),
+            num(app, c, 'text.shadow.x', 'Shadow X', { min: -60, max: 60, step: 1, kf: false, def: 0 }),
+            num(app, c, 'text.shadow.y', 'Shadow Y', { min: -60, max: 60, step: 1, kf: false, def: 4 }),
+            color(app, c, 'text.glow.color', 'Glow'),
+            num(app, c, 'text.glow.size', 'Glow size', { min: 0, max: 80, step: 1, kf: false, def: 0 }),
+            num(app, c, 'text.glow.opacity', 'Glow opacity', { min: 0, max: 1, kf: false, def: 1 })
+        ];
+        const bg = t.bg || {};
+        const back = [
+            labeled('Box', segmented([['block', 'Block'], ['line', 'Lines'], ['word', 'Words']], bg.mode || 'block', (v) => set('Background', (x) => { x.bg.mode = v; if (!(x.bg.opacity > 0)) x.bg.opacity = 0.85; }))),
+            h('div.cl-row', null, bool(app, c, 'text.bg.pill', 'Pill ends')),
+            color(app, c, 'text.bg.color', 'Box colour'), num(app, c, 'text.bg.opacity', 'Box opacity', { min: 0, max: 1, kf: false, def: 0 }),
+            num(app, c, 'text.bg.pad', 'Padding', { min: 0, max: 80, step: 1, kf: false, def: 18 }),
+            bg.pill ? null : num(app, c, 'text.bg.radius', 'Corner radius', { min: 0, max: 60, step: 1, kf: false, def: 14 })
+        ];
+        const acc = t.accent || { mode: 'color', color: '#facc15' };
+        const accent = [
+            labeled('Accent', segmented([['color', 'Colour'], ['box', 'Box'], ['underline', 'Underline']], acc.mode, (v) => set('Accent', (x) => { x.accent = { ...(x.accent || { color: '#facc15' }), mode: v }; }))),
+            color(app, c, 'text.accent.color', 'Accent colour'),
+            info('Wrap words in *stars* in the text to accent them, for example: the *one* trick. A backslash keeps a star: \\*.')
+        ];
+        const path = t.path || { type: 'none' };
+        const pathType = path.type && path.type !== 'none' ? path.type : t.curve ? 'arc' : 'none';
+        const pathRows = [
+            segmented([['none', 'Straight'], ['arc', 'Arc'], ['circle', 'Circle'], ['wave', 'Wave']], pathType, (v) => set('Text path', (x) => { const bend = x.curve || x.path?.bend || 0.5; x.path = { ...(x.path || {}), type: v, bend }; x.curve = 0; })),
+            pathType === 'arc' ? num(app, c, t.path && t.path.type === 'arc' ? 'text.path.bend' : 'text.curve', 'Bend', { min: -1, max: 1, kf: false, def: 0.5 }) : null,
+            pathType === 'circle' ? num(app, c, 'text.path.radius', 'Radius', { min: 40, max: 900, step: 1, kf: false, def: 320 }) : null,
+            pathType === 'circle' ? num(app, c, 'text.path.start', 'Start', { min: -180, max: 180, step: 1, kf: false, unit: '°', def: 0 }) : null,
+            pathType === 'wave' ? num(app, c, 'text.path.amp', 'Height', { min: 0, max: 300, step: 1, kf: false, def: 40 }) : null,
+            pathType === 'wave' ? num(app, c, 'text.path.wavelength', 'Wavelength', { min: 60, max: 2000, step: 1, kf: false, def: 520 }) : null,
+            pathType === 'wave' ? num(app, c, 'text.path.phase', 'Phase', { min: 0, max: 1, step: 0.01, kf: false, def: 0 }) : null,
+            info('Text on a path sets every line in one run along the path. Arc: positive bends up, negative down. Circle: the run wraps clockwise from the start angle (0 is the top).')
+        ];
+        const an = t.animator || { type: 'none' };
+        const adef = TEXT_ANIMATORS[an.type] || TEXT_ANIMATORS.none;
+        const animRows = [
+            labeled('Animator', select(Object.entries(TEXT_ANIMATORS).map(([k, d]) => [k, d.label]), an.type || 'none', (v) => set('Text animator', (x) => { x.animator = { ...(x.animator || {}), type: v }; }))),
+            an.type && an.type !== 'none' ? labeled('By', segmented(ANIMATOR_UNITS, an.unit || 'char', (v) => set('Animate by', (x) => { x.animator.unit = v; }))) : null,
+            an.type && an.type !== 'none' && !adef.loop ? labeled('Order', select(ANIMATOR_ORDERS, an.order || 'forward', (v) => set('Animator order', (x) => { x.animator.order = v; }))) : null,
+            an.type && an.type !== 'none' ? num(app, c, 'text.animator.stagger', adef.loop ? 'Offset' : 'Stagger', { min: 0, max: 0.6, step: 0.005, unit: 's', kf: false, def: 0.04 }) : null,
+            an.type && an.type !== 'none' && !adef.loop ? num(app, c, 'text.animator.duration', 'Each', { min: 0.05, max: 2, step: 0.01, unit: 's', kf: false, def: 0.45 }) : null,
+            an.type && an.type !== 'none' && !adef.loop && an.type !== 'typewriter' ? labeled('Easing', select(['out', 'inOut', 'in', 'linear', 'back', 'elastic', 'bounce'].filter((k) => EASINGS[k]).map((k) => [k, EASINGS[k].label]), an.ease || 'out', (v) => set('Animator easing', (x) => { x.animator.ease = v; }))) : null,
+            an.type && an.type !== 'none' && adef.loop ? num(app, c, 'text.animator.period', 'Period', { min: 0.2, max: 4, step: 0.05, unit: 's', kf: false, def: 1.2 }) : null,
+            an.type && an.type !== 'none' && !adef.loop ? h('div.cl-row', null, bool(app, c, 'text.animator.exit', 'Also on the way out')) : null,
+            info('Animates each letter, word or line in turn, after the stagger. "Also on the way out" plays it backwards at the end of the clip. It works alongside the clip\'s own In/Out animation.')
         ];
         return h('div', null,
             this.sec('Text', [ta, h('div.cl-row', null,
                 btn('Read aloud', () => app.emit('tts', c.id), { icon: 'volume-up', title: 'Text to speech: renders a voice track under this text' }),
-                btn('Save to brand kit', () => app.emit('brand-save', c.id), { icon: 'bookmark' })), h('div.cl-sub', null, 'Styles'), presets]),
-            this.sec('Font & layout', style, { open: false }),
-            this.sec('Outline, shadow, background', deco, { open: false }));
+                btn('Save to brand kit', () => app.emit('brand-save', c.id), { icon: 'bookmark' })), presets]),
+            this.sec('Font & layout', font, { open: false }),
+            this.sec('Fill & outline', paint, { open: false }),
+            this.sec('Shadow & glow', effects, { open: false }),
+            this.sec('Background', back, { open: false }),
+            this.sec('Accent words', accent, { open: false }),
+            this.sec('Path', pathRows, { open: false }),
+            this.sec('Letters & words', animRows, { open: false }));
+    }
+
+    /** One outline: colour, width, inside/outside, and (for extra ones) remove. */
+    outlineRow(c, path, i) {
+        const app = this.app, o = getPath(c, path) || {};
+        const pos = segmented([['outer', 'Outside'], ['inner', 'Inside']], o.position || 'outer', (v) => app.commit('Outline position', (q) => { const x = getPath(clipById(q, c.id), path); if (x) x.position = v; }));
+        return [
+            color(app, c, `${path}.color`, i === null ? 'Outline' : `Outline ${i + 2}`),
+            h('div.cl-row.cl-outline', null, pos, i === null ? null : iconBtn('times', 'Remove this outline', () => app.commit('Remove outline', (q) => { clipById(q, c.id).text.strokes.splice(i, 1); }))),
+            num(app, c, `${path}.width`, 'Width', { min: 0, max: 60, step: 0.5, kf: false, def: 0 })
+        ];
     }
 
     captionClipSection(c) {
@@ -519,14 +605,42 @@ export class Inspector {
     }
 
     shapeSection(c) {
-        const app = this.app;
-        return this.sec('Shape', [
+        const app = this.app, s = c.shape, k = s.type;
+        const set = (label, fn) => app.commit(label, (q) => { for (const id of app.sel.size ? app.sel : [c.id]) { const x = clipById(q, id); if (x && x.kind === 'shape') fn(x.shape); } });
+        const open = k === 'line' || k === 'arrow' || k === 'check';
+        const imgs = Object.values(app.p.media).filter((m) => m.kind === 'image');
+        const fillKind = s.fillImage ? 'image' : s.fill2 && s.fill2 !== s.fill ? 'gradient' : 'solid';
+        const shape = [
             choice(app, c, 'shape.type', Object.entries(SHAPES), 'Shape'),
-            color(app, c, 'shape.stroke', 'Stroke'), num(app, c, 'shape.width', 'Stroke width', { min: 0, max: 60, step: 1, kf: false }),
-            color(app, c, 'shape.fill', 'Fill'), num(app, c, 'shape.fillOpacity', 'Fill opacity', { min: 0, max: 1, kf: false }),
             num(app, c, 'shape.w', 'Width', { min: 20, max: 1800, step: 1, kf: false }), num(app, c, 'shape.h', 'Height', { min: 20, max: 1800, step: 1, kf: false }),
-            num(app, c, 'shape.radius', 'Corner radius', { min: 0, max: 200, step: 1, kf: false })
-        ]);
+            k === 'rect' || k === 'bubble' ? num(app, c, 'shape.radius', 'Corner radius', { min: 0, max: 200, step: 1, kf: false }) : null,
+            k === 'polygon' ? num(app, c, 'shape.sides', 'Sides', { min: 3, max: 12, step: 1, kf: false, def: 6 }) : null,
+            k === 'star' ? num(app, c, 'shape.points', 'Points', { min: 3, max: 16, step: 1, kf: false, def: 5 }) : null,
+            k === 'star' ? num(app, c, 'shape.inner', 'Depth', { min: 0.1, max: 0.95, step: 0.01, kf: false, def: 0.45 }) : null,
+            k === 'arrow' ? labeled('Heads', segmented([['end', 'One'], ['both', 'Both']], s.head || 'end', (v) => set('Arrowheads', (x) => { x.head = v; }))) : null,
+            k === 'bubble' ? labeled('Tail', segmented([['left', 'Left'], ['center', 'Middle'], ['right', 'Right']], s.tail || 'left', (v) => set('Bubble tail', (x) => { x.tail = v; }))) : null
+        ];
+        const look = [
+            color(app, c, 'shape.stroke', 'Stroke'), num(app, c, 'shape.width', 'Stroke width', { min: 0, max: 60, step: 1, kf: false }),
+            num(app, c, 'shape.dash', 'Dashes', { min: 0, max: 120, step: 1, kf: false, def: 0 }),
+            open ? null : labeled('Fill', segmented([['solid', 'Solid'], ['gradient', 'Gradient'], ['image', 'Image']], fillKind, (v) => set('Shape fill', (x) => {
+                if (!(x.fillOpacity > 0)) x.fillOpacity = 1;
+                x.fillImage = v === 'image' ? x.fillImage || (imgs[0] && imgs[0].id) || null : null;
+                x.fill2 = v === 'gradient' ? (x.fill2 && x.fill2 !== x.fill ? x.fill2 : '#6366f1') : null;
+            }))),
+            open ? null : color(app, c, 'shape.fill', fillKind === 'gradient' ? 'From' : 'Fill'),
+            !open && fillKind === 'gradient' ? color(app, c, 'shape.fill2', 'To') : null,
+            !open && fillKind === 'image' ? (imgs.length ? labeled('Image', select(imgs.map((m) => [m.id, m.name]), s.fillImage, (v) => set('Shape image', (x) => { x.fillImage = v; }))) : h('p.cl-note', null, 'Import an image to fill the shape with it.')) : null,
+            open ? null : num(app, c, 'shape.fillOpacity', 'Fill opacity', { min: 0, max: 1, kf: false })
+        ];
+        const shadow = [
+            color(app, c, 'shape.shadow.color', 'Shadow'),
+            num(app, c, 'shape.shadow.opacity', 'Shadow opacity', { min: 0, max: 1, kf: false, def: 0 }),
+            num(app, c, 'shape.shadow.blur', 'Shadow blur', { min: 0, max: 80, step: 1, kf: false, def: 18 }),
+            num(app, c, 'shape.shadow.x', 'Shadow X', { min: -60, max: 60, step: 1, kf: false, def: 0 }),
+            num(app, c, 'shape.shadow.y', 'Shadow Y', { min: -60, max: 60, step: 1, kf: false, def: 8 })
+        ];
+        return h('div', null, this.sec('Shape', shape), this.sec('Stroke & fill', look), this.sec('Shadow', shadow, { open: false }));
     }
 
     progressSection(c) {

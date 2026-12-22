@@ -23,9 +23,10 @@ import { openPalette } from './src/ui/palette.js';
 import { clipById, createClip, mainTrack, trackById, createProject, migrate, validateProject } from './src/engine/project.js';
 import { duplicateClips, addMarker, placeClip, insertOnMain, trimClip, relayout, retimeSnapped, copyAttributes, arrangeLayer } from './src/engine/timeline.js';
 import { mat3inv, applyH } from './src/engine/geometry.js';
-import { FONTS } from './src/engine/catalog.js';
 import { store } from './src/media/store.js';
 import { buildProjectFile, inspectProjectFile, saveBlobAs } from './src/media/project-file.js';
+import { restoreFonts } from './src/media/fonts.js';
+import { angleGroup, switchAngle, checkSwitch } from './src/engine/multicam.js';
 import { task } from './src/ai/ops.js';
 import { deepClone, uid } from './src/engine/util.js';
 import { makePreviewSegmenter, applyAutoColor, applyColorMatch, removeSilence, removeFillers, hookReport, trackFrom } from './src/ai/ops.js';
@@ -72,7 +73,7 @@ const top = h('div.cl-top', { role: 'toolbar', 'aria-label': 'Project' },
     h('span.cl-grow'),
     h('div.cl-top__group.cl-top__group--tools', null,
         iconBtn('terminal', 'Command palette (Ctrl+K)', () => openPalette(app)),
-        iconBtn('keyboard', 'Keyboard shortcuts (?)', () => shortcutsDialog()),
+        iconBtn('keyboard', 'Keyboard shortcuts (?)', () => shortcutsDialog(), { cls: 'cl-top__keys' }),
         iconBtn('adjust', 'Light or dark theme', toggleTheme),
         focusBtn),
     h('div.cl-top__group', null,
@@ -237,7 +238,7 @@ app.importAny = async (files) => {
         for (const r of rs) {
             if (r.type === 'subtitles') { showPanel('captions'); toast('Use "Import SRT / VTT" in Captions to place subtitles.', 'info'); }
             else if (r.type === 'lut') toast(`LUT "${r.name}" added. Pick it under Colour > LUT.`, 'success');
-            else if (r.type === 'font') { if (!FONTS.some((x) => x.name === r.name)) FONTS.push({ name: r.name, system: `'${r.name}'` }); const list = await store.get('fonts', []); if (!list.includes(r.name)) await store.set('fonts', [...list, r.name]); toast(`Font "${r.name}" added.`, 'success'); }
+            else if (r.type === 'font') { toast(`Font "${r.name}" added. Pick it under Font > Yours.`, 'success'); app.emit('change'); }
             else if (r.id) media.push(r);
         }
     }
@@ -462,12 +463,16 @@ function pasteClips() {
     });
 }
 
+/* Keys and paste act inside the editor, or with focus parked on a wrapper around it: clicking the preview puts focus
+   on the skip-link target .cl-app, which contains the editor but is not inside it. */
+const inEditor = (tgt) => root.contains(tgt) || !!(tgt && tgt.contains && tgt.contains(root));
+
 /* Paste: a copied link imports from it, copied files import, otherwise clips. */
 document.addEventListener('paste', (e) => {
     const tgt = e.target;
     if (document.querySelector('.cl-modal-back')) return;
     if (tgt.matches && tgt.matches('input, textarea, select, [contenteditable]')) return;
-    if (!root.contains(tgt) && tgt !== document.body) return;
+    if (!inEditor(tgt)) return;
     const dt = e.clipboardData;
     const files = dt ? [...dt.files] : [];
     const text = dt ? dt.getData('text/plain').trim() : '';
@@ -485,7 +490,7 @@ document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') tgt.blur();
         return;
     }
-    if (!root.contains(tgt) && tgt !== document.body) return;
+    if (!inEditor(tgt)) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key;
     const fps = app.p.canvas.fps;
@@ -528,6 +533,15 @@ document.addEventListener('keydown', (e) => {
         case '-': case '_': timeline.zoomAt(1 / 1.4); return done();
         case '?': shortcutsDialog(); return done();
         case '`': layout.focus(!layout.state.focus); return done();
+        case '1': case '2': case '3': case '4': {
+            // multicam live switching (D48): a cut on the program at the playhead, one undo step per press
+            if (!angleGroup(app.p, app.T)) return;
+            const n = +k, chk = checkSwitch(app.p, n, app.T);
+            if (chk.error) { toast(chk.error, 'warn', 2200); return done(); }
+            app.commit(`Angle ${n}`, (q) => switchAngle(q, n, app.T), { remix: false });
+            preview.showAngle(n);
+            return done();
+        }
         case 'i': case 'I': { const c = app.primary(); if (c) app.commit('Trim start', (q) => trimClip(q, c.id, 'start', app.T)); return done(); }
         case 'o': case 'O': { const c = app.primary(); if (c) app.commit('Trim end', (q) => trimClip(q, c.id, 'end', app.T)); return done(); }
         default:
@@ -563,12 +577,10 @@ tabBar.addEventListener('dblclick', () => side.classList.toggle('is-collapsed'))
 /* ---------------- startup ---------------- */
 (async function boot() {
     try {
-        const [lastId, templates, brand, fonts] = await Promise.all([store.get('lastProject'), store.get('templates', []), store.get('brand', null), store.get('fonts', [])]);
+        const [lastId, templates, brand] = await Promise.all([store.get('lastProject'), store.get('templates', []), store.get('brand', null)]);
         app.templates = templates || [];
         app.brand = brand || { fonts: [], colors: [], styles: [], logos: [] };
-        for (const n of fonts || []) {
-            try { const f = await store.get('font:' + n); if (f) { const face = new FontFace(n, await f.arrayBuffer()); await face.load(); document.fonts.add(face); FONTS.push({ name: n, system: `'${n}'` }); } } catch { /* skip */ }
-        }
+        await restoreFonts();
         const p = lastId ? await store.loadProject(lastId) : null;
         if (p && !validateProject(migrate(p)).some((x) => /main track|canvas/.test(x))) await app.load(p);
         else await app.load(createProject());

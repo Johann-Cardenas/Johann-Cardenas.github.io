@@ -7,6 +7,8 @@ import { clipById, mainTrack } from '../engine/project.js';
 import { mainClips, arrangeLayer, fadeClips } from '../engine/timeline.js';
 import { animState, ANIM_GROUPS, ANIM_LABELS, ANIM_LOOP } from '../engine/keyframes.js';
 import { BLEND_MODES } from '../engine/catalog.js';
+import { TEXT_ANIMATORS, animatorFrame, animatorTotal, unitCount } from '../engine/textlayout.js';
+import { titlePreview } from './font-picker.js';
 
 const PRETTY = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -93,8 +95,40 @@ export function motionPanel(app, root) {
             btn('None', () => apply('none'), { icon: 'ban', disabled: !sel.length || !cur || cur.type === 'none' }),
             btn('Transitions…', () => app.emit('panel', { tab: 'transitions' }), { icon: 'exchange-alt', title: 'Transitions between two clips on the main track' })),
         ...groups,
+        lettersSection(app, sel),
         section('Fades', fadeBody, { open: true }),
         section('Layering', layerBody, { open: true }));
+}
+
+/* Per-letter / word animators for the selected titles (D47). Each tile is the text raster itself, played on hover. */
+function lettersSection(app, sel) {
+    const texts = sel.filter((c) => c.kind === 'text');
+    if (!texts.length) return null;
+    const cur = texts[0].text.animator || { type: 'none' };
+    const apply = (type) => app.commit(type === 'none' ? 'Remove text animator' : `Text animator: ${TEXT_ANIMATORS[type].label}`, (q) => {
+        for (const s of texts) {
+            const x = clipById(q, s.id);
+            if (x && x.text) x.text.animator = { unit: 'char', stagger: 0.04, duration: 0.45, order: 'forward', ease: 'out', exit: false, ...(x.text.animator || {}), type };
+        }
+    });
+    const tiles = Object.entries(TEXT_ANIMATORS).filter(([k]) => k !== 'none').map(([k, d]) => {
+        const a = { type: k, unit: k === 'typewriter' ? 'char' : cur.unit || 'char', stagger: 0.06, duration: 0.45, ease: 'out', period: 1.2 };
+        const sample = 'Hello';
+        const cv = titlePreview({ font: texts[0].text.font, weight: texts[0].text.weight, color: '#ffffff', stroke: { color: '#000000', width: 4 } }, { w: 104, h: 52, content: sample, anim: animatorFrame(a, sample, d.loop ? 0.3 : 99, 3) });
+        const el = h('button.cl-tile.cl-tile--title.cl-mo__tile', { type: 'button', 'aria-pressed': cur.type === k ? 'true' : 'false', title: d.label, onclick: () => apply(k) }, cv, h('span', null, d.label));
+        let raf = 0, t0 = 0;
+        const D = d.loop ? 2.4 : animatorTotal(unitCount(sample, a.unit), a) + 0.8;
+        const loop = (now) => { cv.setAnim(animatorFrame(a, sample, ((now - t0) / 1000) % D, 3)); raf = requestAnimationFrame(loop); };
+        const start = () => { if (raf || reduced()) return; t0 = performance.now(); raf = requestAnimationFrame(loop); };
+        const rest = () => { cancelAnimationFrame(raf); raf = 0; cv.setAnim(animatorFrame(a, sample, d.loop ? 0.3 : 99, 3)); };
+        el.addEventListener('pointerenter', start); el.addEventListener('focus', start);
+        el.addEventListener('pointerleave', rest); el.addEventListener('blur', rest);
+        return el;
+    });
+    return section('Letters & words', [
+        h('div.cl-tiles.cl-tiles--titles', null, tiles),
+        h('div.cl-row', null, btn('None', () => apply('none'), { icon: 'ban', disabled: cur.type === 'none' }), btn('Timing…', () => app.emit('panel', { tab: 'inspector' }), { icon: 'sliders-h', title: 'Unit, order, stagger and easing are in the inspector under Letters & words' }))
+    ], { open: true });
 }
 
 function doFade(app, sel, opts) {

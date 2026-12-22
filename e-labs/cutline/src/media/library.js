@@ -10,6 +10,7 @@ import { encodeWAV, parseCube } from '../engine/formats.js';
 import { parseSubtitles } from '../engine/captions.js';
 import { probeMp4, sampleFrames } from './decoder.js';
 import { store } from './store.js';
+import { registerFont } from './fonts.js';
 
 const AUDIO_SR = 48000;
 
@@ -120,14 +121,7 @@ export class MediaLibrary {
             await store.set('lut:' + id, { name: file.name.replace(/\.cube$/i, ''), text: await file.text() });
             return { type: 'lut', id, name: cube.title || file.name.replace(/\.cube$/i, '') };
         }
-        if (kind === 'font') {
-            const name = file.name.replace(/\.(ttf|otf|woff2?)$/i, '');
-            const face = new FontFace(name, await file.arrayBuffer());
-            await face.load();
-            document.fonts.add(face);
-            await store.set('font:' + name, file);
-            return { type: 'font', name };
-        }
+        if (kind === 'font') return { type: 'font', name: await registerFont(file) };
         if (kind === 'project') return { type: 'project', json: JSON.parse(await file.text()) };
         const m = createMedia({ name: file.name, kind, mime: file.type, size: file.size });
         await this.attach(m, file);

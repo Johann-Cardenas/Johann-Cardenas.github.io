@@ -19,8 +19,9 @@
    Results go to the page and to window.__exportReport. */
 
 import { MediaLibrary } from '../src/media/library.js';
-import { createProject, createClip, mainTrack } from '../src/engine/project.js';
-import { insertOnMain, retimeSnapped, relayout } from '../src/engine/timeline.js';
+import { createProject, createClip, mainTrack, projectDuration } from '../src/engine/project.js';
+import { insertOnMain, retimeSnapped, relayout, placeClip } from '../src/engine/timeline.js';
+import { applyTextStyle } from '../src/engine/templates.js';
 import { exportVideo } from '../src/export/exporter.js';
 import { muxMP4 } from '../src/engine/mp4mux.js';
 import { parseMp4 } from '../../stride-lab/src/engine/decode/mp4.js';
@@ -257,6 +258,7 @@ async function runCase(c) {
     for (const cl of c.clips) {
         const x = createClip('video', { mediaId: m.id, in: cl.in, out: cl.out });
         if (cl.speed) x.speed = { mode: 'constant', value: cl.speed, points: null, preservePitch: true };
+        if (cl.smooth) x.smooth = cl.smooth;
         x.transform.fit = 'cover';
         retimeSnapped(p, x);
         insertOnMain(p, [x], Infinity);
@@ -290,6 +292,29 @@ async function runCase(c) {
         return [k, k];
     };
     const want = (n) => wantBoth(n)[0];
+    // frame blending (D45): the two source frames around s and the weight of the second, computed here
+    // independently of the engine: frame k sits at k / fps, the weight is how far s is past it
+    const blendOf = (n) => {
+        const { clip, s } = srcTime(n);
+        const f = s * c.src.fps; let i = Math.floor(f + 1e-6), w = f - i;
+        if (w < 1e-3) w = 0; else if (w > 1 - 1e-3) { i++; w = 0; }
+        const last = Math.round(m.duration * c.src.fps) - 1;
+        if (i >= last) { i = last; w = 0; }
+        return { clip, s, ka: i, kb: i + 1, w };
+    };
+    /** Every barcode block must read as (1 - w)·A + w·B: a frame shown unblended, or blended with the wrong
+        neighbour or weight, misses by at least 0.2 of full scale on some bit (consecutive numbers differ). */
+    const blendBits = (px, n) => {
+        const { ka, kb, w } = blendOf(n);
+        const bw = W / (BITS + 2), y = Math.round(H * 0.055);
+        const lum = (x) => { const o = (y * W + Math.round(x)) * 4; return 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; };
+        let worst = 0;
+        for (let i = 0; i < BITS; i++) {
+            const bit = (k) => ((k >> (BITS - 1 - i)) & 1) * 255;
+            worst = Math.max(worst, Math.abs(lum((i + 2.5) * bw) - ((1 - w) * bit(ka) + w * bit(kb))));
+        }
+        return { ka, kb, w, worst };
+    };
     const drawRef = (k) => {
         if (fx) { const px = renderFrame(k, c.src.w, c.src.h, true); rx.putImageData(new ImageData(px, c.src.w, c.src.h), 0, 0); }
         else pattern(rx, c.src.w, c.src.h, k, c.src.grain || 0);
@@ -301,6 +326,21 @@ async function runCase(c) {
         seen.add(n);
         cx.drawImage(f, 0, 0, W, H);
         const px = cx.getImageData(0, 0, W, H).data;
+        if (c.blend) {
+            const b = blendBits(px, n);
+            exported.set(n, b.worst);
+            if (b.worst > 38) { bad++; if (issues.length < 8) issues.push(`frame ${n}: barcode off by ${b.worst.toFixed(0)} from ${(1 - b.w).toFixed(2)}·frame ${b.ka} + ${b.w.toFixed(2)}·frame ${b.kb}`); }
+            if (n % c.sampleEvery === 0) {
+                // ideal: the two source frames mixed at the weight, drawn straight at the output size
+                ro.clearRect(0, 0, W, H);
+                drawRef(b.ka); ro.globalAlpha = 1; ro.drawImage(ref, 0, 0, W, H);
+                if (b.w > 0) { drawRef(b.kb); ro.globalAlpha = b.w; ro.drawImage(ref, 0, 0, W, H); ro.globalAlpha = 1; }
+                const rp = ro.getImageData(0, 0, W, H).data;
+                const a = psnr(px, rp, W, H), d = psnr(px, rp, W, H, DETAIL.y0, DETAIL.y1);
+                worst = Math.min(worst, a); worstDetail = Math.min(worstDetail, d); sumP += a; sumD += d; sampled++;
+            }
+            return;
+        }
         const k = readBarcode(px, W, H), [e, e2] = wantBoth(n);
         exported.set(n, k);
         if (k !== e && k !== e2) { bad++; if (issues.length < 8) issues.push(`frame ${n}: shows source ${k}, expected ${e}`); }
@@ -329,21 +369,29 @@ async function runCase(c) {
             comp.render(plan, ps, { toScreen: true });
             // the exact frame is decoded asynchronously; the editor redraws when it lands (onFrame)
             const t0 = performance.now();
-            const exactReady = () => ps.stills.get(clip.id)?.image && Math.abs(ps.stills.get(clip.id).time - s) < 1e-6;
+            const bl = c.blend ? blendOf(n) : null;
+            const exactReady = bl
+                ? () => { comp.render(plan, ps, { toScreen: true }); const pr = ps.blends.get(clip.id); return !!pr && pr.frames.has((bl.ka / c.src.fps).toFixed(6)) && (bl.w === 0 || pr.frames.has((bl.kb / c.src.fps).toFixed(6))); }
+                : () => ps.stills.get(clip.id)?.image && Math.abs(ps.stills.get(clip.id).time - s) < 1e-6;
             // without a demux (WebM) there is no exact frame: the editor redraws when the <video> seek lands
             const elementReady = () => { const e = ps.els.get(clip.id); if (!e) return false; comp.render(plan, ps, { toScreen: true }); return !e.seeking && e.v.readyState >= 2 && Math.abs(e.v.currentTime - (s + e.half)) < 0.02; };
             while (!(lib.probes.get(m.id) ? exactReady() : elementReady()) && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 15));
             comp.render(plan, ps, { toScreen: true });
             rdx.drawImage(pc, 0, 0);
-            const k = readBarcode(rdx.getImageData(0, 0, W, H).data, W, H);
             previewChecked++;
+            if (bl) {
+                const b = blendBits(rdx.getImageData(0, 0, W, H).data, n);
+                if (b.worst > 38) { previewMismatch++; if (issues.length < 10) issues.push(`preview at frame ${n}: barcode off by ${b.worst.toFixed(0)} from the ${b.w.toFixed(2)} blend of ${b.ka} and ${b.kb}`); }
+                continue;
+            }
+            const k = readBarcode(rdx.getImageData(0, 0, W, H).data, W, H);
             if (k !== exported.get(n)) {
                 previewMismatch++;
                 const st = ps.stills.get(clip.id), Lt = plan.ops.find((o) => o.op === 'layer' && o.layer.clipId === clip.id)?.layer.source?.time;
                 if (issues.length < 10) issues.push(`preview at frame ${n} shows source ${k}, export shows ${exported.get(n)} (plan t=${Lt?.toFixed(4)}, harness s=${s.toFixed(4)}, still t=${st?.time?.toFixed(4)} want=${st?.want?.toFixed(4)} pending=${st?.pending} failed=${st?.failed})`);
             }
         }
-        for (const id of [...ps.els.keys(), ...ps.stills.keys()]) ps.drop(id);
+        for (const id of [...ps.els.keys(), ...ps.stills.keys(), ...ps.blends.keys()]) ps.drop(id);
         ps.exact && ps.exact.close();
         comp.dispose && comp.dispose();
     }
@@ -381,7 +429,78 @@ async function runCase(c) {
     return r;
 }
 
+/* Titles (v1.8, D46-D47): web fonts this page has never loaded, layered outlines, a per-word animator and text on
+   an arc, exported and compared frame by frame with the preview compositor drawing the same plan. A title drawn in
+   the fallback font, or an animator that differs between the two pipelines, misses by far more than the encoder's
+   loss; the control render (every title in a missing font) shows how far. */
+async function runTitleCase(c) {
+    const head = log(`▶ ${c.name}`, 'case');
+    const stage = log('  building the titles…', 'json');
+    const lib = new MediaLibrary();
+    const p = createProject();
+    p.canvas.fps = 30;
+    const bg = createClip('color', { label: 'BG', in: 0, out: c.seconds });
+    bg.fill = '#1e293b'; bg.duration = c.seconds;
+    insertOnMain(p, [bg], 0);
+    for (const t of c.titles) {
+        const x = createClip('text', { label: t.style });
+        x.text = applyTextStyle(x.text, t.style);
+        x.text.content = t.content; x.text.size = t.size || 110;
+        x.transform.y = t.y; x.duration = c.seconds;
+        placeClip(p, x, 0);
+    }
+    relayout(p);
+    const dur = projectDuration(p), fps = 30, N = Math.round(dur * fps);
+    const mix = { channels: [new Float32Array(Math.round(dur * 48000)), new Float32Array(Math.round(dur * 48000))] };
+    const faces = c.titles.map((t) => applyTextStyle(createClip('text').text, t.style).font);
+    const loadedBefore = faces.filter((f) => document.fonts.check(`400 32px "${f}"`) && [...document.fonts].some((ff) => ff.family.replace(/"/g, '') === f && ff.status === 'loaded'));
+    stage.textContent = '  exporting…';
+    const res = await exportVideo(p, lib, { resolution: 1080, fps, mix, codec: 'avc' });
+    const W = res.width, H = res.height;
+    const cx = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
+    const want = new Set(c.sample), got = new Map();
+    stage.textContent = '  decoding the export…';
+    const { count } = await decodeAll(res.blob, (f) => {
+        const n = Math.round((f.timestamp / 1e6) * fps);
+        if (!want.has(n)) return;
+        cx.drawImage(f, 0, 0, W, H);
+        got.set(n, cx.getImageData(0, 0, W, H).data);
+    });
+    stage.textContent = '  comparing with the preview…';
+    const pc = new OffscreenCanvas(W, H), comp = new Compositor(pc, { preserveDrawingBuffer: true });
+    const rd = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
+    const ps = new PreviewSources(lib, () => p);
+    const draw = (q, T) => { comp.render(planFrame(q, T, { W, H, duration: dur }), ps, { toScreen: true }); rd.drawImage(pc, 0, 0); return rd.getImageData(0, 0, W, H).data; };
+    const issues = [], per = {};
+    let worst = 99;
+    for (const n of c.sample) {
+        if (!got.has(n)) { issues.push(`frame ${n} missing from the export`); continue; }
+        const v = psnr(got.get(n), draw(p, n / fps), W, H);
+        per[n] = +v.toFixed(1);
+        worst = Math.min(worst, v);
+        if (v < c.minPsnr) issues.push(`frame ${n}: preview and export differ (PSNR ${v.toFixed(1)} dB)`);
+    }
+    // control: the same titles in a font that does not exist (the fallback stack)
+    const q = JSON.parse(JSON.stringify(p));
+    for (const x of q.clips) if (x.kind === 'text') x.text.font = 'No Such Font';
+    const nCtl = c.sample.at(-1);
+    const control = got.has(nCtl) ? +psnr(got.get(nCtl), draw(q, nCtl / fps), W, H).toFixed(1) : null;
+    if (control !== null && control > c.minPsnr - 6) issues.push(`control: a fallback-font render scores ${control} dB, too close to the bound to tell fonts apart`);
+    comp.dispose && comp.dispose();
+    const missing = (res.sources && res.sources.fontsMissing) || [];
+    if (missing.length) issues.push(`fonts the export could not load: ${missing.join(', ')}`);
+    const r = { name: c.name, frames: count, expected: N, psnrMin: +worst.toFixed(2), perFrame: per, control, fontsLoadedBeforeExport: loadedBefore, fontsMissing: missing, issues };
+    r.ok = count === N && !issues.length;
+    head.textContent = `${r.ok ? 'PASS' : 'FAIL'} ${c.name}`;
+    head.className = r.ok ? 'case pass' : 'case fail';
+    log(JSON.stringify(r, null, 1), 'json');
+    return r;
+}
+
 export const CASES = [
+    { name: 'titles: web fonts from frame 0, per-word animator and arc, preview = export', run: runTitleCase, seconds: 2, minPsnr: 34,
+        titles: [{ style: 'sticker', content: 'Sticker', y: -0.3 }, { style: 'hook', content: 'The *one* trick', y: 0, size: 96 }, { style: 'badge', content: 'On an arc', y: 0.3 }],
+        sample: [0, 2, 4, 6, 8, 12, 30, 59] },
     { name: '1080x1920@30 source, 1080p30 export', src: { w: 1080, h: 1920, fps: 30, seconds: 4 }, clips: [{ in: 0, out: 4 }], sampleEvery: 3 },
     { name: '4K source (2160x3840@30) downscaled to 1080p', src: { w: 2160, h: 3840, fps: 30, seconds: 3 }, clips: [{ in: 0, out: 3 }], sampleEvery: 3 },
     { name: '60 fps source into a 30 fps export', src: { w: 1080, h: 1920, fps: 60, seconds: 4 }, clips: [{ in: 0, out: 4 }], sampleEvery: 3 },
@@ -412,6 +531,9 @@ export const CASES = [
     { name: 'beat slots: iPhone HDR 30 fps, retimed short cuts, 60 fps project', src: { fixture: 'iphone_hevc10_hlg_portrait' }, clips: [{ in: 0.3, out: 0.95, speed: 1.13 }, { in: 2.2, out: 2.7, speed: 0.87 }, { in: 1.05, out: 1.8, speed: 1.29 }, { in: 3.1, out: 3.5, speed: 0.71 }, { in: 4.0, out: 4.85, speed: 1.41 }, { in: 0.6, out: 1.1, speed: 0.93 }, { in: 2.9, out: 3.6, speed: 1.07 }], projectFps: 60, sampleEvery: 8, minPsnr: 0, minDetail: 0 },
     { name: 'beat slots: H.264 29.97 B-frames, retimed short cuts, 60 fps project', src: { fixture: 'iphone_h264_2997_bframes' }, clips: [{ in: 0.3, out: 0.95, speed: 1.13 }, { in: 2.2, out: 2.7, speed: 0.87 }, { in: 1.05, out: 1.8, speed: 1.29 }, { in: 3.1, out: 3.5, speed: 0.71 }, { in: 4.0, out: 4.85, speed: 1.41 }], projectFps: 60, sampleEvery: 8 },
     { name: '25 fps, 10 s GOP, cuts far from keyframes, 25 fps project', src: { fixture: 'pal25_long_gop' }, clips: [{ in: 6.2, out: 7.4 }, { in: 3.1, out: 4.5 }, { in: 8.0, out: 9.8 }], projectFps: 25, sampleEvery: 5 },
+    // smooth slow motion: every output frame is the weighted mix of the two source frames around its moment
+    { name: 'frame blend: 0.4x slow motion, 30 fps source and project', src: { w: 1080, h: 1920, fps: 30, seconds: 3 }, clips: [{ in: 0.5, out: 1.7, speed: 0.4, smooth: 'blend' }], blend: true, sampleEvery: 3 },
+    { name: 'frame blend: H.264 60 fps B-frames at 0.3x into 30 fps', src: { fixture: 'h264_60_bframes' }, clips: [{ in: 1, out: 1.9, speed: 0.3, smooth: 'blend' }], blend: true, sampleEvery: 4 },
     { name: '1080 source exported at 4K', src: { w: 1080, h: 1920, fps: 30, seconds: 2 }, clips: [{ in: 0, out: 2 }], resolution: 2160, sampleEvery: 6, minDetail: 20 }
 ];
 
@@ -448,7 +570,7 @@ export async function runAll(filter) {
     const report = [];
     for (const c of CASES) {
         if (filter && !c.name.includes(filter)) continue;
-        try { report.push(await runCase(c)); }
+        try { report.push(await (c.run || runCase)(c)); }
         catch (e) { log(`FAIL ${c.name}: ${e.message}`, 'case fail'); console.error(e); report.push({ name: c.name, ok: false, error: e.message }); }
     }
     window.__exportReport = report;

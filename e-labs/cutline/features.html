@@ -124,7 +124,7 @@
             <tr><td>Frame-accurate scrubbing, pinch zoom, snapping (playhead, edges, markers, beats)</td><td><span class="st st--yes">Built</span></td><td>Haptic tick on snap where supported.</td></tr>
             <tr><td>Linked/detached audio; link to main</td><td><span class="st st--yes">Built</span></td><td>Linked clips keep their offset when earlier footage is removed.</td></tr>
             <tr><td>Groups, markers, multi-select, batch edit, copy/paste attributes</td><td><span class="st st--yes">Built</span></td><td>Groups move together; no nested editing.</td></tr>
-            <tr><td>Multicam</td><td><span class="st st--part">Partial</span></td><td>Angles synced by audio cross-correlation and placed on tracks; no live angle switching.</td></tr>
+            <tr><td>Multicam</td><td><span class="st st--yes">Built</span></td><td>Angles synced by audio cross-correlation onto their own tracks; press 1-4 while playing to cut the program to an angle. Each press is an ordinary cut on a Program track and one undo step. No multi-angle viewer grid.</td></tr>
             <tr><td>Trim, split, delete, duplicate, replace, ripple, roll, slip, slide</td><td><span class="st st--yes">Built</span></td><td></td></tr>
             <tr><td>Reverse, freeze frame, crop, rotate, flip, transform, opacity</td><td><span class="st st--yes">Built</span></td><td>On-canvas handles plus numbers.</td></tr>
             <tr><td>Canvas aspect, blurred/solid/gradient/image background</td><td><span class="st st--yes">Built</span></td><td>9:16, 4:5, 1:1, 16:9; transparent for overlays.</td></tr>
@@ -136,7 +136,7 @@
         <table>
             <tr><td>Constant speed 0.1–100x, speed curves, ramp presets</td><td><span class="st st--yes">Built</span></td><td>Presets can be centred on the nearest beat.</td></tr>
             <tr><td>Pitch preservation</td><td><span class="st st--yes">Built</span></td><td>WSOLA time stretch.</td></tr>
-            <tr><td>Optical-flow slow motion</td><td><span class="st st--no">Not built</span></td><td>Slow motion repeats frames.</td></tr>
+            <tr><td>Optical-flow slow motion</td><td><span class="st st--part">Partial</span></td><td>Frame blending below 1x: the two source frames around each moment are mixed by how far between them it falls. A cross-fade, not optical flow: no in-between motion is invented, and fast motion shows as a double image.</td></tr>
             <tr><td>Keyframes on transform, crop, opacity, volume, grade and effect parameters</td><td><span class="st st--yes">Built</span></td><td>Easing presets and a Bézier editor.</td></tr>
             <tr><td>Motion presets, 3D transforms, camera shake, motion blur</td><td><span class="st st--yes">Built</span></td><td>Motion library tab: 22 entrances, 21 exits and 11 loops, each tile previewed by the real animation code; fades and layer order in the same place. Motion blur is simulated from animation speed.</td></tr>
             <tr><td>Point tracking (attach text/stickers, mask follow)</td><td><span class="st st--sub">Substitute</span></td><td>Template matching on a picked point; not planar or body tracking.</td></tr>
@@ -191,9 +191,9 @@
             <tr><td>Auto captions, editable transcript, translation to English</td><td><span class="st st--yes">Built</span></td><td>Whisper base through transformers.js on WASM, run in &le;28 s windows that end in silence (word timestamps break with the library's own chunking, <a href="https://github.com/huggingface/transformers.js/issues/1358" rel="noopener">#1358</a>). Translated captions have estimated word timing and say so.</td></tr>
             <tr><td>Word-by-word highlight, style presets, animations, keyword emphasis, emoji, filler and profanity filtering, SRT/VTT in and out</td><td><span class="st st--yes">Built</span></td><td>Emphasis and emoji are rule based.</td></tr>
             <tr><td>Lyrics captions</td><td><span class="st st--no">Not built</span></td><td>Needs licensed lyrics.</td></tr>
-            <tr><td>Fonts (incl. import), styling, animations, templates, text-to-speech from text, brand kit</td><td><span class="st st--yes">Built</span></td><td></td></tr>
-            <tr><td>Text on path, 3D text</td><td><span class="st st--part">Partial</span></td><td>3D rotation of text layers; no text on a path.</td></tr>
-            <tr><td>Stickers, GIFs, shapes, callouts, progress bars, countdowns, overlay packs, PiP layouts, logo watermark</td><td><span class="st st--yes">Built</span></td><td>No online GIF search.</td></tr>
+            <tr><td>Fonts (incl. import), styling, animations, templates, text-to-speech from text, brand kit</td><td><span class="st st--yes">Built</span></td><td>33 Google Fonts and 3 system faces in a grouped, searchable picker shown in each font's own face, plus your uploads (saved with the project file). Letter case, justify, spacing; solid, gradient, radial or image fill; any number of inside and outside outlines; shadow, glow, block, per-line or per-word boxes with pill ends; accent words written in *stars*. Per letter, word or line animators with stagger, order, easing and exit. 18 styles and 11 title templates drawn by the real renderer.</td></tr>
+            <tr><td>Text on path, 3D text</td><td><span class="st st--part">Partial</span></td><td>Text on an arc, a circle or a wave. 3D rotation of text layers; no extruded 3D text.</td></tr>
+            <tr><td>Stickers, GIFs, shapes, callouts, progress bars, countdowns, overlay packs, PiP layouts, logo watermark</td><td><span class="st st--yes">Built</span></td><td>Shapes: box (rounded), ellipse, polygon, star (points, depth), arrow (one or two heads), line, speech bubble (tail side), highlight, heart, check; solid, gradient or image fill, dashed stroke, drop shadow. No online GIF search.</td></tr>
             <tr><td>In-video links, platform interactive stickers</td><td><span class="st st--no">Not built</span></td><td>Only the platforms' own apps can add these.</td></tr>
         </table>
 

@@ -90,6 +90,8 @@ export const LAYER_FRAG = `#version 300 es
 ${COMMON}
 precision highp sampler3D;
 uniform sampler2D uSrc;
+uniform sampler2D uSrc2;
+uniform float uSrcMix;
 uniform sampler2D uSeg;
 uniform sampler2D uCurves;
 uniform sampler3D uLut;
@@ -212,11 +214,17 @@ vec2 orient(vec2 d) {
     if (uSrcFlip > 0.5) s.y = 1.0 - s.y;
     return s;
 }
+/* frame blending (slow motion): the next source frame mixed in by uSrcMix; both frames come from the same
+   file, so they share orientation and size */
+vec4 srcTex(vec2 s) {
+    vec4 a = texture(uSrc, s);
+    return uSrcMix > 0.0 ? mix(a, texture(uSrc2, s), uSrcMix) : a;
+}
 vec4 sampleSrc(vec2 suv, vec2 ca) {
     if (uSrcKind == 1) return uSolid;
-    if (ca == vec2(0.0)) return texture(uSrc, orient(suv));
-    vec4 c = texture(uSrc, orient(suv));
-    float r = texture(uSrc, orient(suv + ca)).r, b = texture(uSrc, orient(suv - ca)).b;
+    if (ca == vec2(0.0)) return srcTex(orient(suv));
+    vec4 c = srcTex(orient(suv));
+    float r = srcTex(orient(suv + ca)).r, b = srcTex(orient(suv - ca)).b;
     return vec4(r, c.g, b, c.a);
 }
 

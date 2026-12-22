@@ -253,8 +253,8 @@
 .Cutline .cl-toggle::before, .Cutline .cl-toggle::after { display: none !important; }
 
 /* ---------- buttons (all scoped; see the override note at the end) ---------- */
-.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts) button,
-[data-theme="dark"] .Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts) button {
+.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts, .cl-fontpick__pop) button,
+[data-theme="dark"] .Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts, .cl-fontpick__pop) button {
     -webkit-appearance: none; appearance: none;
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
     background: transparent; color: var(--cl-ink2) !important;
@@ -264,13 +264,13 @@
     box-shadow: none; transform: none; cursor: pointer; overflow: visible; white-space: nowrap;
     transition: background 0.12s, color 0.12s, border-color 0.12s;
 }
-.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts) button:hover:not(:disabled),
-[data-theme="dark"] .Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts) button:hover:not(:disabled) {
+.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts, .cl-fontpick__pop) button:hover:not(:disabled),
+[data-theme="dark"] .Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts, .cl-fontpick__pop) button:hover:not(:disabled) {
     background: var(--cl-bg3); color: var(--cl-ink) !important; transform: none; box-shadow: none;
 }
-.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts) button:active { transform: none; background: var(--cl-bg4); }
-.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts) button:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
-.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts) button:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: 1px; }
+.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts, .cl-fontpick__pop) button:active { transform: none; background: var(--cl-bg4); }
+.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts, .cl-fontpick__pop) button:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+.Cutline :is(.cl-root, .cl-modal-back, .cl-menu, .cl-toasts, .cl-fontpick__pop) button:focus-visible { outline: 2px solid var(--cl-accent); outline-offset: 1px; }
 .Cutline :is(.cl-root, .cl-modal-back) .cl-btn,
 [data-theme="dark"] .Cutline :is(.cl-root, .cl-modal-back) .cl-btn { background: var(--cl-bg2); border-color: var(--cl-line); color: var(--cl-ink) !important; }
 .Cutline :is(.cl-root, .cl-modal-back) .cl-btn--primary,
@@ -300,6 +300,11 @@
 [data-theme="dark"] .Cutline :is(.cl-root, .cl-modal-back) .cl-tile { flex-direction: column; gap: 0.35em; padding: 0.7em 0.4em; min-height: 4.4em; background: var(--cl-bg2); border: 1px solid var(--cl-line); border-radius: 8px; font-size: 0.76em; white-space: normal; text-align: center; color: var(--cl-ink) !important; }
 .Cutline .cl-tile i { font-size: 1.25em; color: var(--cl-accent); }
 .Cutline .cl-tile--text { font-size: 0.95em !important; }
+/* title styles (v1.8): each tile is a canvas drawn by the export's text raster, on a neutral video-like ground */
+.Cutline .cl-tiles--titles { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.Cutline :is(.cl-root, .cl-modal-back) .cl-tile--title,
+[data-theme="dark"] .Cutline :is(.cl-root, .cl-modal-back) .cl-tile--title { padding: 0; gap: 0; overflow: hidden; min-height: 0; }
+.Cutline .cl-titleprev { display: block; width: 100% !important; height: auto !important; aspect-ratio: 132 / 64; background: linear-gradient(135deg, #334155, #1e293b 60%, #0f172a); }
 .Cutline .cl-seg { display: inline-flex; border: 1px solid var(--cl-line); border-radius: 8px; overflow: hidden; background: var(--cl-bg2); flex-wrap: wrap; }
 .Cutline :is(.cl-root, .cl-modal-back) .cl-seg__b { border-radius: 0 !important; border-right: 1px solid var(--cl-line) !important; font-size: 0.8em; padding: 0.3em 0.7em; }
 .Cutline .cl-seg__b:last-child { border-right: none !important; }
@@ -804,3 +809,32 @@
 /* export dialog: reframing / judder warnings and the verified-output line */
 .Cutline .cl-note.cl-warn, .cl-modal-back .cl-note.cl-warn { color: var(--cl-warn); }
 .Cutline .cl-note.cl-ok, .cl-modal-back .cl-note.cl-ok { color: var(--cl-ok); }
+
+/* font picker (v1.8, D46): the field shows the family in its own face; the list is grouped and searchable */
+.Cutline :is(.cl-root) .cl-fontpick,
+[data-theme="dark"] .Cutline :is(.cl-root) .cl-fontpick { width: 100%; justify-content: space-between; border: 1px solid var(--cl-line); background: var(--cl-bg2); min-height: 2.1em; padding: 0 0.6em; font-size: 0.95em; color: var(--cl-ink) !important; }
+.Cutline .cl-fontpick__name { font-size: 1.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.Cutline .cl-fontpick i { font-size: 0.7em; color: var(--cl-muted); }
+.Cutline .cl-fontpick__pop { position: fixed; z-index: 10050; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--cl-bg2); border: 1px solid var(--cl-line); border-radius: 10px; box-shadow: var(--cl-shadow); font-size: 14px; color: var(--cl-ink); }
+.Cutline .cl-fontpick__cats { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.Cutline .cl-fontpick__cats::-webkit-scrollbar { display: none; }
+.Cutline .cl-fontpick__pop button.cl-chip { flex: none; }
+.Cutline .cl-fontpick__pop button.cl-chip { border: 1px solid var(--cl-line); background: var(--cl-bg1); border-radius: 999px; font-size: 0.78em; padding: 0.2em 0.7em; min-height: 1.8em; }
+.Cutline .cl-fontpick__pop button.cl-chip[aria-selected="true"] { border-color: var(--cl-accent); color: var(--cl-accent) !important; }
+.Cutline .cl-fontpick__list { flex: 1 1 auto; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.Cutline .cl-fontpick__pop button.cl-fontpick__row { justify-content: space-between; width: 100%; padding: 0.35em 0.55em; min-height: 2.3em; text-align: left; color: var(--cl-ink) !important; }
+.Cutline .cl-fontpick__pop button.cl-fontpick__row[aria-selected="true"] { background: var(--cl-bg4); }
+.Cutline .cl-fontpick__rowname { font-size: 1.22em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.Cutline .cl-fontpick__meta { font-size: 0.74em; color: var(--cl-muted); white-space: nowrap; margin-left: 0.6em; }
+.Cutline .cl-fontpick__pop button.cl-fontpick__upload { justify-content: flex-start; border: 1px dashed var(--cl-line); min-height: 2.3em; }
+.Cutline .cl-outline { align-items: center; }
+.Cutline .cl-outline .cl-seg { flex: 1 1 auto; }
+@media (pointer: coarse) { .Cutline .cl-fontpick__pop button.cl-fontpick__row { min-height: 44px; } }
+.Cutline .cl-stylestrip { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.Cutline :is(.cl-root) button.cl-stylestrip__b,
+[data-theme="dark"] .Cutline :is(.cl-root) button.cl-stylestrip__b { flex: 0 0 auto; padding: 0; border: 1px solid var(--cl-line); border-radius: 6px; overflow: hidden; }
+.Cutline button.cl-stylestrip__b .cl-titleprev { width: 64px !important; height: 40px !important; }
+/* phones: the shortcuts list is for keyboards; without its button Export shares the second row of the top bar */
+@media (max-width: 719px) { .Cutline .cl-top .cl-top__keys { display: none !important; } }
+/* multicam: the program angle beside the shuttle speed */
+.Cutline .cl-transport__angle { color: var(--cl-accent); }

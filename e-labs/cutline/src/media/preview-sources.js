@@ -21,6 +21,54 @@ export class PreviewSources {
         // (a <video> seek can land a few frames off; measured 3 frames on a 24 fps export)
         this.exact = typeof VideoDecoder !== 'undefined' ? new FrameServer({ getProbe: async (id) => lib.probes.get(id) || null, getUrl: (id) => lib.url(id), getFps: (id) => (getProject().media[id] && getProject().media[id].fps) || 30 }) : null;
         this.stills = new Map();   // clipId -> { time, image (ImageBitmap), rot, mirror, pending, want }
+        this.blends = new Map();   // clipId -> { mediaId, frames: Map(timeKey -> {image, time, rot, mirror}), pending }
+    }
+
+    /** Frame blending (D45): the two source frames a blended layer mixes, decoded exactly (as the export does) and
+        kept as bitmaps, a few frames ahead while playing. { a, b } (either may still be null) or null without a demux. */
+    blendPair(clipId, mediaId, bl) {
+        if (!this.exact || !this.lib.probes.get(mediaId)) return null;
+        let c = this.blends.get(clipId);
+        if (c && c.mediaId !== mediaId) { this.dropBlend(clipId); c = null; }
+        if (!c) { c = { mediaId, frames: new Map(), pending: false, want: [] }; this.blends.set(clipId, c); }
+        const k = (t) => t.toFixed(6);
+        const step = bl.b - bl.a;
+        const want = [bl.a];
+        if (bl.w > 0) want.push(bl.b);
+        if (this.playing && step > 0) want.push(bl.b + step * (this.rate < 0 ? -2 : 1));
+        c.want = want;
+        // keep the frames in use and the next one; release the rest
+        for (const [key, f] of c.frames) if (!want.some((t) => k(t) === key) && c.frames.size > 4) { f.image.close(); c.frames.delete(key); }
+        if (!c.pending) {
+            const missing = want.filter((t) => t >= 0 && !c.frames.has(k(t))).sort((x, y) => x - y);
+            if (missing.length) {
+                c.pending = true;
+                (async () => {
+                    for (const t of missing) {
+                        if (!c.want.some((x) => k(x) === k(t))) continue;   // the playhead moved on
+                        try {
+                            const f = await this.exact.frame(clipId + '#blend', mediaId, t);
+                            if (!f) continue;
+                            const bmp = await createImageBitmap(f.image);
+                            f.image.close();
+                            const old = c.frames.get(k(t)); if (old) old.image.close();
+                            c.frames.set(k(t), { image: bmp, time: t, rot: f.kind === 'codec' ? f.rot : 0, mirror: f.kind === 'codec' ? f.mirror : false });
+                        } catch { c.failed = true; break; }
+                    }
+                    c.pending = false;
+                    this.exact.trim(8000);
+                    if (this.blends.get(clipId) === c) this.onFrame && this.onFrame();
+                })();
+            }
+        }
+        return { a: c.frames.get(k(bl.a)) || null, b: bl.w > 0 ? c.frames.get(k(bl.b)) || null : null };
+    }
+
+    dropBlend(clipId) {
+        const c = this.blends.get(clipId);
+        if (!c) return;
+        for (const f of c.frames.values()) f.image.close();
+        this.blends.delete(clipId);
     }
 
     /** The exact frame for a paused clip, or null while it is being decoded (the <video> frame shows meanwhile). */
@@ -80,6 +128,7 @@ export class PreviewSources {
     }
 
     drop(clipId) {
+        this.dropBlend(clipId);
         const st = this.stills.get(clipId);
         if (st && !st.pending) { if (st.image) st.image.close(); this.stills.delete(clipId); }
         const e = this.els.get(clipId);
@@ -148,16 +197,34 @@ export class PreviewSources {
     releaseAll() {
         for (const id of [...this.els.keys()]) this.drop(id);
         for (const [id, st] of [...this.stills]) if (!st.pending) { if (st.image) st.image.close(); this.stills.delete(id); }
+        for (const id of [...this.blends.keys()]) this.dropBlend(id);
         if (this.exact) this.exact.close();
     }
 
     /* ---------- compositor interface ---------- */
 
-    frame(L) {
+    frame(L, second = false) {
         const s = L.source;
         if (!s) return null;
         if (s.kind === 'video') {
             const id = L.clipId === '__bg' ? '__bg' : L.clipId;
+            if (s.blend) {
+                const pair = this.blendPair(id, s.mediaId, s.blend);
+                if (pair && pair.a) {
+                    const f = second ? pair.b : pair.a;
+                    if (!f) return null;
+                    return { key: (second ? 'bb:' : 'ba:') + id, image: f.image, w: f.image.width, h: f.image.height, stamp: 'blend:' + f.time, rot: f.rot, mirror: f.mirror, blendA: !second };
+                }
+                if (second) return null;
+                if (pair) {
+                    // decoding: the <video> element's frame meanwhile (onFrame redraws when the pair lands)
+                    const e = this.element(id, s.mediaId);
+                    if (!e) return null;
+                    if (!this.playing && Math.abs(e.v.currentTime - (s.time + e.half)) > 0.02) this.seek(e, s.time);
+                    return e.v.readyState >= 2 ? { key: 'v:' + L.clipId, image: e.v, w: e.v.videoWidth, h: e.v.videoHeight, stamp: e.frames + ':' + e.v.currentTime } : null;
+                }
+            }
+            if (second) return null;
             if (!this.playing) {
                 const st = this.exactFrame(id, s.mediaId, s.time);
                 if (st) return { key: 'x:' + id, image: st.image, w: st.image.width, h: st.image.height, stamp: 'exact:' + st.time, rot: st.rot, mirror: st.mirror };
@@ -185,6 +252,9 @@ export class PreviewSources {
     seg(L) { return this.segmenter ? this.segmenter(L, this) : null; }
 
     lut(id) { return this.lib.luts.get(id) || null; }
+
+    /** A still image by media id (image-filled titles and shapes). */
+    image(id) { return this.lib.images.get(id) || null; }
 
     /** The <video> currently showing a clip (for live segmentation). */
     videoFor(clipId) { const e = this.els.get(clipId); return e ? e.v : null; }

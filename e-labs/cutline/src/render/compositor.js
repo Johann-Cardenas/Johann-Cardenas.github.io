@@ -10,7 +10,7 @@
 
 import { createGL, Program, Target, makeTexture } from './gl.js';
 import { VERT, LAYER_FRAG, BLEND_FRAG, TRANSITION_FRAG, POST_FRAG, BG_FRAG, OUT_FRAG, FX_CODE, TR_CODE, BM_CODE, POST_CODE } from './shaders.js';
-import { rasterize, rasterKey } from './raster.js';
+import { rasterize, rasterKey, rasterMedia } from './raster.js';
 import { fitSize, layerH, mat3inv } from '../engine/geometry.js';
 import { curveLUT } from '../engine/vision.js';
 import { cubeToRGBA8 } from '../engine/formats.js';
@@ -127,10 +127,13 @@ export class Compositor {
     }
 
     raster(spec) {
-        const key = rasterKey(spec, this.W, this.H);
+        // a title filled with an image is drawn again once the image has loaded
+        const mid = rasterMedia(spec);
+        const image = (id) => (this.src && this.src.image ? this.src.image(id) : null);
+        const key = rasterKey(spec, this.W, this.H, mid ? (image(mid) ? 'img' : 'noimg') : '');
         let r = this.rasters.get(key);
         if (!r) {
-            r = rasterize(spec, this.W, this.H);
+            r = rasterize(spec, this.W, this.H, { image });
             if (!r) return null;
             r.key = key;
             this.rasters.set(key, r);
@@ -230,7 +233,7 @@ export class Compositor {
     drawLayer(L, target, { record = true } = {}) {
         const gl = this.gl, W = this.W, H = this.H;
         const src = this.src;
-        let tex = null, kind = 0, srcW = W, srcH = H, rot = 0, mirror = 0, size = null, solid = [0, 0, 0, 1];
+        let tex = null, kind = 0, srcW = W, srcH = H, rot = 0, mirror = 0, size = null, solid = [0, 0, 0, 1], tex2 = null, mixB = 0;
         const t = L.transform;
         if (L.source && L.source.kind === 'color') {
             kind = 1; solid = [...hexRGB(L.source.color), 1];
@@ -241,6 +244,12 @@ export class Compositor {
             if (!tex) return false;
             rot = ((f.rot || 0) / 90) & 3; mirror = f.mirror ? 1 : 0;
             srcW = rot % 2 ? f.h : f.w; srcH = rot % 2 ? f.w : f.h;
+            // frame blending: the second source frame, when the provider has it (D45)
+            const bl = L.source.blend;
+            if (bl && bl.w > 0 && f.blendA) {
+                const g = src.frame(L, true);
+                if (g && g.image) { tex2 = this.upload(g.key, g.image, g.stamp); if (tex2) mixB = bl.w; }
+            }
         } else if (L.raster) {
             const r = this.raster(L.raster);
             if (!r) return false;
@@ -257,6 +266,7 @@ export class Compositor {
         const p = this.layerP.use();
         p.f('uCanvas', W, H).f('uTime', this.T);
         p.tex('uSrc', 0, tex || this.empty);
+        p.tex('uSrc2', 4, tex2 || this.empty).f('uSrcMix', mixB);
         p.i('uSrcKind', kind).f('uSolid', ...solid).i('uSrcRot', rot).f('uSrcMirror', mirror).f('uSrcFlip', L._fbSource ? 1 : 0);
         p.m3('uInv', inv);
         const c = t.crop || { l: 0, t: 0, r: 0, b: 0 };
@@ -370,6 +380,7 @@ export class Compositor {
         const p = this.layerP.use();
         p.f('uCanvas', W, H).f('uTime', this.T);
         p.tex('uSrc', 0, accT.tex);
+        p.tex('uSrc2', 4, this.empty).f('uSrcMix', 0);
         p.i('uSrcKind', 0).f('uSolid', 0, 0, 0, 1).i('uSrcRot', 0).f('uSrcMirror', 0).f('uSrcFlip', 1);
         p.m3('uInv', [1 / W, 0, 0, 0, 1 / H, 0, 0, 0, 1]);
         p.f('uCrop', 0, 0, 0, 0).f('uFlip', 0, 0).f('uCell', -1e7, -1e7, 1e7, 1e7).f('uCellRound', 0);

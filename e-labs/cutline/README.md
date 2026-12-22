@@ -23,14 +23,16 @@ src/engine/   pure, no DOM — tested in Node
   formats (WAV/GIF/ZIP/.cube/SRT/VTT), fcpxml, platform (safe zones, presets, preflight)
   songs.js          My songs: the starting list, file-name/tag matching, ID3/MP4 tag reader
   beatplan.js       beat layouts: extract snapping, layout generators, frame alignment, slots
+  textlayout.js     titles: rich text, wrapping, glyph placement, text on a path, per-unit animators
+  multicam.js       angle groups and live switching onto the Program track
 src/render/   WebGL2 compositor + GLSL, Canvas2D text/sticker rasters, scopes
-src/media/    IndexedDB store, WebCodecs decoding, frame sources, import from a link
+src/media/    IndexedDB store, WebCodecs decoding, frame sources, import from a link, fonts.js (uploads, previews)
 src/audio/    mix worker, playback engine, voice recorder
 src/ai/       Whisper (transformers.js), MediaPipe vision, editing assistants
 src/export/   WebCodecs + MP4 export, GIF, PNG sequence, audio (WAV/MP3/AAC), stills
 src/ui/       panels, inspector, timeline, preview, dialogs, capture, palette,
-              songs-shelf.js (My songs), beat-layout.js (the beat layout dialog)
-test/         node test/run.mjs — 652 checks, no dependencies; export-harness.html — frame-exact export check in a browser; make-fixtures.mjs — camera-like source clips (needs ffmpeg)
+              songs-shelf.js (My songs), beat-layout.js (the beat layout dialog), font-picker.js (fonts, title tiles)
+test/         node test/run.mjs — 789 checks, no dependencies; export-harness.html — frame-exact export check in a browser; make-fixtures.mjs — camera-like source clips (needs ffmpeg)
 tools/banner.html   draws the E-Labs card banner
 ```
 
@@ -51,6 +53,8 @@ The editor fills the browser window. Drag the bar above the timeline to resize i
 **v1.6: quieter chrome, J/K/L shuttle.** Panels carry controls only: each Inspector section's explanation is behind the (i) in its head. Safe zones, the thirds grid, scopes and preview quality share one View menu on the transport (the eye lights while any overlay is on). Import lives in the Media panel (and drag-and-drop anywhere), whose cards sit two to a row with their actions on hover. The timeline fits the whole edit while it is all in view, through batch imports and window resizes; a zoom set by hand is kept. L plays forward and doubles to 2x and 4x on each press, J does the same backwards (silent), K or Space stops and returns to 1x; the speed shows next to the time. See DECISIONS D43.
 
 **v1.7: skim, jump, start.** Move the pointer across a clip's thumbnail in Media to skim it (filmstrip frames). Click the time on the transport and type where to go: 12.5 (seconds), 1:04, 1:04.15 (the display form, frames after the dot), 90f, or +2 / -0.5 from the playhead; Enter jumps, Esc cancels, an unreadable time stays in the field. Hovering the ruler shows the time a click would seek to. An empty project shows one card (Import, Record, Templates) instead of a black canvas. The clip header reads Start, Length and At (the playhead inside the clip, where keyframes are set) as timecodes; the timeline toolbar no longer repeats the transport's time. See DECISIONS D44.
+
+**v1.8: titles, smooth slow motion, live multicam.** Titles: a font picker grouped by kind and shown in each font's own face (33 Google Fonts, 3 system faces and your uploads, which now travel inside saved project files), letter case, justify, gradient, radial or image fills, several inside and outside outlines, shadow and glow, block, per-line or per-word boxes with pill ends, and accent words written in \*stars\*. Text runs along an arc, a circle or a wave. Letters, words or lines animate one after another (typewriter, pop, rise, blur in, wave and more) with stagger, order and easing. The Text panel's 18 styles and the Motion tab's letter tiles are drawn by the export's own renderer. Shapes add ellipse, polygon, star points and depth, double arrows, bubble tails, dashes, gradient or image fill and a drop shadow. Below 1x, Smooth: Frame blend mixes the two source frames around each moment instead of repeating one (a cross-fade, not optical flow). After Sync by audio, play and press 1 to 4 to cut the program between angles; every press is an ordinary cut on a Program track and one undo step. The export loads every font a title uses before its first frame.
 
 ## Saving projects
 

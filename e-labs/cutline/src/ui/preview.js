@@ -3,6 +3,7 @@
    transform gizmo, safe zones, grid and scopes, and the transport.
    ============================================================ */
 
+import { angleGroup, programAngleAt } from '../engine/multicam.js';
 import { h, icon, iconBtn, btn, clear, toast, menu } from './dom.js';
 import { Compositor } from '../render/compositor.js';
 import { onFontsChanged } from '../render/raster.js';
@@ -56,6 +57,7 @@ export class Preview {
         this.timeEl = h('button.cl-transport__time', { type: 'button', title: 'Go to a time: 12.5, 1:04, 1:04.15 (frames), 90f, +2, -0.5', onclick: () => this.editTime() }, '00:00:00');
         this.meter = h('canvas.cl-transport__meter', { width: 40, height: 14, title: 'Output level' });
         this.rateEl = h('span.cl-transport__rate', { title: 'Shuttle speed (J / K / L)', hidden: true });
+        this.angleEl = h('span.cl-transport__rate.cl-transport__angle', { title: 'Program angle: press 1 to 4 to cut', hidden: true });
         this.viewBtn = iconBtn('eye', 'View: safe zones, grid, scopes, preview quality', (e) => { const r = e.currentTarget.getBoundingClientRect(); this.viewMenu(r.left, r.top); }, { cls: 'cl-transport__view' });
         this.transport = h('div.cl-transport', { role: 'toolbar', 'aria-label': 'Transport' },
             iconBtn('step-backward', 'Go to start (Home)', () => app.seek(0)),
@@ -64,7 +66,7 @@ export class Preview {
             iconBtn('chevron-right', 'Next frame (Right)', () => app.step(1)),
             iconBtn('step-forward', 'Go to end (End)', () => app.seek(app.duration())),
             this.timeEl,
-            this.rateEl,
+            this.rateEl, this.angleEl,
             h('span.cl-grow'),
             this.meter,
             iconBtn('redo-alt', 'Loop playback', (e) => { s.loop = !s.loop; e.currentTarget.setAttribute('aria-pressed', s.loop); }, { pressed: s.loop }),
@@ -95,6 +97,16 @@ export class Preview {
     markView() {
         const s = this.app.settings, on = (this.app.p.safeZone && this.app.p.safeZone !== 'none') || s.grid || s.scopes !== 'off';
         this.viewBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    /** The multicam program angle at the playhead (D48), shown while the project has synced angles. */
+    showAngle(n) {
+        if (n === undefined) {
+            if (this._mcRev !== this.app.rev) { this._mcRev = this.app.rev; this._mc = !!angleGroup(this.app.p, this.app.T); }
+            n = this._mc ? programAngleAt(this.app.p, this.app.T) : null;
+        }
+        this.angleEl.hidden = !n;
+        if (n) this.angleEl.textContent = `Cam ${n}`;
     }
 
     showRate(r) {
@@ -252,7 +264,7 @@ export class Preview {
         inp.focus(); inp.select();
     }
 
-    updateTime() { this.timeEl.textContent = `${timecode(this.app.T, this.app.p.canvas.fps)} / ${timecode(this.app.duration(), this.app.p.canvas.fps)}`; }
+    updateTime() { this.timeEl.textContent = `${timecode(this.app.T, this.app.p.canvas.fps)} / ${timecode(this.app.duration(), this.app.p.canvas.fps)}`; this.showAngle(); }
     updateTransport(on) {
         const i = this.playBtn.querySelector('i');
         i.className = `fas fa-${on ? 'pause' : 'play'}`;

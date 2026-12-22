@@ -7,6 +7,8 @@ const suites = [
     './media.test.mjs',
     './mix.test.mjs',
     './render.test.mjs',
+    './text.test.mjs',
+    './multicam.test.mjs',
     './library.test.mjs',
     './songs.test.mjs',
     './bundle.test.mjs'

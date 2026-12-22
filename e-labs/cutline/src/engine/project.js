@@ -94,7 +94,12 @@ export function defaultText() {
         glow: { color: '#22d3d1', size: 0 },
         bg: { color: '#000000', opacity: 0, pad: 18, radius: 14, mode: 'block' },
         align: 'center', letterSpacing: 0, lineHeight: 1.15, curve: 0,
-        maxWidth: 0.86, uppercase: false
+        maxWidth: 0.86, uppercase: false,
+        // v1.8 (D46, D47): letter case, extra outlines, *accented* words, text on a path, per-unit animator
+        case: 'none', strokes: [],
+        accent: { color: '#facc15', mode: 'color' },
+        path: { type: 'none', bend: 0.5, radius: 320, start: 0, amp: 40, wavelength: 520, phase: 0 },
+        animator: { type: 'none', unit: 'char', stagger: 0.04, duration: 0.45, order: 'forward', ease: 'out', exit: false }
     };
 }
 
@@ -173,7 +178,7 @@ export function createClip(kind, fields = {}) {
             segment: { enabled: false, invert: false, threshold: 0.5 },
             stab: null, fill: '#0f172a'
         });
-        if (kind === 'video') base.audio = defaultAudio();
+        if (kind === 'video') { base.audio = defaultAudio(); base.smooth = 'none'; }
     }
     if (kind === 'audio') {
         Object.assign(base, {
@@ -186,7 +191,13 @@ export function createClip(kind, fields = {}) {
     if (kind === 'text') base.text = defaultText();
     if (kind === 'caption') { base.text = defaultCaptionStyle(); base.words = []; }
     if (kind === 'sticker') base.sticker = { emoji: '✨', mediaId: null, size: 200 };
-    if (kind === 'shape') base.shape = { type: 'arrow', stroke: '#ffffff', fill: '#22d3d1', fillOpacity: 0, width: 10, w: 360, h: 220, radius: 24 };
+    if (kind === 'shape') base.shape = {
+        type: 'arrow', stroke: '#ffffff', fill: '#22d3d1', fillOpacity: 0, width: 10, w: 360, h: 220, radius: 24,
+        // v1.8: second fill colour (a diagonal gradient when it differs), image fill, polygon sides, star points and
+        // depth, arrowheads, bubble tail, dashes, drop shadow
+        fill2: null, fillImage: null, sides: 6, points: 5, inner: 0.45, head: 'end', tail: 'left', dash: 0,
+        shadow: { color: '#000000', blur: 18, x: 0, y: 8, opacity: 0 }
+    };
     if (kind === 'progress') base.progress = { color: '#22d3d1', track: '#ffffff', trackOpacity: 0.25, height: 12, position: 'bottom', radius: 6 };
     if (kind === 'countdown') base.countdown = { from: 3, format: 'seconds', size: 220, color: '#ffffff' };
     if (kind === 'effect' || kind === 'adjustment') base.grade = defaultColor();
@@ -263,6 +274,8 @@ export function migrate(p) {
         if (c.grade) c.grade = Object.assign(defaultColor(), c.grade);
         if (c.audio) c.audio = Object.assign(defaultAudio(), c.audio);
         if (c.transform) c.transform = Object.assign(defaultTransform(), c.transform);
+        if (c.kind === 'text' && c.text) c.text = Object.assign(defaultText(), c.text);
+        if (c.kind === 'shape' && c.shape) c.shape = Object.assign(createClip('shape').shape, c.shape);
     }
     for (const m of Object.values(p.media || {})) {
         if (!m.license) m.license = createMedia({}).license;

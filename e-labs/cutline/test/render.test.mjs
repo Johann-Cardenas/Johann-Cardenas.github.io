@@ -15,6 +15,7 @@ import { createProject, createClip, createMedia } from '../src/engine/project.js
 import * as TL from '../src/engine/timeline.js';
 import { setKeyframe } from '../src/engine/keyframes.js';
 import { speechWindows } from '../src/ai/whisper.js';
+import { blendFrames } from '../src/engine/time.js';
 
 const src = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
@@ -147,6 +148,46 @@ export default function run() {
         const fA = planFrame(p, 0.2).ops.find((o) => o.layer && o.layer.clipId === tracked.id).layer.transform.x;
         const fB = planFrame(p, 2.8).ops.find((o) => o.layer && o.layer.clipId === tracked.id).layer.transform.x;
         check('follow moves the sticker with the tracked point', fB > fA + 0.05, `${fA} -> ${fB}`);
+    }
+
+    group('render: frame blending (slow motion, D45)');
+    {
+        const fps = 30;
+        check('speed 1x is never blended', blendFrames(1.0167, fps, 1) === null);
+        check('speed 2x is never blended', blendFrames(1.0167, fps, 2) === null);
+        check('a freeze (rate 0) is never blended', blendFrames(1.0167, fps, 0) === null);
+        check('unknown frame rate is never blended', blendFrames(1, 0, 0.5) === null);
+        const on = blendFrames(10 / fps, fps, 0.5);
+        check('on an exact frame the weight is 0', !!on && on.w === 0 && Math.abs(on.a - 10 / fps) < 1e-9, JSON.stringify(on));
+        const q = blendFrames((10 + 0.25) / fps, fps, 0.25);
+        check('between frames: the frame before and after', !!q && Math.abs(q.a - 10 / fps) < 1e-9 && Math.abs(q.b - 11 / fps) < 1e-9, JSON.stringify(q));
+        checkNear('between frames: the weight is the fraction past the first', q ? q.w : NaN, 0.25, 1e-4);
+        checkNear('three quarters of the way: weight 0.75', blendFrames((10 + 0.75) / fps, fps, 0.5).w, 0.75, 1e-4);
+        check('a hair before the next frame rounds to it', blendFrames((11 - 1e-5) / fps, fps, 0.5).w === 0 && Math.abs(blendFrames((11 - 1e-5) / fps, fps, 0.5).a - 11 / fps) < 1e-9);
+        check('reverse slow motion blends too (|rate| < 1)', blendFrames(10.5 / fps, fps, -0.5)?.w === 0.5);
+        const end = blendFrames(3.99, fps, 0.5, 4);
+        check('past the last frame nothing is blended towards', end.w === 0 && end.a <= 4 - 1 / fps + 1e-9, JSON.stringify(end));
+        // weights over a 0.25x clip step 0, 0.25, 0.5, 0.75 and repeat
+        const ws = [0, 1, 2, 3, 4, 5].map((n) => blendFrames(1 + (n / fps) * 0.25, fps, 0.25).w);
+        check('a 0.25x clip steps the weight by a quarter frame', ws.join() === '0,0.25,0.5,0.75,0,0.25', ws.join());
+
+        const { p, clips } = project(1);
+        const v = clips[0];
+        v.speed.value = 0.5; TL.retimeSnapped(p, v); TL.relayout(p);
+        const at = (T) => planFrame(p, T).ops[0].layer.source;
+        check('blending is off by default', !at(0.05).blend);
+        v.smooth = 'blend';
+        const s1 = at(1 / 30);    // timeline frame 1 at 0.5x: source frame 0.5
+        check('blend on: the plan carries both frames', !!s1.blend && Math.abs(s1.blend.a - 0) < 1e-9 && Math.abs(s1.blend.b - 1 / 30) < 1e-9);
+        checkNear('blend on: half-way weight at 0.5x', s1.blend ? s1.blend.w : NaN, 0.5, 1e-4);
+        check('blend on: exact frames carry weight 0', at(2 / 30).blend.w === 0);
+        const ps = planSources(planFrame(p, 1 / 30));
+        check('plan sources list both frames of a blend', ps.filter((x) => x.mediaId === v.mediaId).length >= 2 && ps.some((x) => x.blend));
+        v.speed.value = 1; TL.retimeSnapped(p, v); TL.relayout(p);
+        check('blend on at 1x changes nothing', !at(0.5).blend);
+        v.speed = { mode: 'curve', value: 1, points: [[0, 0.5], [1, 2]], preservePitch: true }; TL.retimeSnapped(p, v); TL.relayout(p);
+        check('a ramp blends where it is below 1x', !!at(1 / 30).blend && at(1 / 30).blend.w > 0, JSON.stringify(at(1 / 30)));
+        check('a ramp is not blended where it runs above 1x', !at(v.duration - 0.05).blend);
     }
 
     group('render: captions');

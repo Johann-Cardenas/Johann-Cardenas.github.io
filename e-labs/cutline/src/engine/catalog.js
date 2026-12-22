@@ -114,10 +114,20 @@ export const TEXT_PRESETS = {
     boxed: { label: 'Boxed', text: { font: 'Inter', weight: 700, color: '#0f172a', bg: { color: '#ffffff', opacity: 1, pad: 18, radius: 12, mode: 'line' } } },
     neon: { label: 'Neon', text: { font: 'Inter', weight: 800, color: '#e0fffe', glow: { color: '#22d3d1', size: 28 }, stroke: { width: 0 } } },
     gradient: { label: 'Gradient', text: { font: 'Archivo Black', weight: 400, fill: { type: 'linear', colors: ['#22d3d1', '#6366f1'], angle: 90 }, stroke: { color: '#0f172a', width: 6 } } },
-    typewriter: { label: 'Typewriter', text: { font: 'Courier Prime', weight: 400, color: '#f8fafc', bg: { color: '#0f172a', opacity: 0.75, pad: 14, radius: 6, mode: 'block' } } },
+    typewriter: { label: 'Typewriter', text: { font: 'Courier Prime', weight: 400, color: '#f8fafc', bg: { color: '#0f172a', opacity: 0.75, pad: 14, radius: 6, mode: 'block' }, animator: { type: 'typewriter', unit: 'char', stagger: 0.05 } } },
     handwritten: { label: 'Handwritten', text: { font: 'Caveat', weight: 700, color: '#ffffff', shadow: { color: '#000000', blur: 8, x: 0, y: 2, opacity: 0.5 } } },
     news: { label: 'Lower third', text: { font: 'Inter', weight: 700, color: '#ffffff', bg: { color: '#0d9488', opacity: 1, pad: 16, radius: 4, mode: 'block' }, align: 'left' } },
-    serif: { label: 'Editorial serif', text: { font: 'Playfair Display', weight: 700, color: '#ffffff', italic: true, shadow: { color: '#000000', blur: 18, x: 0, y: 6, opacity: 0.5 } } }
+    serif: { label: 'Editorial serif', text: { font: 'Playfair Display', weight: 700, color: '#ffffff', italic: true, shadow: { color: '#000000', blur: 18, x: 0, y: 6, opacity: 0.5 } } },
+    // v1.8 (D46-D47): built only from the title features: layered outlines, accented words, pills, paths, animators
+    hook: { label: 'Bold hook', sample: 'The *one* trick', text: { font: 'Archivo Black', weight: 400, color: '#ffffff', case: 'upper', stroke: { color: '#000000', width: 10 }, accent: { color: '#facc15', mode: 'color' }, animator: { type: 'pop', unit: 'word', stagger: 0.12, duration: 0.35, ease: 'out' } } },
+    sticker: { label: 'Sticker', text: { font: 'Bungee', weight: 400, color: '#ffffff', stroke: { color: '#111827', width: 10 }, strokes: [{ color: '#ffffff', width: 28, position: 'outer', opacity: 1 }], shadow: { color: '#000000', blur: 0, x: 0, y: 10, opacity: 0.35 } } },
+    pill: { label: 'Caption pill', text: { font: 'Inter', weight: 700, color: '#0f172a', bg: { color: '#ffffff', opacity: 1, pad: 18, radius: 14, mode: 'line', pill: true } } },
+    subtitle: { label: 'Subtitle', text: { font: 'Inter', weight: 600, color: '#ffffff', bg: { color: '#000000', opacity: 0.6, pad: 10, radius: 6, mode: 'line' } } },
+    highlight: { label: 'Highlight', sample: 'Watch *this*', text: { font: 'Inter', weight: 800, color: '#ffffff', shadow: { color: '#000000', blur: 14, x: 0, y: 4, opacity: 0.5 }, accent: { color: '#e11d48', mode: 'box' }, animator: { type: 'rise', unit: 'word', stagger: 0.1, duration: 0.4, ease: 'out' } } },
+    retro: { label: 'Retro', text: { font: 'Righteous', weight: 400, fill: { type: 'linear', colors: ['#fde047', '#f97316'], angle: 0 }, stroke: { color: '#7c2d12', width: 6 }, shadow: { color: '#7c2d12', blur: 0, x: 8, y: 8, opacity: 1 } } },
+    badge: { label: 'Arc badge', text: { font: 'Bebas Neue', weight: 400, color: '#ffffff', letterSpacing: 0.08, stroke: { color: '#000000', width: 6 }, path: { type: 'arc', bend: 0.45 } } },
+    wavy: { label: 'Wavy', text: { font: 'Pacifico', weight: 400, color: '#ffffff', glow: { color: '#ec4899', size: 22, opacity: 0.9 }, animator: { type: 'wave', unit: 'char', stagger: 0.08, period: 1.2 } } },
+    marker: { label: 'Marker', sample: 'Hand *drawn*', text: { font: 'Permanent Marker', weight: 400, color: '#ffffff', accent: { color: '#22d3d1', mode: 'underline' }, shadow: { color: '#000000', blur: 6, x: 0, y: 3, opacity: 0.6 }, animator: { type: 'fade', unit: 'char', stagger: 0.03, duration: 0.25, ease: 'out' } } }
 };
 
 /* Caption looks. Highlight modes: color | box | scale | underline. */
@@ -131,24 +141,72 @@ export const CAPTION_PRESETS = {
     'glow': { label: 'Soft glow', style: { font: 'Inter', weight: 800, size: 68, uppercase: false, color: '#ffffff', glow: { color: '#6366f1', size: 26 }, stroke: { width: 0 }, highlight: { color: '#a5b4fc', mode: 'scale', scale: 1.18 }, anim: 'pop' } }
 };
 
-/* Fonts offered in the picker. Web fonts load from Google Fonts on first
-   use (Open Font License); the rest are system stacks. */
+/* Fonts offered in the picker (D46). Web fonts are Google Fonts (SIL Open
+   Font License), loaded on first use with exactly the weights listed, so a
+   weight the picker offers is a weight the export can draw. `cat` groups the
+   picker; `w` the weights; `i` an italic exists. System stacks need no
+   download. Fonts a user uploads are added at run time with cat 'Yours'. */
+const F = (name, cat, w = [400], i = false, fallback = 'sans-serif') => ({ name, cat, w, i, fallback });
+export const FONT_CATS = ['Sans', 'Display', 'Serif', 'Script', 'Mono', 'System', 'Yours'];
 export const FONTS = [
-    { name: 'Inter', web: 'Inter:wght@400;600;700;800;900' },
-    { name: 'Anton', web: 'Anton' },
-    { name: 'Archivo Black', web: 'Archivo+Black' },
-    { name: 'Bebas Neue', web: 'Bebas+Neue' },
-    { name: 'Montserrat', web: 'Montserrat:wght@400;700;900' },
-    { name: 'Poppins', web: 'Poppins:wght@400;600;800' },
-    { name: 'Playfair Display', web: 'Playfair+Display:ital,wght@0,700;1,700' },
-    { name: 'Caveat', web: 'Caveat:wght@700' },
-    { name: 'Permanent Marker', web: 'Permanent+Marker' },
-    { name: 'Courier Prime', web: 'Courier+Prime:wght@400;700' },
-    { name: 'Space Grotesk', web: 'Space+Grotesk:wght@500;700' },
-    { name: 'Georgia', system: 'Georgia, serif' },
-    { name: 'System UI', system: 'system-ui, sans-serif' }
+    F('Inter', 'Sans', [400, 600, 700, 800, 900], true),
+    F('Montserrat', 'Sans', [400, 600, 700, 800, 900], true),
+    F('Poppins', 'Sans', [400, 600, 700, 800, 900], true),
+    F('DM Sans', 'Sans', [400, 500, 700], true),
+    F('Manrope', 'Sans', [400, 600, 800]),
+    F('Outfit', 'Sans', [400, 600, 800, 900]),
+    F('Rubik', 'Sans', [400, 600, 800, 900], true),
+    F('Space Grotesk', 'Sans', [500, 700]),
+    F('Barlow Condensed', 'Sans', [500, 700, 900], true),
+    F('Anton', 'Display'),
+    F('Archivo Black', 'Display'),
+    F('Bebas Neue', 'Display'),
+    F('Oswald', 'Display', [500, 700]),
+    F('Bangers', 'Display'),
+    F('Bungee', 'Display'),
+    F('Righteous', 'Display'),
+    F('Rubik Mono One', 'Display'),
+    F('Monoton', 'Display'),
+    F('Playfair Display', 'Serif', [400, 700, 900], true, 'serif'),
+    F('DM Serif Display', 'Serif', [400], true, 'serif'),
+    F('Abril Fatface', 'Serif', [400], false, 'serif'),
+    F('Lora', 'Serif', [400, 700], true, 'serif'),
+    F('Cormorant Garamond', 'Serif', [500, 700], true, 'serif'),
+    F('Merriweather', 'Serif', [400, 700, 900], true, 'serif'),
+    F('Caveat', 'Script', [400, 700], false, 'cursive'),
+    F('Permanent Marker', 'Script', [400], false, 'cursive'),
+    F('Pacifico', 'Script', [400], false, 'cursive'),
+    F('Dancing Script', 'Script', [400, 700], false, 'cursive'),
+    F('Satisfy', 'Script', [400], false, 'cursive'),
+    F('Shadows Into Light', 'Script', [400], false, 'cursive'),
+    F('Courier Prime', 'Mono', [400, 700], true, 'monospace'),
+    F('JetBrains Mono', 'Mono', [400, 700, 800], true, 'monospace'),
+    F('Space Mono', 'Mono', [400, 700], true, 'monospace'),
+    { name: 'System UI', cat: 'System', w: [400, 600, 700, 800, 900], i: true, system: 'system-ui, -apple-system, "Segoe UI", sans-serif' },
+    { name: 'Georgia', cat: 'System', w: [400, 700], i: true, system: 'Georgia, serif' },
+    { name: 'Impact', cat: 'System', w: [400], i: false, system: 'Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif' }
 ];
+
+/** The font's catalogue entry (uploaded fonts included once registered). */
+export const fontDef = (name) => FONTS.find((f) => f.name === name) || null;
+
+/** Google Fonts CSS2 URL for a family with every listed weight (and italics). `text` limits the download to those
+    characters: the picker previews each family in its own face with only its name's glyphs. */
+export function googleFontsUrl(def, text = '') {
+    const fam = def.name.replace(/ /g, '+');
+    const w = def.w || [400];
+    let axis = '';
+    if (def.i) axis = ':ital,wght@' + [...w.map((x) => `0,${x}`), ...w.map((x) => `1,${x}`)].join(';');
+    else if (w.length > 1 || w[0] !== 400) axis = ':wght@' + w.join(';');
+    return `https://fonts.googleapis.com/css2?family=${fam}${axis}&display=block${text ? '&text=' + encodeURIComponent(text) : ''}`;
+}
+
+/** The nearest weight the family has (CSS would synthesize or substitute; Cutline asks for a real one). */
+export function nearestWeight(def, weight) {
+    const w = (def && def.w) || [400];
+    return w.reduce((b, x) => (Math.abs(x - weight) < Math.abs(b - weight) ? x : b), w[0]);
+}
 
 export const STICKER_EMOJI = ['✨', '🔥', '❤️', '😂', '😮', '👀', '💯', '👉', '👇', '⭐', '🎉', '💡', '✅', '❌', '⚡', '🚀', '📌', '🎯', '💪', '🙌', '👏', '🤯', '😎', '🥳', '😍', '🤔', '😭', '🙏', '☀️', '🌙', '🌈', '🍕', '☕', '🎵', '🎬', '📷', '📈', '💰', '🏆', '⏰', '📍', '🔔', '💬', '❓', '❗', '➡️', '⬆️', '🔄', '🆕', '🎁'];
 
-export const SHAPES = { arrow: 'Arrow', circle: 'Circle', rect: 'Box', highlight: 'Highlight', line: 'Line', star: 'Star', heart: 'Heart', bubble: 'Speech bubble', check: 'Check' };
+export const SHAPES = { rect: 'Box', circle: 'Ellipse', polygon: 'Polygon', star: 'Star', arrow: 'Arrow', line: 'Line', bubble: 'Speech bubble', highlight: 'Highlight', heart: 'Heart', check: 'Check' };

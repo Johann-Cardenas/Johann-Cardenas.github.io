@@ -4,7 +4,7 @@
    turns it into ordinary clips the user can edit freely afterwards.
    ============================================================ */
 
-import { createClip, createProject } from './project.js';
+import { createClip, createProject, defaultText } from './project.js';
 import { insertOnMain, placeClip, retimeSnapped, mainClips, relayout } from './timeline.js';
 import { deepClone, uid, toFrame } from './util.js';
 import { CAPTION_PRESETS, TEXT_PRESETS } from './catalog.js';
@@ -86,6 +86,20 @@ export function fillBeatTemplate(p, key, mediaIds, beats) {
     return made;
 }
 
+/* The look of a title: everything a style may set. Applying a style resets the look to the defaults first, so a
+   sticker's extra outlines or a hook's animator never linger under the next style; content and size are kept. */
+const LOOK_KEYS = ['font', 'weight', 'italic', 'color', 'fill', 'stroke', 'strokes', 'shadow', 'glow', 'bg', 'uppercase', 'case', 'align', 'letterSpacing', 'lineHeight', 'curve', 'path', 'accent', 'animator'];
+export function applyTextStyle(text, key) {
+    const pr = TEXT_PRESETS[key];
+    if (!pr) return text;
+    const base = defaultText(), out = deepClone(text);
+    for (const k of LOOK_KEYS) out[k] = deepClone(base[k]);
+    for (const [k, v] of Object.entries(pr.text)) {
+        out[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...(out[k] || {}), ...deepClone(v) } : deepClone(v);
+    }
+    return out;
+}
+
 /* Text kits: preset text clips placed at the playhead. */
 export const TEXT_TEMPLATES = {
     hook: { label: 'Hook', items: [{ content: 'Wait for the end', y: -0.3, size: 96, preset: 'outline', anim: { in: 'pop', loop: 'pulse' }, duration: 3 }] },
@@ -94,7 +108,12 @@ export const TEXT_TEMPLATES = {
     list: { label: 'Top 3 list', items: [1, 2, 3].map((n, i) => ({ content: `${n}. Point ${n}`, y: -0.12 + i * 0.09, size: 60, preset: 'boxed', anim: { in: 'slideLeft' }, duration: 6, delay: i * 1.2 })) },
     endCard: { label: 'End card', items: [{ content: 'Follow for part 2', y: 0, size: 80, preset: 'neon', anim: { in: 'pop', loop: 'breathe' }, duration: 3 }] },
     question: { label: 'Question', items: [{ content: 'Would you try this?', y: -0.28, size: 70, preset: 'boxed', anim: { in: 'drop' }, duration: 3 }] },
-    beforeAfter: { label: 'Before / after labels', items: [{ content: 'BEFORE', x: -0.25, y: -0.4, size: 56, preset: 'boxed', duration: 4 }, { content: 'AFTER', x: 0.25, y: -0.4, size: 56, preset: 'boxed', duration: 4 }] }
+    beforeAfter: { label: 'Before / after labels', items: [{ content: 'BEFORE', x: -0.25, y: -0.4, size: 56, preset: 'boxed', duration: 4 }, { content: 'AFTER', x: 0.25, y: -0.4, size: 56, preset: 'boxed', duration: 4 }] },
+    // v1.8: animated by letter / word rather than as one block
+    boldHook: { label: 'Bold hook', items: [{ content: 'Nobody tells you *this*', y: -0.3, size: 92, preset: 'hook', duration: 3 }] },
+    pillCaption: { label: 'Caption pill', items: [{ content: 'Say it in one line', y: 0.28, size: 54, preset: 'pill', anim: { in: 'slideUp', out: 'fade' }, duration: 3 }] },
+    subtitles: { label: 'Subtitle', items: [{ content: 'A line of dialogue goes here', y: 0.34, size: 46, preset: 'subtitle', duration: 3 }] },
+    namePlate: { label: 'Name plate', items: [{ content: 'YOUR NAME', x: -0.14, y: 0.24, size: 58, preset: 'news', anim: { in: 'slideRight', out: 'fade' }, duration: 4 }, { content: 'What you do', x: -0.17, y: 0.29, size: 36, preset: 'subtitle', anim: { in: 'slideRight', out: 'fade' }, duration: 4, delay: 0.25 }] }
 };
 
 export function placeTextTemplate(p, key, at) {
@@ -103,8 +122,7 @@ export function placeTextTemplate(p, key, at) {
     const made = [];
     for (const it of T.items) {
         const c = createClip('text');
-        const preset = TEXT_PRESETS[it.preset];
-        if (preset) Object.assign(c.text, deepClone(preset.text), { stroke: { ...c.text.stroke, ...(preset.text.stroke || {}) }, bg: { ...c.text.bg, ...(preset.text.bg || {}) }, shadow: { ...c.text.shadow, ...(preset.text.shadow || {}) }, glow: { ...c.text.glow, ...(preset.text.glow || {}) } });
+        if (TEXT_PRESETS[it.preset]) c.text = applyTextStyle(c.text, it.preset);
         c.text.content = it.content;
         c.text.size = it.size;
         c.transform.x = it.x || 0;

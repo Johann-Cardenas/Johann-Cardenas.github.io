@@ -292,7 +292,7 @@ export const SHORTCUTS = [
     ['Space / K', 'Play / pause'], ['L / J', 'Play forward / backward; press again for 2x, 4x'], ['Click the time', 'Type a time to jump: 12.5, 1:04, 1:04.15 (frames), 90f, +2'], ['Left / Right', 'Previous / next frame'], ['Shift+Left / Right', 'Back / forward 1 s'],
     ['Home / End', 'Start / end'], ['S', 'Split at the playhead'], ['Delete', 'Delete selection'], ['Shift+Delete', 'Ripple delete'],
     ['Ctrl+S', 'Save in this browser (and keep a version)'], ['Ctrl+Shift+S', 'Save the project to a file, with media'], ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'], ['Ctrl+D', 'Duplicate'], ['Ctrl+C / Ctrl+V', 'Copy / paste clips (paste a link or a file to import it)'], ['Ctrl+] / Ctrl+[', 'Bring forward / send backward'], ['Ctrl+Shift+] / [', 'Bring to front / send to back'], ['Ctrl+Alt+C / V', 'Copy / paste attributes'],
-    ['Ctrl+A', 'Select all'], ['Esc', 'Clear selection'], ['M', 'Add marker'], ['B', 'Tap a beat'], ['T', 'Add text'], ['I / O', 'Trim clip start / end to the playhead'],
+    ['Ctrl+A', 'Select all'], ['Esc', 'Clear selection'], ['M', 'Add marker'], ['B', 'Tap a beat'], ['T', 'Add text'], ['I / O', 'Trim clip start / end to the playhead'], ['1 - 4', 'Multicam: cut the program to that angle (after Sync by audio)'],
     ['+ / -', 'Zoom the timeline'], ['Ctrl+K', 'Command palette'], ['Ctrl+E', 'Export'], ['F', 'Fit the timeline'], ['?', 'This list'], ['`', 'Focus on the video (hide panels, fold the timeline)'],
     ['Alt+wheel on the preview', 'Scale the selected layer'], ['Pinch (touch)', 'Zoom the timeline / scale and rotate a layer']
 ];
@@ -300,5 +300,5 @@ export const SHORTCUTS = [
 export function shortcutsDialog() {
     modal('Keyboard shortcuts', h('div', null,
         h('table.cl-table.cl-keys', null, SHORTCUTS.map(([k, v]) => h('tr', null, h('th', null, h('kbd', null, k)), h('td', null, v)))),
-        h('p.cl-note', null, 'Cutline v1.7. Everything stays in this browser; nothing is uploaded. ', h('a', { href: 'features.html' }, 'What is built and what is not'), '.')));
+        h('p.cl-note', null, 'Cutline v1.8. Everything stays in this browser; nothing is uploaded. ', h('a', { href: 'features.html' }, 'What is built and what is not'), '.')));
 }

@@ -7,6 +7,8 @@
    ============================================================ */
 
 import { Compositor } from '../render/compositor.js';
+import { prepareFonts } from '../render/raster.js';
+import { usedFonts } from '../engine/textlayout.js';
 import { planFrame, planSources, captionPagesFor } from '../engine/frameplan.js';
 import { projectDuration, ASPECTS } from '../engine/project.js';
 import { timelineBeats } from '../engine/timeline.js';
@@ -120,6 +122,8 @@ class FrameRenderer {
         this.transparent = transparent;
         this.cutout = cutout;
         this.mix = mix;
+        // every font the titles use is loaded before the first frame is drawn: no frame in a fallback font (D46)
+        this.fontsReady = prepareFonts(usedFonts(p)).then((m) => { this.fontsMissing = m; }, () => { this.fontsMissing = []; });
     }
     env(T, band) {
         const e = this.mix && this.mix.env && this.mix.env[band || 'level'];
@@ -128,13 +132,21 @@ class FrameRenderer {
         return i >= 0 && i < e.length ? e[i] : 0;
     }
     async render(T) {
+        if (this.fontsReady) { await this.fontsReady; this.fontsReady = null; }
         const plan = planFrame(this.p, T, { W: this.W, H: this.H, beats: this.beats, env: (t, b) => this.env(t, b), captionPages: this.pages, duration: this.duration, transparent: this.transparent });
-        const frames = new Map(), masks = new Map(), opened = [];
+        const frames = new Map(), frames2 = new Map(), masks = new Map(), opened = [];
         const layers = [];
         for (const op of plan.ops) { if (op.op === 'layer') layers.push(op.layer); if (op.op === 'transition') { if (op.a) layers.push(op.a); layers.push(op.b); } }
         for (const L of layers) {
             if (!L.source || L.source.kind !== 'video') continue;
-            const f = await this.server.frame(L.clipId, L.source.mediaId, L.source.time);
+            // frame blending reads the two frames around the source time; the second has its own decoder lane,
+            // so each lane still only moves forward (D45)
+            const bl = L.source.blend;
+            const f = await this.server.frame(L.clipId, L.source.mediaId, bl ? bl.a : L.source.time);
+            if (f && bl) {
+                f.blendA = true;
+                if (bl.w > 0) { const g = await this.server.frame(L.clipId + '#b', L.source.mediaId, bl.b); if (g) { frames2.set(L.clipId, g); opened.push(g.image); } }
+            }
             if (f) {
                 frames.set(L.clipId, f); opened.push(f.image);
                 if (L.segment && this.cutout) { const m = await this.cutout(L, f.image).catch(() => null); if (m) masks.set(L.clipId, { ...m, stamp: T }); }
@@ -149,20 +161,21 @@ class FrameRenderer {
         }
         const lib = this.lib;
         const src = {
-            frame(L) {
+            frame(L, second = false) {
                 const s = L.source;
                 if (s.kind === 'video') {
-                    const f = frames.get(L.clipId);
+                    const f = (second ? frames2 : frames).get(L.clipId);
                     if (!f) return null;
                     const img = f.image;
-                    return { key: 'x:' + L.clipId, image: img, w: img.displayWidth || img.width, h: img.displayHeight || img.height, stamp: T + ':' + L.clipId, rot: f.kind === 'codec' ? f.rot : 0, mirror: f.kind === 'codec' ? f.mirror : false };
+                    return { key: (second ? 'x2:' : 'x:') + L.clipId, image: img, w: img.displayWidth || img.width, h: img.displayHeight || img.height, stamp: T + ':' + L.clipId, rot: f.kind === 'codec' ? f.rot : 0, mirror: f.kind === 'codec' ? f.mirror : false, blendA: !!f.blendA };
                 }
                 if (s.kind === 'image') { const b = lib.images.get(s.mediaId); return b ? { key: 'i:' + s.mediaId, image: b, w: b.width, h: b.height, stamp: 1 } : null; }
                 if (s.kind === 'gif') { const g = lib.gifFrame(s.mediaId, s.time); return g ? { key: 'g:' + s.mediaId, image: g.bmp, w: g.bmp.width, h: g.bmp.height, stamp: g.index } : null; }
                 return null;
             },
             seg: (L) => masks.get(L.clipId) || null,
-            lut: (id) => lib.luts.get(id) || null
+            lut: (id) => lib.luts.get(id) || null,
+            image: (id) => lib.images.get(id) || null
         };
         // the background blur layer reuses the main clip's frame
         if (plan.background && plan.background.layer) {
@@ -285,7 +298,7 @@ async function encodeFrames(p, lib, o) {
         if (!flushed) throw new Error('The video encoder did not finish (flush timed out).');
     } finally {
         if (enc.state !== 'closed') try { enc.close(); } catch { /* */ }
-        sources = { ...renderer.server.stats }; renderer.close();
+        sources = { ...renderer.server.stats, fontsMissing: renderer.fontsMissing || [] }; renderer.close();
     }
     // every frame in, every frame out, each at its own time
     const pts = new Set(samples.map((s) => s.pts));

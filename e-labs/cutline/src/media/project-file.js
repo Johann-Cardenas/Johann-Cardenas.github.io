@@ -17,6 +17,8 @@ import { zipLayout, readZipDirectory, mediaPath, mediaIdFromPath } from '../engi
 import { crc32 } from '../engine/formats.js';
 import { migrate } from '../engine/project.js';
 import { store } from './store.js';
+import { projectFontFiles, registerFont } from './fonts.js';
+import { usedFonts } from '../engine/textlayout.js';
 
 const PROJECT_JSON = 'project.cutline.json';
 
@@ -50,6 +52,8 @@ async function collect(p, lib, withMedia) {
             if (r) files.push({ name: `luts/${id}.json`, data: new Blob([JSON.stringify(r)], { type: 'application/json' }) });
         }
     }
+    // uploaded fonts the titles use travel with the project, with or without media (they are small)
+    for (const f of await projectFontFiles(p, usedFonts(p).map((x) => x.family)).catch(() => [])) files.push({ name: f.path, data: f.blob });
     return { files, missing };
 }
 
@@ -119,6 +123,7 @@ export async function inspectProjectFile(file) {
     const toWrite = entries.filter((d) => have.get(mediaIdFromPath(d.name)) !== d.size);
     const bytesNeeded = toWrite.reduce((a, d) => a + d.size, 0);
     const luts = dir.filter((x) => x.name.startsWith('luts/'));
+    const fonts = dir.filter((x) => /^fonts\/.+\.(ttf|otf|woff2?)$/i.test(x.name));
     return {
         project, media: entries.length, withMedia: entries.length > 0, bytesNeeded,
         async store({ onProgress } = {}) {
@@ -146,6 +151,10 @@ export async function inspectProjectFile(file) {
             for (const d of entries) { const meta = project.media[mediaIdFromPath(d.name)]; meta.stored = true; delete meta.missing; }
             for (const d of luts) {
                 try { const r = JSON.parse(new TextDecoder().decode(await readAt(d.start, d.size))); await store.set('lut:' + d.name.slice(5).replace(/\.json$/, ''), r); } catch { /* a bad LUT entry is skipped */ }
+            }
+            for (const d of fonts) {
+                const fileName = d.name.slice(6), name = fileName.replace(/\.(ttf|otf|woff2?)$/i, '');
+                try { await registerFont(new File([file.slice(d.start, d.start + d.size)], fileName), name); } catch { /* a font the browser cannot read is skipped: titles fall back */ }
             }
             return { written: written.length };
         },

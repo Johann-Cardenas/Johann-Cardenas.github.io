@@ -7,6 +7,7 @@ import { BEAT_TEMPLATES, fillBeatTemplate, projectToTemplate, projectFromTemplat
 import { removeSilence, removeFillers, detectScenes, stabilize, autoReframe, autoZoom, matchCut, hookReport, autoEdit, syncAngles, trackFrom } from '../ai/ops.js';
 import { store } from '../media/store.js';
 import { uid } from '../engine/util.js';
+import { tagAngles } from '../engine/multicam.js';
 
 /* ---------------- tools ---------------- */
 export function toolsPanel(app, root) {
@@ -50,7 +51,7 @@ export function toolsPanel(app, root) {
         h('p.cl-note', null, 'The command palette understands plain instructions such as "zoom on beats", "remove pauses", "captions bold", "speed 2x" or "make it 9:16". It is a rule-based parser, not a chat model.')
     ];
     const multicam = [
-        h('p.cl-note', null, 'Select two or more video clips of the same moment (on any tracks). Cutline lines them up by their sound and stacks them so you can switch angles by splitting and deleting.'),
+        h('p.cl-note', null, 'Select the clips of one moment and sync them by their sound. Then play and press 1 to 4 to cut to that angle; each press is a cut on the Program track and one undo step.'),
         btn('Sync by audio', () => syncSelected(app), { icon: 'video', disabled: app.selected().filter((x) => x.kind === 'video').length < 2 })
     ];
     clear(root).append(
@@ -87,20 +88,20 @@ async function syncSelected(app) {
     const off = await syncAngles(app, ids);
     app.commit('Sync angles', (q) => {
         const ref = clipById(q, vids[0].id);
-        let lanes = q.tracks.filter((t) => t.kind === 'video');
+        // each angle gets a track of its own (D48): live switching hides them once the program plays
         vids.slice(1).forEach((v, i) => {
             const x = clipById(q, v.id);
             const o = off[v.mediaId] || 0;                 // seconds b lags a
-            let lane = lanes[i] || addTrack(q, 'video', `Angle ${i + 2}`);
-            lanes = q.tracks.filter((t) => t.kind === 'video');
+            const lane = addTrack(q, 'video', `Angle ${i + 2}`);
             x.trackId = lane.id;
             x.start = Math.max(0, ref.start - ref.in + x.in - o);
             if (x.audio) x.audio.mute = true;
             x.linkTo = null;
         });
         relayout(q);
+        tagAngles(q, vids.map((v) => v.id));
     });
-    toast(`Synced ${vids.length} angles. Split the upper angles and delete parts to switch.`, 'success', 6000);
+    toast(`Synced ${vids.length} angles. Play and press 1 to ${Math.min(4, vids.length)} to cut between them.`, 'success', 6000);
 }
 
 /* ---------------- templates ---------------- */

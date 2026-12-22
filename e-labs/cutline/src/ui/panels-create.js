@@ -5,12 +5,12 @@
 import { h, icon, btn, clear, section, select, slider, toast, toggle, pickFiles } from './dom.js';
 import { createClip, mainTrack, clipById } from '../engine/project.js';
 import { placeClip, mainClips, setTransition, setTransitionAll, addTrack } from '../engine/timeline.js';
-import { TEXT_TEMPLATES, placeTextTemplate } from '../engine/templates.js';
+import { TEXT_TEMPLATES, placeTextTemplate, applyTextStyle } from '../engine/templates.js';
+import { titlePreview } from './font-picker.js';
 import { EFFECTS, TRANSITIONS, LOOKS, TEXT_PRESETS, STICKER_EMOJI, SHAPES } from '../engine/catalog.js';
 import { EASINGS } from '../engine/keyframes.js';
 import { ensureFont } from '../render/raster.js';
 import { uid, deepClone } from '../engine/util.js';
-import { mergeDeep } from './inspector.js';
 import { store } from '../media/store.js';
 
 function addAt(app, c, label, dur) {
@@ -19,11 +19,21 @@ function addAt(app, c, label, dur) {
 
 /* ---------------- text ---------------- */
 export function textPanel(app, root) {
-    const quick = h('div.cl-tiles', null, Object.entries(TEXT_PRESETS).map(([k, P]) => h('button.cl-tile.cl-tile--text', {
-        type: 'button', title: `Add "${P.label}" text at the playhead`,
-        style: { fontFamily: P.text.font, fontWeight: P.text.weight, color: P.text.color || '#fff' },
-        onclick: () => { ensureFont(P.text.font); const c = createClip('text', { label: P.label }); c.text = mergeDeep(c.text, P.text); c.text.content = 'Your text'; c.anim.in = { type: 'pop', duration: 0.35 }; addAt(app, c, 'Add text', 3); }
-    }, P.label)));
+    // each tile is drawn by the export's own text raster: the tile is what the clip will look like (D46)
+    const quick = h('div.cl-tiles.cl-tiles--titles', null, Object.entries(TEXT_PRESETS).map(([k, P]) => {
+        ensureFont(P.text.font, P.text.weight || 400, !!P.text.italic);
+        const sample = P.sample || P.label;
+        return h('button.cl-tile.cl-tile--title', {
+            type: 'button', title: `Add "${P.label}" text at the playhead`, 'aria-label': `Add ${P.label} text`,
+            onclick: () => {
+                const c = createClip('text', { label: P.label });
+                c.text = applyTextStyle(c.text, k);
+                c.text.content = P.sample || 'Your text';
+                if (!P.text.animator) c.anim.in = { type: 'pop', duration: 0.35 };
+                addAt(app, c, 'Add text', 3);
+            }
+        }, titlePreview({ ...P.text, content: sample }, { w: 132, h: 64 }));
+    }));
     const kits = h('div.cl-chips', null, Object.entries(TEXT_TEMPLATES).map(([k, T]) => h('button.cl-chip', { type: 'button', onclick: () => app.commit(`Text: ${T.label}`, (q) => { const made = placeTextTemplate(q, k, app.T); app.sel = new Set(made.map((c) => c.id)); made.forEach((c) => ensureFont(c.text.font)); }) }, T.label)));
     const brand = app.brand || { fonts: [], colors: [], styles: [], logos: [] };
     const brandBody = [
@@ -69,7 +79,7 @@ export function stickerPanel(app, root) {
             h('p.cl-note', null, 'Procedural overlays as adjustment layers over the clips below: no stock footage.')], { open: false }));
 }
 
-const SHAPE_ICON = { arrow: 'long-arrow-alt-right', circle: 'circle', rect: 'square', highlight: 'highlighter', line: 'minus', star: 'star', heart: 'heart', bubble: 'comment', check: 'check' };
+const SHAPE_ICON = { arrow: 'long-arrow-alt-right', circle: 'circle', rect: 'square', polygon: 'stop-circle', highlight: 'highlighter', line: 'minus', star: 'star', heart: 'heart', bubble: 'comment', check: 'check' };
 
 const OVERLAYS = [
     { label: 'Dust & scratches', title: 'Film dust and scratches', fx: [['dust', { amount: 0.6 }], ['scratches', { amount: 0.5 }]] },
