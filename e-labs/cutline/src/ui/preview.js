@@ -3,7 +3,7 @@
    transform gizmo, safe zones, grid and scopes, and the transport.
    ============================================================ */
 
-import { h, icon, iconBtn, clear, toast, menu } from './dom.js';
+import { h, icon, iconBtn, btn, clear, toast, menu } from './dom.js';
 import { Compositor } from '../render/compositor.js';
 import { onFontsChanged } from '../render/raster.js';
 import { drawScope } from '../render/scopes.js';
@@ -11,7 +11,7 @@ import { planFrame } from '../engine/frameplan.js';
 import { applyH, layerCorners, hitLayer, layerBounds } from '../engine/geometry.js';
 import { clipById, trackById } from '../engine/project.js';
 import { SAFE_ZONES, SAFE_ALL, safeRect } from '../engine/platform.js';
-import { timecode } from '../engine/util.js';
+import { timecode, parseTimecode } from '../engine/util.js';
 
 export class Preview {
     constructor(app, root) {
@@ -42,9 +42,18 @@ export class Preview {
         this.overlay = h('canvas.cl-preview__overlay', { 'aria-hidden': 'true' });
         this.scopeCv = h('canvas.cl-preview__scope', { width: 220, height: 130, 'aria-hidden': 'true' });
         this.stage = h('div.cl-preview__stage', null, this.canvas, this.overlay, this.scopeCv);
-        this.stageWrap = h('div.cl-preview__wrap', null, this.stage);
+        // an empty project: one quiet card instead of a black canvas (drop targets still work everywhere)
+        this.welcome = h('div.cl-welcome', { hidden: true },
+            h('p.cl-welcome__title', null, 'Start a reel'),
+            h('p.cl-welcome__sub', null, 'Drop clips, photos or music anywhere, or'),
+            h('div.cl-welcome__acts', null,
+                btn('Import', () => app.emit('import'), { icon: 'file-import', primary: true }),
+                btn('Record', () => app.emit('capture'), { icon: 'video' }),
+                btn('Templates', () => app.emit('panel', { tab: 'templates' }), { icon: 'th-large' })),
+            h('p.cl-welcome__note', null, icon('lock'), ' Files stay in this browser.'));
+        this.stageWrap = h('div.cl-preview__wrap', null, this.stage, this.welcome);
         this.playBtn = iconBtn('play', 'Play / pause (Space)', () => app.toggle(), { cls: 'cl-transport__play' });
-        this.timeEl = h('span.cl-transport__time', null, '00:00:00');
+        this.timeEl = h('button.cl-transport__time', { type: 'button', title: 'Go to a time: 12.5, 1:04, 1:04.15 (frames), 90f, +2, -0.5', onclick: () => this.editTime() }, '00:00:00');
         this.meter = h('canvas.cl-transport__meter', { width: 40, height: 14, title: 'Output level' });
         this.rateEl = h('span.cl-transport__rate', { title: 'Shuttle speed (J / K / L)', hidden: true });
         this.viewBtn = iconBtn('eye', 'View: safe zones, grid, scopes, preview quality', (e) => { const r = e.currentTarget.getBoundingClientRect(); this.viewMenu(r.left, r.top); }, { cls: 'cl-transport__view' });
@@ -121,6 +130,8 @@ export class Preview {
     }
 
     render() {
+        const empty = !this.app.p.clips.length;
+        if (this.welcome && this.welcome.hidden !== !empty) { this.welcome.hidden = !empty; this.stage.classList.toggle('is-empty', empty); }
         if (!this.comp) return;
         const app = this.app, p = app.p;
         if (Math.abs(this.cssW / this.cssH - p.canvas.width / p.canvas.height) > 0.01) this.layout();
@@ -216,6 +227,29 @@ export class Preview {
                 this.handles = { pts, rot: rp, center: c, box };
             }
         }
+    }
+
+    /** Type a time to jump to it (parseTimecode); Enter jumps, Esc or leaving the field cancels. */
+    editTime() {
+        const app = this.app, fps = app.p.canvas.fps;
+        if (app.playing) app.pause();
+        const inp = h('input.cl-transport__timein', { type: 'text', value: timecode(app.T, fps), spellcheck: false, 'aria-label': 'Go to time', autocomplete: 'off' });
+        let done = false;
+        const close = () => { if (done) return; done = true; inp.replaceWith(this.timeEl); this.updateTime(); };
+        inp.addEventListener('keydown', (e) => {
+            e.stopPropagation();
+            if (e.key === 'Escape') { e.preventDefault(); close(); this.timeEl.focus(); }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const t = parseTimecode(inp.value, fps, app.T);
+                if (t === null) { inp.classList.add('is-bad'); inp.select(); return; }
+                app.seek(t); close(); this.timeEl.focus();
+            }
+        });
+        inp.addEventListener('input', () => inp.classList.remove('is-bad'));
+        inp.addEventListener('blur', close);
+        this.timeEl.replaceWith(inp);
+        inp.focus(); inp.select();
     }
 
     updateTime() { this.timeEl.textContent = `${timecode(this.app.T, this.app.p.canvas.fps)} / ${timecode(this.app.duration(), this.app.p.canvas.fps)}`; }

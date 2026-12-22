@@ -47,7 +47,7 @@ export function mediaPanel(app, root) {
 
     const grid = h('div.cl-media-grid', { role: 'list' });
     for (const m of shown) grid.appendChild(card(app, m, used.has(m.id), q));
-    if (!list.length) grid.appendChild(h('div.cl-empty', null, icon('photo-video', 'fa-2x'), h('p', null, 'Drop videos, photos or music here, or use Import.'), h('p.cl-note', null, 'Files stay in this browser (IndexedDB). Nothing is uploaded.')));
+    if (!list.length) grid.appendChild(h('p.cl-note.cl-media-none', { title: 'Files stay in this browser (IndexedDB). Nothing is uploaded.' }, 'No media yet.'));
     else if (!shown.length) grid.appendChild(h('p.cl-note', null, 'Nothing matches.'));
 
     const foot = h('div.cl-panel__foot', null,
@@ -61,12 +61,27 @@ export function mediaPanel(app, root) {
 function card(app, m, isUsed, q) {
     const thumb = h('div.cl-media__thumb');
     const bmp = app.lib.thumb(m.id) || app.lib.images.get(m.id);
+    const cover = (ctx, b) => { const s = Math.max(160 / b.width, 90 / b.height); ctx.clearRect(0, 0, 160, 90); ctx.drawImage(b, (160 - b.width * s) / 2, (90 - b.height * s) / 2, b.width * s, b.height * s); };
     if (bmp) {
         const cv = h('canvas', { width: 160, height: 90 });
         const ctx = cv.getContext('2d');
-        const s = Math.max(160 / bmp.width, 90 / bmp.height);
-        ctx.drawImage(bmp, (160 - bmp.width * s) / 2, (90 - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
+        cover(ctx, bmp);
         thumb.appendChild(cv);
+        if (m.kind === 'video' && m.duration) {
+            // skimming: the pointer's position across the thumbnail is the time in the clip (filmstrip frames)
+            const head = h('span.cl-media__skim', { 'aria-hidden': 'true' });
+            thumb.appendChild(head);
+            thumb.addEventListener('pointerenter', () => app.lib.filmstrip(m));
+            thumb.addEventListener('pointermove', (e) => {
+                if (e.pointerType === 'touch') return;
+                const r = thumb.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+                const b = app.lib.stripAt(m.id, f * m.duration);
+                if (b) cover(ctx, b);
+                head.style.left = `${f * 100}%`;
+                thumb.classList.add('is-skim');
+            });
+            thumb.addEventListener('pointerleave', () => { cover(ctx, app.lib.thumb(m.id) || bmp); thumb.classList.remove('is-skim'); });
+        }
     } else if (m.kind === 'audio') {
         const pk = app.lib.peaks.get(m.id);
         const cv = h('canvas', { width: 160, height: 90 });

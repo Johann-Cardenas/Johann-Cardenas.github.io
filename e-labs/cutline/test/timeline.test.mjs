@@ -3,6 +3,7 @@ import { createProject, createClip, createMedia, validateProject, migrate, proje
 import { curveIntegral, curveValue, sourceTime, localTimeForSource, retime, meanSpeed, speedAt, SPEED_PRESETS, applyPresetOnBeat } from '../src/engine/time.js';
 import { cubicBezier, evalKeyframes, setKeyframe, splitKeyframes, animState, modulation, EASINGS } from '../src/engine/keyframes.js';
 import * as TL from '../src/engine/timeline.js';
+import { parseTimecode, timecode } from '../src/engine/util.js';
 
 function project(n = 3, dur = 10) {
     const p = createProject();
@@ -17,6 +18,22 @@ function project(n = 3, dur = 10) {
 }
 
 export default function run() {
+    group('typed timecode (transport jump)');
+    {
+        const P = (s, now = 10) => parseTimecode(s, 30, now);
+        checkNear('seconds', P('12.5'), 12.5, 1e-9);
+        checkNear('decimal comma', P('12,5'), 12.5, 1e-9);
+        checkNear('m:ss', P('1:04'), 64, 1e-9);
+        checkNear('h:mm:ss', P('1:02:04'), 3724, 1e-9);
+        checkNear('display form m:ss.ff reads frames', P('1:04.15'), 64.5, 1e-9);
+        checkNear('frames', P('90f'), 3, 1e-9);
+        checkNear('relative +', P('+2'), 12, 1e-9);
+        checkNear('relative -', P('-0.5'), 9.5, 1e-9);
+        checkNear('relative frames', P('+15f'), 10.5, 1e-9);
+        check('round trip with timecode()', [0, 1 / 30, 7.4, 64.5, 3725 + 29 / 30].every((t) => Math.abs(P(timecode(t, 30)) - Math.round(t * 30) / 30) < 1e-9));
+        check('rejects nonsense', [null, '', 'abc', '1:75', '1:04.40', '1::2', '1.2.3'].every((s) => P(s) === null), JSON.stringify([null, '', 'abc', '1:75', '1:04.40', '1::2', '1.2.3'].map((s) => P(s))));
+    }
+
     group('time: speed mapping');
     {
         const pts = [[0, 1], [0.5, 3], [1, 1]];

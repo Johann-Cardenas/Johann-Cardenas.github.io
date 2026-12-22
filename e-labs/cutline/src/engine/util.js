@@ -61,6 +61,36 @@ export function timecode(t, fps = 30) {
     return `${neg ? '-' : ''}${body}.${ff}`;
 }
 
+/**
+ * A time typed by hand, in seconds, or null if it does not read.
+ *   12.5        seconds
+ *   1:04  1:02:04          minutes:seconds, hours:minutes:seconds
+ *   1:04.15     the display form: the part after the dot is FRAMES (as timecode() writes it)
+ *   90f         frames
+ *   +2  -0.5  +12f         relative to `now`
+ */
+export function parseTimecode(str, fps = 30, now = 0) {
+    let s = String(str ?? '').trim().toLowerCase().replace(/\s+/g, '').replace(/,/g, '.');
+    if (!s) return null;
+    let rel = 0;
+    if (s[0] === '+' || s[0] === '-') { rel = s[0] === '+' ? 1 : -1; s = s.slice(1); }
+    let t = null;
+    if (/^\d+f$/.test(s)) t = +s.slice(0, -1) / fps;
+    else if (/^\d+(\.\d+)?$/.test(s)) t = +s;
+    else {
+        const m = /^(\d+)(?::(\d{1,2}))(?::(\d{1,2}))?(?:\.(\d+))?$/.exec(s);
+        if (!m) return null;
+        const parts = [m[1], m[2], m[3]].filter((x) => x !== undefined).map(Number);
+        if (parts.slice(1).some((x) => x >= 60)) return null;
+        const secs = parts.reduce((a, x) => a * 60 + x, 0);
+        const ff = m[4] !== undefined ? +m[4] : 0;
+        if (ff >= fps) return null;
+        t = secs + ff / fps;
+    }
+    if (!Number.isFinite(t)) return null;
+    return rel ? now + rel * t : t;
+}
+
 /** Seconds as a short human duration: 7.4 s, 1:05. */
 export function shortDuration(t) {
     if (!isNum(t)) return '–';

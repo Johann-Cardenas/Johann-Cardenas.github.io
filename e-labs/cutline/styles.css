@@ -146,6 +146,32 @@
 .Cutline .cl-transport__meter { width: 40px; height: 14px; margin-right: 0.2em; }
 .Cutline .cl-transport__rate { font: 600 0.74em var(--cl-mono); color: var(--cl-accent); border: 1px solid color-mix(in srgb, var(--cl-accent) 45%, transparent); border-radius: 5px; padding: 0.05em 0.4em; }
 .Cutline .cl-transport__rate[hidden] { display: none; }
+/* the time is a button: click to type a time and jump there */
+.Cutline :is(.cl-root) button.cl-transport__time { background: none !important; border: 1px solid transparent !important; border-radius: 6px; color: var(--cl-ink2) !important; padding: 0.2em 0.5em; min-height: 0; cursor: text; font-family: var(--cl-mono) !important; font-weight: 400 !important; font-size: 0.82em; letter-spacing: 0 !important; text-transform: none !important; }
+.Cutline :is(.cl-root) button.cl-transport__time:hover { border-color: var(--cl-line) !important; color: var(--cl-ink) !important; }
+.Cutline .cl-transport__timein { width: 9.5em; font: 0.82em var(--cl-mono); color: var(--cl-ink); background: var(--cl-bg2); border: 1px solid var(--cl-accent); border-radius: 6px; padding: 0.25em 0.5em; outline: none; }
+.Cutline .cl-transport__timein.is-bad { border-color: var(--cl-warn); }
+/* empty project: one card over the stage */
+.Cutline .cl-welcome { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5em; text-align: center; padding: 1em; pointer-events: none; }
+.Cutline .cl-welcome[hidden] { display: none; }
+.Cutline .cl-welcome > * { pointer-events: auto; margin: 0; }
+.Cutline .cl-welcome__title { font-size: 1.25em; font-weight: 700; color: var(--cl-ink); }
+.Cutline .cl-welcome__sub { font-size: 0.85em; color: var(--cl-ink2); }
+.Cutline .cl-welcome__acts { display: flex; gap: 0.4em; flex-wrap: wrap; justify-content: center; margin: 0.35em 0 !important; }
+.Cutline .cl-welcome__note { font-size: 0.74em; color: var(--cl-muted); }
+.Cutline .cl-preview__stage.is-empty { opacity: 0.35; }
+/* ruler hover: ghost line + time */
+.Cutline .cl-tl__hover { position: absolute; top: 0; bottom: 0; left: 0; width: 0; z-index: 7; pointer-events: none; display: none; }
+.Cutline .cl-tl__hover.is-on { display: block; }
+.Cutline .cl-tl__hover::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: color-mix(in srgb, var(--cl-ink) 35%, transparent); }
+.Cutline .cl-tl__hover-t { position: absolute; top: 1px; left: 4px; padding: 0 0.35em; border-radius: 4px; background: var(--cl-bg2); border: 1px solid var(--cl-line); font: 0.68em var(--cl-mono); color: var(--cl-ink); white-space: nowrap; }
+/* media skimming: a thin playhead over the thumbnail */
+.Cutline .cl-media__thumb { position: relative; }
+.Cutline .cl-media__skim { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--cl-accent); display: none; pointer-events: none; }
+.Cutline .cl-media__thumb.is-skim .cl-media__skim { display: block; }
+/* clip header: labelled values */
+.Cutline .cl-insp__kv { display: inline-flex; align-items: center; gap: 0.35em; font-family: var(--cl-mono); font-size: 0.95em; }
+.Cutline .cl-insp__k { font-family: var(--cl-font, inherit); font-size: 0.82em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cl-muted); }
 .Cutline .cl-transport .cl-select { max-width: 9.5em; }
 
 /* ---------- inspector ---------- */
@@ -588,7 +614,7 @@
     /* one row on a phone: the meter only moves during playback, so it is the piece to drop */
     .Cutline .cl-transport { flex-wrap: nowrap; gap: 0.1em; padding-inline: 0.3em; }
     .Cutline .cl-transport__meter { display: none; }
-    .Cutline .cl-transport__time { padding: 0 0.25em; font-size: 0.76em; }
+    .Cutline .cl-transport__time, .Cutline :is(.cl-root) button.cl-transport__time { padding: 0.2em 0.25em; font-size: 0.76em; }
     .Cutline .cl-top__group--tools, .Cutline .cl-top__group--tools + .cl-top__group { border-left: 0; padding-left: 0; }
     .Cutline .cl-cap { grid-template-columns: 1fr; }
     .Cutline .cl-form { grid-template-columns: 1fr; }

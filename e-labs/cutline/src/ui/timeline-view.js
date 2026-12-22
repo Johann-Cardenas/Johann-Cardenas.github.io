@@ -61,7 +61,10 @@ export class TimelineView {
         this.playhead = h('div.cl-tl__playhead', null, h('div.cl-tl__playhead-knob'));
         this.snapLine = h('div.cl-tl__snap');
         this.marquee = h('div.cl-tl__marquee');
-        this.inner.append(this.rulerRow, this.rows, this.playhead, this.snapLine, this.marquee);
+        // hovering the ruler: a ghost line and the time a click would seek to
+        this.hoverLabel = h('span.cl-tl__hover-t');
+        this.hoverLine = h('div.cl-tl__hover', { 'aria-hidden': 'true' }, this.hoverLabel);
+        this.inner.append(this.rulerRow, this.rows, this.playhead, this.snapLine, this.marquee, this.hoverLine);
         this.scroll.appendChild(this.inner);
         clear(this.root).append(this.bar, this.scroll);
         this.scroll.addEventListener('scroll', () => { this.drawRuler(); this.scheduleDraw(); });
@@ -98,14 +101,12 @@ export class TimelineView {
                 menu(r.left, r.bottom + 4, [['video', 'Overlay video track', 'layer-group'], ['text', 'Text track', 'font'], ['effect', 'Effect / adjustment track', 'magic'], ['audio', 'Audio track', 'music']].map(([k, l, ic]) => ({ label: l, icon: ic, onClick: () => app.commit('Add track', (q) => addTrack(q, k)) })));
             }),
             h('span.cl-tl__grow'),
-            h('span.cl-tl__time', { 'aria-live': 'off' }, ''),
             iconBtn('search-minus', 'Zoom out (-)', () => this.zoomAt(1 / 1.4)),
             h('input.cl-range.cl-tl__zoom', { type: 'range', min: 0, max: 1000, value: this.zoomToPos(this.pps), 'aria-label': 'Timeline zoom', oninput: (e) => this.setZoom(this.posToZoom(+e.target.value)) }),
             iconBtn('search-plus', 'Zoom in (+)', () => this.zoomAt(1.4)),
             iconBtn('compress-arrows-alt', 'Fit the whole edit', () => this.fit())
         ];
         clear(this.bar).append(...items);
-        this.timeEl = this.bar.querySelector('.cl-tl__time');
         this.placePlayhead();
     }
 
@@ -413,7 +414,6 @@ export class TimelineView {
     placePlayhead() {
         const x = headW() + this.app.T * this.pps;
         this.playhead.style.transform = `translateX(${x}px)`;
-        if (this.timeEl) this.timeEl.textContent = `${timecode(this.app.T, this.app.p.canvas.fps)} / ${timecode(this.app.duration(), this.app.p.canvas.fps)}`;
         if (this.app.playing) {
             const vx = x - this.scroll.scrollLeft;
             if (vx > this.scroll.clientWidth - 60 || vx < headW()) this.scroll.scrollLeft = Math.max(0, x - headW() - 80);
@@ -443,6 +443,15 @@ export class TimelineView {
 
     bindRuler() {
         const scrub = (e) => { this.app.seek(this.snap(this.timeAtClient(e.clientX), new Set())); };
+        const hover = (e) => {
+            if (e.pointerType === 'touch' || e.buttons) { this.hoverLine.classList.remove('is-on'); return; }
+            const fps = this.app.p.canvas.fps, t = Math.round(this.timeAtClient(e.clientX) * fps) / fps;
+            this.hoverLine.style.transform = `translateX(${headW() + t * this.pps}px)`;
+            this.hoverLabel.textContent = timecode(t, fps);
+            this.hoverLine.classList.add('is-on');
+        };
+        this.ruler.addEventListener('pointermove', hover);
+        this.ruler.addEventListener('pointerleave', () => this.hoverLine.classList.remove('is-on'));
         this.ruler.addEventListener('pointerdown', (e) => {
             // marker hit?
             const t = this.timeAtClient(e.clientX);

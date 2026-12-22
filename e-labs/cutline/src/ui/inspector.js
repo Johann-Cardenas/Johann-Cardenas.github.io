@@ -96,10 +96,10 @@ export class Inspector {
             h('div.cl-insp__kind', null, icon(KIND_ICON[c.kind] || 'square'), h('span', null, PRETTY(c.kind)), n > 1 ? h('span.cl-pill', { title: 'Static edits apply to every selected clip' }, `${n} selected`) : null),
             name,
             h('div.cl-insp__meta', null,
-                h('span', { title: 'Start on the timeline' }, `${c.start.toFixed(2)} s`),
-                h('span', null, 'Dur'), dur, h('span', null, 's'),
+                h('span.cl-insp__kv', { title: 'Where the clip starts on the timeline' }, h('span.cl-insp__k', null, 'Start'), timecode(c.start, app.p.canvas.fps)),
+                h('span.cl-insp__kv', null, h('span.cl-insp__k', null, 'Length'), dur, h('span.cl-unit', null, 's')),
                 h('span.cl-grow'),
-                h('span', { title: 'Playhead within the clip (keyframes are set here)' }, icon('gem'), ' ', tl)),
+                h('span.cl-insp__kv', { title: 'Playhead within the clip: keyframes are set here' }, h('span.cl-insp__k', null, 'At'), tl)),
             m && m.missing ? h('p.cl-warn', null, icon('exclamation-triangle'), ' Media is missing. Relink it in the Media panel.') : null);
     }
 
