@@ -1,0 +1,81 @@
+/* ============================================================
+   Asphera — full window
+   ------------------------------------------------------------
+   The app is the page, as in Cutline (its DECISIONS D41) and the
+   other E-Labs workbenches: no site header, nav or footer. The
+   decorative banner becomes one slim bar (back, name, badges) with
+   the site's theme button parked at its right end.
+
+   On the module landing the hero fills the window. In a module the
+   bar and breadcrumb stay pinned while the dashboard scrolls under
+   them (its Plotly panels are a long stack by design).
+
+   Linked after the page's inline styles so it wins at equal
+   specificity; nothing in the inline styles was edited.
+   ============================================================ */
+
+/* ---------- the page frame ---------- */
+.asphera #page-wrapper, .asphera #main { padding: 0; margin: 0; }
+.asphera .asphera-app { max-width: none; margin: 0; padding: 0 .75rem .75rem; min-height: 0; }
+
+/* ---------- one slim bar ---------- */
+.asphera .asphera-app .app-header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: flex-start; gap: .9rem; flex-wrap: wrap;
+    margin: 0 -.75rem .6rem; padding: .45rem 3.4rem .45rem .85rem; min-height: 52px;
+    background: var(--asp-bg); border: 0; border-bottom: 1px solid var(--asp-border);
+    border-radius: 0; box-shadow: none; overflow: visible;
+    animation: none;
+}
+.asphera .asphera-app .app-header::before, .asphera .asphera-app .app-header::after { display: none; }
+/* the inline styles force flex on desktop and hide the back link on phones, expecting
+   the site's main.js to move it into #titleBar; without the site scripts there is no #titleBar */
+.asphera .asphera-app .header-nav { display: contents !important; }
+.asphera .asphera-app .header-nav .back-btn { display: inline-flex !important; align-items: center; gap: .4rem; position: static !important; margin: 0 !important; }
+.asphera .asphera-app .back-btn {
+    order: 0; white-space: nowrap; font-size: .85rem;
+    border: 0; padding: 0; background: none; box-shadow: none; text-decoration: none;
+    color: var(--asp-text-secondary);
+}
+.asphera .asphera-app .back-btn:hover, .asphera .asphera-app .back-btn:focus-visible { color: var(--asp-primary); background: none; transform: none; }
+.asphera .asphera-app .header-content { order: 1; flex: 0 1 auto; width: auto; min-width: 0; padding: 0; margin: 0; text-align: left; }
+.asphera .asphera-app .header-content h1 {
+    display: flex; align-items: center; gap: .45em; justify-content: flex-start;
+    font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; animation: none;
+}
+.asphera .asphera-app .header-content h1 .asphera-icon { font-size: 1em; }
+.asphera .asphera-app .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.asphera .asphera-app .header-badges { order: 2; margin-left: auto; }
+
+/* the site's floating theme button would sit on a panel; park it in the bar */
+.asphera .theme-toggle {
+    position: absolute; top: 10px; right: .75rem; bottom: auto; z-index: 60;
+    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
+}
+.asphera .theme-toggle:hover { transform: none; }
+
+/* phones: the bar keeps one row; version and count chips go */
+@media (max-width: 719px) {
+    .asphera .asphera-app .header-badge { display: none; }
+    .asphera .asphera-app .app-header { gap: .5rem .8rem; }
+}
+
+/* the breadcrumb sits under the bar and stays with it */
+.asphera .asphera-app .breadcrumb-nav { position: sticky; top: 52px; z-index: 49; background: var(--asp-bg); margin-top: 0; }
+
+/* ---------- landing: the module hero takes the rest of the window ---------- */
+@media (min-width: 900px) and (min-height: 620px) {
+    .asphera .asphera-app:has(#module-section:not([style*="display: none"]):not([style*="display:none"])) {
+        display: flex; flex-direction: column;
+        min-height: 100vh; min-height: 100dvh;
+    }
+    .asphera #module-section:not([style*="display: none"]) {
+        flex: 1 1 auto; padding-top: 1rem; padding-bottom: .75rem;
+        display: flex; flex-direction: column; justify-content: center;
+    }
+    /* two modules: two columns across the width, so their tags do not wrap into extra rows */
+    .asphera #module-section .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* the landing's "New release" pill says nothing about the data; the window needs the room */
+.asphera .asphera-app .landing-hero-badge { display: none; }

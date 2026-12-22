@@ -1,0 +1,76 @@
+/* ============================================================
+   PDF Studio — full window
+   ------------------------------------------------------------
+   The studio is the page, as in Cutline (its DECISIONS D41) and the
+   other E-Labs workbenches. On a desktop-sized window (wider than
+   1050px, the app's own desktop band, and at least 620px tall):
+
+   - the bar is slim and stays put;
+   - the tool picker is a pinned rail on the left that scrolls by
+     itself (filters, search, the three workflows, then the tiles,
+     two to a row; "All 32 tools" still expands it);
+   - the chosen tool's workspace takes the rest of the window, with
+     the setup panel and the closing note under it.
+
+   The document still scrolls (app.js scrolls #workspace into view),
+   so only the right-hand column moves. Tablets and phones keep the
+   stacked layout in styles.css. Kept out of styles.css so the page
+   layout can change without touching the component styles.
+   ============================================================ */
+@media (min-width: 1051px) and (min-height: 620px) {
+    :root { --pdf-bar: 56px; --pdf-rail: 336px; }
+
+    .topbar {
+        position: sticky; top: 0; z-index: 30;
+        box-sizing: border-box; height: var(--pdf-bar);
+        max-width: none; margin: 0; padding: 0 20px;
+        background: var(--paper);
+    }
+    .brand { font-size: 16px; gap: 10px; }
+    .brand-mark { width: 30px; height: 31px; font-size: 20px; border-radius: 8px; }
+    /* the rail is always on screen; the in-page jump to it has nothing to do */
+    .topbar nav a[href="#tools"] { display: none; }
+
+    main {
+        max-width: none; margin: 0; padding: 0 20px 24px 0;
+        display: grid;
+        grid-template-columns: var(--pdf-rail) minmax(0, 1fr);
+        column-gap: 20px;
+        align-items: start;
+    }
+    main > section { grid-column: 2; }
+
+    /* ---------- the tool rail ---------- */
+    main > .tools-section {
+        grid-column: 1; grid-row: 1 / span 4;
+        position: sticky; top: var(--pdf-bar);
+        box-sizing: border-box;
+        height: calc(100vh - var(--pdf-bar));
+        height: calc(100dvh - var(--pdf-bar));
+        overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+        padding: 14px 14px 20px 20px;
+        border-right: 1px solid var(--line);
+    }
+    .tools-section .section-heading { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
+    /* the search box grows along the row in styles.css; stacked, that basis would become its height */
+    .tools-section .search { flex: none; }
+    .tools-section .search input { width: 100%; }
+    .tools-section .filter-row { margin: 0; gap: 2px; }
+    .tools-section .filter { padding: 5px 9px; }
+    .workflow-recipes { grid-template-columns: 1fr; gap: 6px; margin: 12px 0; }
+    .workflow-recipes > button { padding: 9px 12px; }
+    .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .tool-grid .tool-card { min-height: 0; }
+    .tool-miniature { height: 64px; }
+    .tool-card h3 { font-size: 12px; padding: 7px 10px 9px; }
+    .catalog-toggle { margin-top: 10px; width: 100%; }
+
+    /* ---------- the workspace takes the rest ---------- */
+    main > .workspace {
+        margin-top: 14px;
+        min-height: calc(100vh - var(--pdf-bar) - 28px);
+        min-height: calc(100dvh - var(--pdf-bar) - 28px);
+        scroll-margin-top: calc(var(--pdf-bar) + 14px);
+    }
+    footer { display: none; }
+}

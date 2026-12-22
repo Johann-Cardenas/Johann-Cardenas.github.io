@@ -277,20 +277,23 @@ All pages have hardcoded `<nav>` in HTML — no page uses `#nav-placeholder`.
 
 ## Navigation & Site Map
 - **Temporarily hidden (2026-11-17)**: the Finite-Elemented and Frontier cards on `E-Labs.html` are wrapped in one HTML comment; delete the wrapper to restore them. The apps themselves and their nav dropdown entries are unchanged.
-- **Top nav**: Home | Projects (dropdown→6, all project pages) | Publications | Resume | Blog | News | E-Labs (dropdown→12, every app in E-Labs card order: Road Bike Project, Gear3D, PDF Studio, Cutline, QR Studio, LEAPS, Stride Lab, Cross-Section Studio, Finite-Elemented, Frontier, AirCrafter, Asphera). The same lists live in every page's hardcoded `<nav id="nav">` and in `data/navigation.json`; add a new project or app to all of them (2026-12-19 sync). No E-Labs app page carries the site nav any more: Road Bike, PDF Studio, Cutline, Finite-Elemented and Frontier have their own chrome, and the five workbenches went full window on 2026-12-21 (below). Only the password-protected AirCrafter/Asphera copies still have it.
+- **Top nav**: Home | Projects (dropdown→6, all project pages) | Publications | Resume | Blog | News | E-Labs (dropdown→12, every app in E-Labs card order: Road Bike Project, Gear3D, PDF Studio, Cutline, QR Studio, LEAPS, Stride Lab, Cross-Section Studio, Finite-Elemented, Frontier, AirCrafter, Asphera). The same lists live in every page's hardcoded `<nav id="nav">` and in `data/navigation.json`; add a new project or app to all of them (2026-12-19 sync). No E-Labs app page carries the site nav any more: Road Bike, PDF Studio, Cutline, Finite-Elemented and Frontier have their own chrome, and the rest went full window on 2026-12-21 (below), AirCrafter/Asphera included.
 - All pages share: hardcoded `<nav>` in HTML + dynamic footer via `#footer-placeholder`
 - Subdirectory pages (`blog/`, `projects/`, `e-labs/`) use `../` relative paths for assets
 
 ## E-Labs Architecture
 
-### Full window (Cutline, Road Bike, Gear3D, QR Studio, LEAPS, Stride Lab, Cross-Section Studio)
+### Full window (every E-Labs app)
 The workbench is the page, after Cutline's D41 (2026-12-21, owner request: "all the apps within E-Labs follow the same design principles"):
 - **No site header, nav or footer**, and none of the site's jQuery stack (`components.js`, `jquery*`, `breakpoints`, `util.js`, `main.js`, `back-to-top.js`); only `theme-toggle.js` stays. Without `main.js` nothing removes `is-preload`, so the body must not carry it. Every app's `$` is its own `getElementById` helper, not jQuery.
 - **One slim bar**: back link, icon + name, badges (links only on phones); the description `<p>` stays for screen readers only. The site's theme button is parked at the bar's right end (absolute, not fixed).
 - **Desktop fills 100dvh**: above each app's own desktop breakpoint (Gear3D 1100, LEAPS 1080, QR/Stride/Cross-Section 1180) and at least 620px tall, the workspace takes the rest of the window and every rail, dock and panel scrolls inside itself; docks cap at 30dvh. Tablets and phones keep the responsive ladder and scroll the page.
 - **The rules live in each app's `fullwindow.css`**, linked after `styles.css`, never in `styles.css`: the CEE 406 ports rewrite `gear3d/styles.css` (and LEAPS's) with asserted match counts. Explanatory strips under a workspace are not allowed: Stride Lab's medical disclaimer is a header badge, LEAPS's about strip went into the Documentation badge's tooltip.
 - The site's 40px `section` bottom margin hits app panels that are `<section>`s (QR Studio's rails); reset it where it lands.
-- Not converted: PDF Studio (tool picker + stacked workspace; full window means a rail redesign), Finite-Elemented and Frontier (long-form teaching pages), AirCrafter/Asphera (password-protected).
+- **Second pass (2026-12-21) for the apps whose navigation keeps `window.scrollY`**: the document still scrolls, but the chrome never does.
+  - **Finite-Elemented / Frontier**: the full-window block is at the end of `shared/course.css` (bar pinned at `--course-bar` 60px from 761px up; sidebar and lesson progress strip pinned under it; no 1800px cap). The course tests assert `window.scrollY` restore, so never move scrolling into a pane. `course.css` is hash-linked: rerun `node scripts/build-learning-labs.mjs` after editing it. `course.test.cjs` times out at its E-Labs card check while those two cards stay commented out on E-Labs.html (pre-existing).
+  - **PDF Studio** (`fullwindow.css`, >1050px and >=620px tall): the tool picker is a pinned left rail (`--pdf-rail` 336px, 2-up tiles, still 12 then 32 miniatures as `test/design-browser.cjs` expects), the workspace fills the rest, the footer and the bar's "Tools" link go on desktop.
+  - **AirCrafter / Asphera** (`fullwindow.css`, linked after their inline styles): slim pinned bar; the landing hero fills the window; in a module the dashboard scrolls under the bar (Asphera's breadcrumb pins with it). Their inline styles force `.header-nav` flex and hide the phone back link expecting the site's `#titleBar` (from `main.js`), so the overrides are `!important`. The live cards still link the external pages copies, not these files.
 
 
 ### Responsive ladder (Gear3D, QR Studio, Cross-Section Studio, LEAPS)

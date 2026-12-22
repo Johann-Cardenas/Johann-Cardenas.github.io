@@ -952,3 +952,25 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
 #lesson-drawer .course-sidebar.journey { display: block !important; position: static; max-height: none; border: 0; padding: 16px; }
 #lesson-drawer .overview-link { margin: 0 0 12px; }
 @media (max-width: 760px) { #open-lessons { display: inline-block; } }
+
+/* ============================================================
+   Full window (E-Labs, after Cutline's D41).
+   The document still scrolls, because course navigation saves and
+   restores window.scrollY, but the chrome never does: the bar, the
+   module sidebar and the lesson progress strip stay pinned and the
+   lesson uses the whole width. Phones (760 and below) keep their
+   own layout above.
+   ============================================================ */
+:root { --course-bar: 60px; }
+@media (min-width: 761px) {
+  .topbar { position: sticky; top: 0; z-index: 20; box-sizing: border-box; height: var(--course-bar); min-height: 0; padding: 0 20px; }
+  .topbar .top-links { gap: 10px; }
+  .topbar .top-links button { padding: 5px 12px; min-height: 36px; }
+}
+@media (min-width: 761px) and (min-height: 620px) {
+  .workspace { max-width: none; }
+  .course-sidebar.journey { top: var(--course-bar); height: calc(100vh - var(--course-bar)); height: calc(100dvh - var(--course-bar)); max-height: none; box-sizing: border-box; overscroll-behavior: contain; }
+  .learning-progress { position: sticky; top: var(--course-bar); z-index: 6; background: var(--panel); }
+  .step-panel { scroll-margin-top: calc(var(--course-bar) + 72px); }
+  #course-overview { max-width: 1600px; }
+}
