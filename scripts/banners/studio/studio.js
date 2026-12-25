@@ -69,7 +69,11 @@ export async function run() {
   await document.fonts.load('800 58px Archivo'); await document.fonts.ready;
   let frame;
   if (mod.own) frame = await mod.own(canvas);        // Road Bike brings its own viewer
-  else {
+  else if (mod.photo) {                              // the detailed models, see photo.js
+    const { makePhoto } = await import('./photo.js'), P = makePhoto(canvas, { size: mod.size, ...mod.photo, samples: +(q.get('n') || 96) }), camera = new T.PerspectiveCamera(28, W / H, 1, 1e5);
+    const s = await mod.build({ ...P, T, camera });
+    frame = (t) => { s.update(t); P.shoot(camera); };
+  } else {
     const S = makeScene(canvas, mod.size), camera = new T.PerspectiveCamera(28, W / H, 1, 1e5);
     const s = await mod.build({ ...S, T, camera });
     frame = (t) => { s.update(t); S.renderer.render(S.scene, camera); };

@@ -32,7 +32,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d
 async function open(query, dpr) {
   const page = await browser.newPage({ viewport: { width: 1310, height: 790 }, deviceScaleFactor: dpr });
   page.on('pageerror', (e) => console.error(query, e.message));
-  await page.goto(base + query); await page.waitForFunction(() => window.READY || window.FAIL, null, { timeout: 60000 });
+  await page.goto(base + query); await page.waitForFunction(() => window.READY || window.FAIL, null, { timeout: 180000 });
   const fail = await page.evaluate(() => window.FAIL); if (fail) throw new Error(query + ': ' + fail);
   return page;
 }
@@ -42,7 +42,7 @@ async function render(name) {
   await p.screenshot({ path: png }); await p.close(); await ff(['-i', png, '-c:v', 'libwebp', '-quality', '86', path.join(out, name + '.webp')]);
   if (banner) { p = await open(name + '&text=app', 1); const f = path.join(dir, 'text.png'); await p.screenshot({ path: f }); await p.close(); await ff(['-i', f, ...(banner.endsWith('.png') ? ['-pix_fmt', 'rgb24'] : ['-c:v', 'libwebp', '-quality', '88']), path.join(ROOT, 'images/e-labs', banner)]); }
   if (!stills) {
-    p = await open(name, 1);
+    p = await open(name + '&n=40', 1);                          // photographed scenes: fewer lamps a frame than the still
     for (let i = 0; i < frames; i++) { await p.evaluate((t) => window.frame(t), i / frames); await p.screenshot({ path: path.join(dir, String(i).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 96 }); }
     await p.close();
     const src = ['-framerate', '30', '-i', path.join(dir, '%04d.jpg'), '-vf', 'scale=1048:632:flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-an'];

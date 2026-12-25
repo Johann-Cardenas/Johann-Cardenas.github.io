@@ -14,6 +14,20 @@
       "comments": 0,
       "buttonText": "Continue Reading"
     },
+    {
+      "id": "ccat2026",
+      "shortTitle": "CCAT 2026",
+      "topic": "Conferences",
+      "title": "The CCAT Global Symposium on Mobility Innovation 2026 (Ann Arbor)",
+      "date": "2026-12-25",
+      "dateDisplay": "December 25th, 2026",
+      "image": "images/blog/E14_Cover.webp",
+      "url": "blog/CCAT2026.html",
+      "excerpt": "The 9th CCAT Global Symposium on Mobility Innovation was held on April 17, 2026 in Ann Arbor, Michigan. We brought the only poster with a mechanics approach to a very well-known problem: hydroplaning.",
+      "readTime": 4,
+      "comments": 0,
+      "buttonText": "Continue Reading"
+    },
         {
       "id": "trb2026",
       "shortTitle": "TRB 2026",

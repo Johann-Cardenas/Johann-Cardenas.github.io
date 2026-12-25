@@ -187,7 +187,7 @@ Every page `<head>` also carries a `<script type="speculationrules">` block (hov
 | File | Root key | Shape |
 |---|---|---|
 | `navigation.json` | — | `{ logo: {text, url}, menu[]: {name, url, type, children[]?} }` |
-| `blog-posts.json` | `posts` | `{ id, shortTitle, topic, title, date, dateDisplay, image, url, excerpt, readTime, comments, buttonText }` — 13 entries |
+| `blog-posts.json` | `posts` | `{ id, shortTitle, topic, title, date, dateDisplay, image, url, excerpt, readTime, comments, buttonText }` — 14 entries. A photo beside text should have text about as tall as it is (owner request): add `is-fitted` to `.entry-row-figure` and ship the photo square, and it grows from 5:4 to 1:1 to match the text. Strip location data from photos |
 | `projects.json` | `projects` | `{ id, title, shortTitle, image, url, excerpt, pis[], advisor, status }` — 6 entries. `pis` = other principal investigators; `advisor` = faculty advisor. Variation across entries is intentional (some projects solo under advisor, others have multiple PIs). |
 | `news.json` | `items` | `{ id, shortTitle, group, title, date, dateDisplay, source, url, excerpt, image, tags[] }` |
 | `footer.json` | — | `{ importantDates[], gradStudent, contentLinks[], affiliations[], socialLinks[], contact, copyright }` |
@@ -200,8 +200,8 @@ Every page `<head>` also carries a `<script type="speculationrules">` block (hov
 ### Root pages
 `index.html` (homepage), `Blog.html`, `Projects.html`, `Publications.html`, `Resume.html`, `E-Labs.html`, `News.html`, `404.html`
 
-### Blog posts (`blog/`) — 13 entries
-ASCE2025, ATLAS, BCRRA2026, Datathon2024, Fulbright, Graduation, ISAP2024, TRB2022-2026, Visit_FAA
+### Blog posts (`blog/`) — 14 entries
+ASCE2025, ATLAS, BCRRA2026, CCAT2026, Datathon2024, Fulbright, Graduation, ISAP2024, TRB2022-2026, Visit_FAA
 
 ### Project pages (`projects/`) — 6 entries
 IDOT_Traffic, CCAT_Hydroplaning, ACRP_FEM (password-protected), EV_Trucks, FAA_Data, MS_Thesis
@@ -328,5 +328,5 @@ Rules that go with it, and the reasoning to preserve if you touch them:
 - **Asphera**: Loads structure/profiles/contours/pointcloud JSON per pavement section; Plotly charts. Preprocessing scripts (`preprocess_*.py`) convert FEM `.pkl.bz2` → JSON using `numpy`, `pandas`, `scipy`
 - **AirCrafter**: Parametric form → Plotly contour plots for contact stress
 - **Frontier**: Three.js WebGL rendering of large HPC point clouds
-- **E-Labs card miniatures (2026-12-25)**: `scripts/banners/studio/` renders one picture and one hover loop per app in Road Bike's studio (same lights, grey stage, Archivo lettering), from the app's own code or data; see its README. `node scripts/banners/studio/render.mjs [scene]` writes `images/e-labs/cards/` and the 1310x790 link previews. On `E-Labs.html` the lettering is HTML (`.app-card__plate`, sized in container units, styles at the end of `layout.css`) and `assets/js/e-labs-cards.js` loads the loop on first hover (never on touch or reduced motion). A new app needs a scene; its card title names the thing shown, not the app. Retired by this: `e-labs-canvas.js`, `e-labs-miniatures.js`, `e-labs-lab-previews.js` (not loaded any more) and the generators `scripts/banners/{aircrafter,asphera}.mjs`; `finite-elemented.mjs` still makes the picture of that hidden card.
+- **E-Labs card miniatures (2026-12-25)**: `scripts/banners/studio/` renders one picture and one hover loop per app in Road Bike's studio (same lights, grey stage, Archivo lettering), from the app's own code or data; see its README. `node scripts/banners/studio/render.mjs [scene]` writes `images/e-labs/cards/` and the 1310x790 link previews. On `E-Labs.html` the lettering is HTML (`.app-card__plate`, sized in container units, styles at the end of `layout.css`) and `assets/js/e-labs-cards.js` loads the loop on first hover (never on touch or reduced motion). A new app needs a scene; its card title names the thing shown, not the app. Gear3D, LEAPS, AirCrafter and Asphera use the **photo renderer** (`photo.js`, `export const photo`): one lamp per sample, averaged. Tires are displaced geometry in `tires.js`; wheels and the Class 9 truck are CAD (`cad/*.py`, CadQuery, GPR-Mount venv) meshed into `assets/{wheels,truck}.bin.gz`: edit the Python and rerun it, never the packs. Retired by this: `e-labs-canvas.js`, `e-labs-miniatures.js`, `e-labs-lab-previews.js` (not loaded any more) and the generators `scripts/banners/{aircrafter,asphera}.mjs`; `finite-elemented.mjs` still makes the picture of that hidden card.
 - **GitHub Developer Dashboard** (bottom of `E-Labs.html`): Static, data-driven panel rendered by `assets/js/e-labs-github.js` from `data/github.json`. Regenerate by running `node scripts/fetch-github-data.mjs` (uses `GITHUB_TOKEN` env var or git credential manager). The script uses only synchronous endpoints — `/commits?since=<52w>` bucketed client-side for the heatmap, and `/contributors` for contributor totals — because GitHub's async `/stats/*` endpoints frequently return 202 for extended periods and leave the dashboard empty.

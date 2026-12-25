@@ -1052,3 +1052,9 @@ body.entry-page article.box.post a.button {
 
 /* Post subtitles that wrap on phones: the justified body text stretched their words apart */
 body.entry-page article.box.post .entry-subtitle { text-align: left; }
+
+/* Square photo beside text: the frame grows from 5:4 to the full square to match the height of the text. */
+body.entry-page .entry-row-figure.is-fitted { container-type: inline-size; }
+body.entry-page .entry-row-figure.is-fitted figure { display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; }
+body.entry-page .entry-row-figure.is-fitted figure > div { position: relative; flex: 1 0 auto; width: 100%; min-height: 80cqw; max-height: 100cqw; }
+body.entry-page article.box.post .entry-row-figure.is-fitted figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
