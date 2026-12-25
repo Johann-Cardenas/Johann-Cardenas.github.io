@@ -372,7 +372,7 @@ export class TimelineView {
         const steps = [1 / 30, 1 / 10, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
         const major = steps.find((s) => s * this.pps >= 70) || 600;
         const minor = steps.slice().reverse().find((s) => s < major && s * this.pps >= 8) || major / 5;
-        ctx.font = '10px system-ui, sans-serif';
+        ctx.font = '10px Archivo, system-ui, sans-serif';
         ctx.fillStyle = ink; ctx.strokeStyle = ink;
         const t0 = sx / this.pps, t1 = (sx + w) / this.pps;
         ctx.globalAlpha = 0.5;

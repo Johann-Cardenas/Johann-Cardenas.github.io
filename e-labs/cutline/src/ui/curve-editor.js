@@ -26,7 +26,7 @@ export function curveEditor({ points, onChange, kind = 'color', stroke = '#22d3d
         ctx.strokeStyle = 'rgba(148,163,184,0.18)'; ctx.lineWidth = 1;
         for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(X(i / 4), Y(0)); ctx.lineTo(X(i / 4), Y(1)); ctx.moveTo(X(0), Y(i / 4)); ctx.lineTo(X(1), Y(i / 4)); ctx.stroke(); }
         if (kind === 'speed') {
-            ctx.fillStyle = 'rgba(148,163,184,0.7)'; ctx.font = '10px system-ui, sans-serif';
+            ctx.fillStyle = 'rgba(148,163,184,0.7)'; ctx.font = '10px Archivo, system-ui, sans-serif';
             for (const v of [0.1, 0.5, 1, 2, 5, 10]) { const f = yTo(v); ctx.fillText(v + 'x', X(0) + 2, Y(f) - 2); }
             ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.setLineDash([3, 3]);
             ctx.beginPath(); ctx.moveTo(X(0), Y(yTo(1))); ctx.lineTo(X(1), Y(yTo(1))); ctx.stroke(); ctx.setLineDash([]);

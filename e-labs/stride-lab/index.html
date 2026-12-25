@@ -3,10 +3,9 @@
 <head>
     <script>
         (function () {
-            // Follow the global site theme; default to dark like the other E-Labs apps
-            var theme = localStorage.getItem('theme-preference') || 'dark';
+            var theme = 'light';
+            try { theme = localStorage.getItem('theme-preference') || theme; } catch (e) { /* no storage */ }
             document.documentElement.setAttribute('data-theme', theme);
-            localStorage.setItem('theme-preference', theme);
         })();
     </script>
     <title>Stride Lab | On-device running form analysis</title>
@@ -32,413 +31,364 @@
 
     <link rel="stylesheet" href="../../assets/css/main.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="../shared/workbench.css" />
     <link rel="stylesheet" href="fullwindow.css" />
+    <link rel="preload" href="../road-bike/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="canonical" href="https://www.johanncardenas.com/e-labs/stride-lab/">
 </head>
-<body class="StrideLab">
-<div id="page-wrapper">
-
-    <!-- Main App -->
-    <section id="main">
-        <div class="sl-app" id="main-content" tabindex="-1">
-
-            <!-- App Header -->
-            <div class="app-header">
-                <div class="header-nav">
-                    <a href="../../E-Labs.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to E-Labs</a>
-                    <div class="header-badges">
-                        <a href="science.html" class="header-badge header-badge-link sl-badge-medical" title="Fitness tool, not a medical device. 2D video estimates, not validated against force plates or motion capture."><i class="fas fa-info-circle"></i> Not a medical device</a>
-                        <a href="science.html" class="header-badge header-badge-link"><i class="fas fa-flask"></i> Method &amp; limits</a>
-                        <span class="header-badge sl-badge-device"><i class="fas fa-lock"></i> On-device</span>
-                        <span class="header-badge"><i class="fas fa-code-branch"></i> <span id="sl-version">v1.3.4</span></span>
-                    </div>
-                </div>
-                <div class="header-content">
-                    <h1>
-                        <span class="sl-icon"><i class="fas fa-running"></i></span>
-                        <span>Stride<span class="highlight">Lab</span></span>
-                    </h1>
-                    <p>Running gait and mechanics from a phone clip. Processed on your device.</p>
-                </div>
-            </div>
-
-            <!-- Workspace -->
-            <div class="sl-workspace">
-
-                <!-- Top bar -->
-                <div class="sl-topbar">
-                    <div class="sl-topbar-group">
-                        <input id="sl-name" class="sl-name" type="text" value="Untitled analysis" spellcheck="false" aria-label="Analysis name" />
-                    </div>
-                    <div class="sl-topbar-group">
-                        <button id="sl-open" class="sl-tool" title="Import a .stridelab.json bundle"><i class="fas fa-folder-open"></i></button>
-                        <button id="sl-save" class="sl-tool" title="Export all local analyses"><i class="fas fa-download"></i></button>
-                        <input type="file" id="sl-import-file" accept=".json,.gz,application/json,application/gzip" hidden />
-                        <span class="sl-sep"></span>
-                        <select id="sl-units" class="sl-select" title="Unit system" aria-label="Unit system">
-                            <option value="metric" selected>Metric</option>
-                            <option value="imperial">Imperial</option>
-                        </select>
-                    </div>
-                    <div class="sl-topbar-spacer"></div>
-                    <div class="sl-topbar-group">
-                        <span class="sl-device" id="sl-device-chip" title="No video, frame or landmark is ever uploaded">
-                            <i class="fas fa-microchip"></i> <span id="sl-device-text">Processed on your device</span>
-                        </span>
-                        <span class="sl-demo-group">
-                            <select id="sl-demo-pick" class="sl-select" aria-label="Which demo to run"></select>
-                            <button id="sl-demo" class="sl-btn" title="Run the selected demo"><i class="fas fa-vial"></i> Run demo</button>
-                        </span>
-                        <button id="sl-run" class="sl-run" disabled><i class="fas fa-play"></i> Analyze run</button>
-                    </div>
-                </div>
-
-                <div class="sl-body">
-
-                    <!-- ============ LEFT RAIL: the wizard ============ -->
-                    <aside class="sl-left" id="sl-left">
-
-                        <details class="sl-section" open id="sl-step-profile">
-                            <summary><span class="sl-step-n">1</span> About you</summary>
-                            <div class="sl-section-body">
-                                <label class="sl-field">
-                                    <span>Standing height <em class="sl-req">required</em></span>
-                                    <span class="sl-inline" id="sl-height-metric">
-                                        <input type="number" id="sl-height-cm" min="120" max="220" step="1" value="175" />
-                                        <span class="sl-suffix">cm</span>
-                                    </span>
-                                    <span class="sl-inline" id="sl-height-imperial" hidden>
-                                        <input type="number" id="sl-height-ft" min="4" max="7" step="1" value="5" />
-                                        <span class="sl-suffix">ft</span>
-                                        <input type="number" id="sl-height-in" min="0" max="11" step="1" value="9" />
-                                        <span class="sl-suffix">in</span>
-                                    </span>
-                                </label>
-                                <p class="sl-help">Sets the pixel-to-centimeter scale.</p>
-                                <label class="sl-field">
-                                    <span>Body mass <em class="sl-opt">unlocks stiffness</em></span>
-                                    <span class="sl-inline">
-                                        <input type="number" id="sl-mass" min="30" max="200" step="1" placeholder="—" />
-                                        <span class="sl-suffix" id="sl-mass-unit">kg</span>
-                                    </span>
-                                </label>
-                                <label class="sl-field">
-                                    <span>Sex <em class="sl-opt">optional</em></span>
-                                    <select id="sl-sex" class="sl-select">
-                                        <option value="unspecified" selected>Prefer not to say</option>
-                                        <option value="f">Female</option>
-                                        <option value="m">Male</option>
-                                    </select>
-                                </label>
-
-                            </div>
-                        </details>
-
-                        <details class="sl-section" open id="sl-step-capture">
-                            <summary><span class="sl-step-n">2</span> The clip</summary>
-                            <div class="sl-section-body">
-                                <label class="sl-field">
-                                    <span>Camera view</span>
-                                    <select id="sl-view" class="sl-select">
-                                        <option value="auto" selected>Detect automatically</option>
-                                        <option value="sagittal">Side on</option>
-                                        <option value="frontal">From behind</option>
-                                    </select>
-                                </label>
-                                <label class="sl-field">
-                                    <span>Surface</span>
-                                    <select id="sl-surface" class="sl-select">
-                                        <option value="treadmill" selected>Treadmill</option>
-                                        <option value="road">Road</option>
-                                        <option value="track">Track</option>
-                                        <option value="trail">Trail</option>
-                                        <option value="other">Other</option>
-                                    </select>
-                                </label>
-                                <label class="sl-field" id="sl-speed-field">
-                                    <span>Treadmill speed <em class="sl-opt">strongly recommended</em></span>
-                                    <span class="sl-inline">
-                                        <input type="number" id="sl-speed" min="1" max="8" step="0.1" placeholder="—" />
-                                        <span class="sl-suffix" id="sl-speed-unit">m/s</span>
-                                    </span>
-                                </label>
-                                <p class="sl-help" id="sl-speed-help">Needed on a treadmill for speed, step length and mechanical work.</p>
-                                <div class="sl-drop" id="sl-drop">
-                                    <input type="file" id="sl-file" accept="video/mp4,video/quicktime,video/webm,video/*" hidden />
-                                    <i class="fas fa-film"></i>
-                                    <strong>Drop a clip here</strong>
-                                    <span>or <button type="button" class="sl-linkbtn" id="sl-pick">choose a file</button></span>
-                                    <span class="sl-drop-alt">
-                                        <button type="button" class="sl-linkbtn" id="sl-record">record with the camera</button>
-                                    </span>
-                                </div>
-                                <div class="sl-filecard" id="sl-filecard" hidden>
-                                    <div class="sl-filecard-row">
-                                        <span class="sl-filename" id="sl-filename">—</span>
-                                        <button class="sl-linkbtn" id="sl-clearfile">remove</button>
-                                    </div>
-                                    <ul class="sl-checks" id="sl-checks"></ul>
-                                </div>
-                            </div>
-                        </details>
-
-                        <details class="sl-section" id="sl-step-guidance">
-                            <summary><span class="sl-step-n">3</span> How to film it</summary>
-                            <div class="sl-section-body">
-                                <ul class="sl-guide">
-                                    <li><strong>Frame rate:</strong> Use 120 or 240 fps. Contact time requires at least 60 fps.</li>
-                                    <li><strong>Camera:</strong> Keep it fixed at hip height, square to the running path.</li>
-                                    <li><strong>Framing:</strong> Keep the whole body visible at 60–80% of frame height.</li>
-                                    <li><strong>View:</strong> Film side-on for stride and timing; from behind for pelvic drop and crossover.</li>
-                                    <li><strong>Duration:</strong> Record at least 3 seconds; aim for 6. The first and last strides are discarded.</li>
-                                    <li><strong>Lighting:</strong> Use even light and a plain background. Avoid motion blur.</li>
-                                </ul>
-                            </div>
-                        </details>
-
-                        <details class="sl-section" id="sl-step-advanced">
-                            <summary><span class="sl-step-n">4</span> Engine settings</summary>
-                            <div class="sl-section-body">
-                                <label class="sl-field">
-                                    <span>Filter cutoff</span>
-                                    <select id="sl-cutoff" class="sl-select">
-                                        <option value="6">6 Hz — walking convention</option>
-                                        <option value="10">10 Hz</option>
-                                        <option value="12" selected>12 Hz — running default</option>
-                                        <option value="15">15 Hz</option>
-                                    </select>
-                                </label>
-
-                                <label class="sl-check">
-                                    <input type="checkbox" id="sl-gpu" checked /> Use the GPU where available
-                                </label>
-                                <label class="sl-check">
-                                    <input type="checkbox" id="sl-worker" checked /> Run inference in a worker
-                                </label>
-                                <label class="sl-check">
-                                    <input type="checkbox" id="sl-keepvideo" /> Keep the video with this analysis
-                                </label>
-                                <p class="sl-help sl-help-quiet" id="sl-storage">Checking storage…</p>
-                            </div>
-                        </details>
-                    </aside>
-
-                    <!-- ============ CENTER: viewport ============ -->
-                    <main class="sl-center">
-                        <div class="sl-viewport" id="sl-viewport">
-
-                            <!-- empty state -->
-                            <div class="sl-stage sl-stage-empty" id="sl-stage-empty">
-                                <div class="sl-empty-art" aria-hidden="true"><canvas id="sl-empty-canvas"></canvas></div>
-                                <h2>Start with a clip</h2>
-                                <p>
-                                    Choose a running clip or try a synthetic or treadmill demo.
-                                </p>
-                                <div class="sl-empty-actions">
-                                    <button class="sl-btn sl-btn-primary" id="sl-pick2"><i class="fas fa-film"></i> Choose a clip</button>
-                                    <span class="sl-demo-group">
-                                        <select id="sl-demo-pick2" class="sl-select" aria-label="Which demo to run"></select>
-                                        <button class="sl-btn" id="sl-demo2"><i class="fas fa-vial"></i> Run</button>
-                                    </span>
-                                </div>
-                                <p class="sl-empty-demo-note" id="sl-demo-note"></p>
-                            </div>
-
-                            <!-- camera -->
-                            <div class="sl-stage" id="sl-stage-camera" hidden>
-                                <video id="sl-cam" playsinline muted></video>
-                                <canvas id="sl-cam-guide" class="sl-guide-canvas"></canvas>
-                                <div class="sl-cam-bar">
-                                    <span class="sl-cam-hint" id="sl-cam-hint">Fill the outline, whole body in frame</span>
-                                    <button class="sl-btn" id="sl-cam-cancel">Cancel</button>
-                                    <button class="sl-btn sl-btn-primary" id="sl-cam-shoot"><i class="fas fa-circle"></i> Record</button>
-                                </div>
-                            </div>
-
-                            <!-- trim -->
-                            <div class="sl-stage" id="sl-stage-trim" hidden>
-                                <video id="sl-trim-video" playsinline muted></video>
-                                <div class="sl-trim">
-                                    <div class="sl-filmstrip" id="sl-filmstrip"></div>
-                                    <div class="sl-trim-range">
-                                        <input type="range" id="sl-trim-start" min="0" max="100" value="0" aria-label="Window start" />
-                                        <input type="range" id="sl-trim-end" min="0" max="100" value="100" aria-label="Window end" />
-                                    </div>
-                                    <div class="sl-trim-readout" id="sl-trim-readout">—</div>
-                                </div>
-                            </div>
-
-                            <!-- processing -->
-                            <div class="sl-stage" id="sl-stage-run" hidden>
-                                <canvas id="sl-live" class="sl-live"></canvas>
-                                <div class="sl-choose" id="sl-choose" hidden role="group" aria-labelledby="sl-choose-text">
-                                    <span id="sl-choose-text">More than one person is in frame. Choose the runner you want analyzed.</span>
-                                    <div class="sl-choose-picks" id="sl-choose-picks"></div>
-                                    <button class="sl-btn" id="sl-choose-cancel">Cancel</button>
-                                </div>
-                                <div class="sl-progress-panel" id="sl-progress-panel">
-                                    <ol class="sl-stages" id="sl-stages"></ol>
-                                    <div class="sl-progress"><div class="sl-progress-fill" id="sl-progress-fill"></div></div>
-                                    <div class="sl-progress-meta">
-                                        <span class="sl-progress-pct" id="sl-progress-pct">0%</span>
-                                        <span class="sl-progress-stat" id="sl-progress-rate"></span>
-                                        <span class="sl-progress-stat" id="sl-progress-eta"></span>
-                                    </div>
-                                    <div class="sl-progress-row">
-                                        <span id="sl-progress-text">Starting</span>
-                                        <button class="sl-btn" id="sl-cancel">Cancel</button>
-                                    </div>
-                                    <p class="sl-ondevice"><i class="fas fa-lock"></i> Every frame is being decoded and measured on this device. Nothing is uploaded.</p>
-                                </div>
-                            </div>
-
-                            <!-- result player -->
-                            <div class="sl-stage" id="sl-stage-player" hidden>
-                                <div class="sl-playback-layout">
-                                <div class="sl-player" id="sl-player">
-                                    <video id="sl-video" playsinline muted></video>
-                                    <canvas id="sl-overlay" class="sl-overlay"></canvas>
-                                </div>
-                                <aside class="sl-live-scores" aria-label="Movement scores at playback time">
-                                    <div class="sl-live-card" title="Stride: evidence-weighted foot contact and placement score. Median of completed cycles in the last four seconds; both sides required.">
-                                        <span><i class="fas fa-shoe-prints" aria-hidden="true"></i> Stride</span><div><strong id="sl-live-stride">—</strong><small>/100</small></div>
-                                        <svg class="sl-score-trend" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path id="sl-live-stride-trend" /></svg>
-                                        <progress id="sl-live-stride-bar" max="100" value="0" aria-label="Stride score"></progress>
-                                    </div>
-                                    <div class="sl-live-card" title="Cadence: steps per minute from completed stride durations, compared with the pace-specific reference band. Requires medium confidence and a known speed.">
-                                        <span><i class="fas fa-wave-square" aria-hidden="true"></i> Cadence</span><div><strong id="sl-live-cadence">—</strong><small>/100</small></div>
-                                        <svg class="sl-score-trend" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path id="sl-live-cadence-trend" /></svg>
-                                        <progress id="sl-live-cadence-bar" max="100" value="0" aria-label="Cadence score"></progress>
-                                    </div>
-                                    <small id="sl-live-context">Awaiting strides</small>
-                                </aside>
-                                </div>
-                                <div class="sl-transport">
-                                    <button class="sl-tool" id="sl-play" aria-label="Play or pause"><i class="fas fa-play"></i></button>
-                                    <button class="sl-tool" id="sl-prev" aria-label="Previous frame"><i class="fas fa-step-backward"></i></button>
-                                    <button class="sl-tool" id="sl-next" aria-label="Next frame"><i class="fas fa-step-forward"></i></button>
-                                    <div class="sl-scrub-wrap">
-                                        <input type="range" id="sl-scrub" min="0" max="1000" value="0"
-                                               aria-label="Timeline. Arrow keys step one frame, shift and arrow steps ten." />
-                                        <div class="sl-eventtrack" id="sl-eventtrack" aria-hidden="true"></div>
-                                    </div>
-                                    <select id="sl-rate" class="sl-select sl-select-sm" aria-label="Playback speed">
-                                        <option value="0.15">0.15x</option>
-                                        <option value="0.25" selected>0.25x</option>
-                                        <option value="0.5">0.5x</option>
-                                        <option value="1">1x</option>
-                                    </select>
-                                    <span class="sl-time" id="sl-time">0.00 s</span>
-                                </div>
-                                <div class="sl-layers" role="group" aria-label="Overlay layers">
-                                    <select id="sl-overlay-preset" class="sl-select sl-select-sm" aria-label="Overlay density" title="How much annotation to draw">
-                                        <option value="clean" selected>Clean</option>
-                                        <option value="analytical">Analytical</option>
-                                        <option value="everything">Everything</option>
-                                    </select>
-                                    <span class="sl-layer-sep"></span>
-                                    <label class="sl-chip"><input type="checkbox" id="sl-l-skeleton" checked /> Skeleton</label>
-                                    <label class="sl-chip" title="Joint angle arcs with this frame's value"><input type="checkbox" id="sl-l-angles" checked /> Angles</label>
-                                    <label class="sl-chip" title="Ground line, plumb line through the hips, and the scale bar"><input type="checkbox" id="sl-l-guides" checked /> Guides</label>
-                                    <label class="sl-chip" title="Live values at the current frame, not the stride averages"><input type="checkbox" id="sl-l-readout" checked /> Readout</label>
-                                    <label class="sl-chip" title="Stance and swing for both feet across the clip"><input type="checkbox" id="sl-l-phase" checked /> Phase</label>
-                                    <label class="sl-chip" title="Dimension lines for overstride and center-of-mass bounce"><input type="checkbox" id="sl-l-measures" checked /> Dimensions</label>
-                                    <label class="sl-chip"><input type="checkbox" id="sl-l-trails" /> Trails</label>
-                                    <label class="sl-chip"><input type="checkbox" id="sl-l-events" checked /> Contacts</label>
-                                    <label class="sl-chip" title="Whole-body center of mass, from a fourteen-segment inertial model"><input type="checkbox" id="sl-l-com" checked /> Center of mass</label>
-                                    <label class="sl-chip" title="Center-of-mass motion and live mechanics. Turn Skeleton off to see the fitted model alone."><input type="checkbox" id="sl-l-mechanics" checked /> Mechanics</label>
-                                </div>
-                            </div>
-
-                            <!-- error -->
-                            <div class="sl-stage sl-stage-error" id="sl-stage-error" hidden>
-                                <i class="fas fa-exclamation-triangle"></i>
-                                <h2 id="sl-error-title">That did not work</h2>
-                                <p id="sl-error-body"></p>
-                                <div id="sl-error-actions" class="sl-empty-actions"></div>
-                            </div>
-                        </div>
-                    </main>
-
-                    <!-- ============ RIGHT RAIL ============ -->
-                    <aside class="sl-right" id="sl-right">
-                        <div class="sl-rail-empty" id="sl-rail-empty">
-                            <p>Scores and key measurements appear here once a clip has been analyzed.</p>
-                        </div>
-                        <div id="sl-rail-content" hidden>
-                            <div class="sl-rail-block">
-                                <h3>Four dimensions</h3>
-
-                                <div id="sl-dimensions"></div>
-                            </div>
-                            <div class="sl-rail-block">
-                                <h3>Key measurements</h3>
-                                <div id="sl-key"></div>
-                            </div>
-                            <details class="sl-rail-block sl-rail-fold">
-                                <summary><h3>Capture details</h3></summary>
-                                <dl class="sl-facts" id="sl-facts"></dl>
-                            </details>
-                            <div class="sl-rail-block">
-                                <h3>Export</h3>
-                                <div class="sl-export">
-                                    <button class="sl-btn" id="sl-ex-json"><i class="fas fa-file-code"></i> JSON</button>
-                                    <button class="sl-btn" id="sl-ex-csv"><i class="fas fa-table"></i> CSV</button>
-                                    <button class="sl-btn" id="sl-ex-video"><i class="fas fa-video"></i> Overlay video</button>
-                                    <button class="sl-btn" id="sl-ex-print"><i class="fas fa-print"></i> Report</button>
-                                    <button class="sl-btn" id="sl-ex-share"><i class="fas fa-link"></i> Share link</button>
-                                </div>
-                                <p class="sl-rail-note" id="sl-share-note" hidden></p>
-                            </div>
-                        </div>
-                    </aside>
-                </div>
-
-                <!-- ============ BOTTOM DOCK ============ -->
-                <div class="sl-dock" id="sl-dock">
-                    <div class="sl-dock-tabs" role="tablist">
-                        <button class="sl-dtab is-active" data-pane="findings" role="tab" aria-selected="true">Findings</button>
-                        <button class="sl-dtab" data-pane="mechanics" role="tab" aria-selected="false">Mechanics</button>
-                        <button class="sl-dtab" data-pane="metrics" role="tab" aria-selected="false">Measurements</button>
-                        <button class="sl-dtab" data-pane="cycle" role="tab" aria-selected="false">Gait cycle</button>
-                        <button class="sl-dtab" data-pane="strides" role="tab" aria-selected="false">Per stride</button>
-                        <button class="sl-dtab" data-pane="history" role="tab" aria-selected="false">History</button>
-                        <button class="sl-dtab" data-pane="compare" role="tab" aria-selected="false">Compare</button>
-                        <div class="sl-dock-spacer"></div>
-                        <button class="sl-dock-collapse" id="sl-dock-collapse" aria-label="Collapse the panel"><i class="fas fa-chevron-down"></i></button>
-                    </div>
-                    <div class="sl-dock-body" id="sl-dock-body">
-                        <div class="sl-pane is-active" data-pane="findings" id="sl-pane-findings"></div>
-                        <div class="sl-pane" data-pane="mechanics" id="sl-pane-mechanics"></div>
-                        <div class="sl-pane" data-pane="metrics" id="sl-pane-metrics"></div>
-                        <div class="sl-pane" data-pane="cycle" id="sl-pane-cycle"></div>
-                        <div class="sl-pane" data-pane="strides" id="sl-pane-strides"></div>
-                        <div class="sl-pane" data-pane="history" id="sl-pane-history"></div>
-                        <div class="sl-pane" data-pane="compare" id="sl-pane-compare"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Standing disclaimer. Not dismissable on a first view, by design. -->
-
-            <!-- Metric detail sheet -->
-            <div class="sl-sheet" id="sl-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sl-sheet-title">
-                <div class="sl-sheet-panel">
-                    <div class="sl-sheet-head">
-                        <h3 id="sl-sheet-title">Metric</h3>
-                        <button class="sl-tool" id="sl-sheet-close" aria-label="Close"><i class="fas fa-times"></i></button>
-                    </div>
-                    <div class="sl-sheet-body" id="sl-sheet-body"></div>
-                </div>
-            </div>
-
-            <div class="sl-toast" id="sl-toast" hidden role="status" aria-live="polite"></div>
+<body class="StrideLab wb">
+<div class="wb-app sl-app" id="main-content">
+    <h1 class="wb-sr">Stride Lab: running gait and mechanics from a phone clip, processed on your device</h1>
+    <header class="wb-top has-many">
+        <nav class="wb-tabs" aria-label="Panel">
+            <button data-tab="clip" aria-selected="true">Clip</button>
+            <button data-tab="scores">Scores</button>
+            <button data-tab="findings" data-wide>Findings</button>
+            <button data-tab="mechanics" data-wide>Mechanics</button>
+            <button data-tab="measures" data-wide>Measures</button>
+            <button data-tab="strides" data-wide>Strides</button>
+            <button data-tab="history" data-wide>History</button>
+            <button data-tab="export">Export</button>
+        </nav>
+        <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>Stride</b><span>Lab</span></a>
+        <div class="wb-tools">
+            <button id="sl-run" class="wb-btn primary" disabled title="Analyze the chosen clip">Analyze run</button>
+            <span class="wb-sep wb-desk"></span>
         </div>
-    </section>
+    </header>
 
+    <main class="wb-main sl-workspace">
+        <section class="wb-stage sl-viewport" id="sl-viewport" aria-label="Clip and player">
+            <div class="sl-stage sl-stage-empty" id="sl-stage-empty">
+    <div class="sl-empty-art" aria-hidden="true"><canvas id="sl-empty-canvas"></canvas></div>
+    <h2>Start with a clip</h2>
+    <p>
+        Choose a running clip or try a synthetic or treadmill demo.
+    </p>
+    <div class="sl-empty-actions">
+        <button class="sl-btn sl-btn-primary" id="sl-pick2"><i class="fas fa-film"></i> Choose a clip</button>
+        <span class="sl-demo-group">
+            <select id="sl-demo-pick2" class="sl-select" aria-label="Which demo to run"></select>
+            <button class="sl-btn" id="sl-demo2"><i class="fas fa-vial"></i> Run</button>
+        </span>
+    </div>
+    <p class="sl-empty-demo-note" id="sl-demo-note"></p>
+</div>
+            <div class="sl-stage" id="sl-stage-camera" hidden>
+    <video id="sl-cam" playsinline muted></video>
+    <canvas id="sl-cam-guide" class="sl-guide-canvas"></canvas>
+    <div class="sl-cam-bar">
+        <span class="sl-cam-hint" id="sl-cam-hint">Fill the outline, whole body in frame</span>
+        <button class="sl-btn" id="sl-cam-cancel">Cancel</button>
+        <button class="sl-btn sl-btn-primary" id="sl-cam-shoot"><i class="fas fa-circle"></i> Record</button>
+    </div>
+</div>
+            <div class="sl-stage" id="sl-stage-trim" hidden>
+    <video id="sl-trim-video" playsinline muted></video>
+    <div class="sl-trim">
+        <div class="sl-filmstrip" id="sl-filmstrip"></div>
+        <div class="sl-trim-range">
+            <input type="range" id="sl-trim-start" min="0" max="100" value="0" aria-label="Window start" />
+            <input type="range" id="sl-trim-end" min="0" max="100" value="100" aria-label="Window end" />
+        </div>
+        <div class="sl-trim-readout" id="sl-trim-readout">—</div>
+    </div>
+</div>
+            <div class="sl-stage" id="sl-stage-run" hidden>
+    <canvas id="sl-live" class="sl-live"></canvas>
+    <div class="sl-choose" id="sl-choose" hidden role="group" aria-labelledby="sl-choose-text">
+        <span id="sl-choose-text">More than one person is in frame. Choose the runner you want analyzed.</span>
+        <div class="sl-choose-picks" id="sl-choose-picks"></div>
+        <button class="sl-btn" id="sl-choose-cancel">Cancel</button>
+    </div>
+    <div class="sl-progress-panel" id="sl-progress-panel">
+        <ol class="sl-stages" id="sl-stages"></ol>
+        <div class="sl-progress"><div class="sl-progress-fill" id="sl-progress-fill"></div></div>
+        <div class="sl-progress-meta">
+            <span class="sl-progress-pct" id="sl-progress-pct">0%</span>
+            <span class="sl-progress-stat" id="sl-progress-rate"></span>
+            <span class="sl-progress-stat" id="sl-progress-eta"></span>
+        </div>
+        <div class="sl-progress-row">
+            <span id="sl-progress-text">Starting</span>
+            <button class="sl-btn" id="sl-cancel">Cancel</button>
+        </div>
+        <p class="sl-ondevice"><i class="fas fa-lock"></i> Every frame is being decoded and measured on this device. Nothing is uploaded.</p>
+    </div>
+</div>
+            <div class="sl-stage" id="sl-stage-player" hidden>
+    <div class="sl-playback-layout">
+    <div class="sl-player" id="sl-player">
+        <video id="sl-video" playsinline muted></video>
+        <canvas id="sl-overlay" class="sl-overlay"></canvas>
+    </div>
+    <aside class="sl-live-scores" aria-label="Movement scores at playback time">
+        <div class="sl-live-card" title="Stride: evidence-weighted foot contact and placement score. Median of completed cycles in the last four seconds; both sides required.">
+            <span><i class="fas fa-shoe-prints" aria-hidden="true"></i> Stride</span><div><strong id="sl-live-stride">—</strong><small>/100</small></div>
+            <svg class="sl-score-trend" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path id="sl-live-stride-trend" /></svg>
+            <progress id="sl-live-stride-bar" max="100" value="0" aria-label="Stride score"></progress>
+        </div>
+        <div class="sl-live-card" title="Cadence: steps per minute from completed stride durations, compared with the pace-specific reference band. Requires medium confidence and a known speed.">
+            <span><i class="fas fa-wave-square" aria-hidden="true"></i> Cadence</span><div><strong id="sl-live-cadence">—</strong><small>/100</small></div>
+            <svg class="sl-score-trend" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path id="sl-live-cadence-trend" /></svg>
+            <progress id="sl-live-cadence-bar" max="100" value="0" aria-label="Cadence score"></progress>
+        </div>
+        <small id="sl-live-context">Awaiting strides</small>
+    </aside>
+    </div>
+    <div class="sl-transport">
+        <button class="sl-tool" id="sl-play" aria-label="Play or pause"><i class="fas fa-play"></i></button>
+        <button class="sl-tool" id="sl-prev" aria-label="Previous frame"><i class="fas fa-step-backward"></i></button>
+        <button class="sl-tool" id="sl-next" aria-label="Next frame"><i class="fas fa-step-forward"></i></button>
+        <div class="sl-scrub-wrap">
+            <input type="range" id="sl-scrub" min="0" max="1000" value="0"
+                   aria-label="Timeline. Arrow keys step one frame, shift and arrow steps ten." />
+            <div class="sl-eventtrack" id="sl-eventtrack" aria-hidden="true"></div>
+        </div>
+        <select id="sl-rate" class="sl-select sl-select-sm" aria-label="Playback speed">
+            <option value="0.15">0.15x</option>
+            <option value="0.25" selected>0.25x</option>
+            <option value="0.5">0.5x</option>
+            <option value="1">1x</option>
+        </select>
+        <span class="sl-time" id="sl-time">0.00 s</span>
+    </div>
+    
+</div>
+            <div class="sl-stage sl-stage-error" id="sl-stage-error" hidden>
+    <i class="fas fa-exclamation-triangle"></i>
+    <h2 id="sl-error-title">That did not work</h2>
+    <p id="sl-error-body"></p>
+    <div id="sl-error-actions" class="sl-empty-actions"></div>
+</div>
+        </section>
+
+        <aside class="wb-panel" aria-label="Clip settings and results">
+            <div class="wb-panelbody">
+                <section class="wb-sec sl-analysis" data-wb="clip scores">
+                    <h2>Analysis</h2>
+                    <input id="sl-name" class="sl-name" type="text" value="Untitled analysis" spellcheck="false" aria-label="Analysis name" />
+                    <select id="sl-units" class="sl-select" title="Unit system" aria-label="Unit system">
+                        <option value="metric" selected>Metric</option>
+                        <option value="imperial">Imperial</option>
+                    </select>
+                </section>
+                <section class="wb-sec" data-wb="clip">
+                    <h2>Try a demo</h2>
+                    <span class="sl-demo-group">
+    <select id="sl-demo-pick" class="sl-select" aria-label="Which demo to run"></select>
+    <button id="sl-demo" class="sl-btn" title="Run the selected demo">Run demo</button>
+</span>
+                </section>
+                <details class="wb-group" data-wb="clip" id="sl-step-capture" open>
+                <summary>Your clip</summary>
+                <div class="sl-section-body">
+                    <label class="sl-field">
+                        <span>Camera view</span>
+                        <select id="sl-view" class="sl-select">
+                            <option value="auto" selected>Detect automatically</option>
+                            <option value="sagittal">Side on</option>
+                            <option value="frontal">From behind</option>
+                        </select>
+                    </label>
+                    <label class="sl-field">
+                        <span>Surface</span>
+                        <select id="sl-surface" class="sl-select">
+                            <option value="treadmill" selected>Treadmill</option>
+                            <option value="road">Road</option>
+                            <option value="track">Track</option>
+                            <option value="trail">Trail</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </label>
+                    <label class="sl-field" id="sl-speed-field">
+                        <span>Treadmill speed <em class="sl-opt">strongly recommended</em></span>
+                        <span class="sl-inline">
+                            <input type="number" id="sl-speed" min="1" max="8" step="0.1" placeholder="—" />
+                            <span class="sl-suffix" id="sl-speed-unit">m/s</span>
+                        </span>
+                    </label>
+                    <p class="sl-help" id="sl-speed-help">Needed on a treadmill for speed, step length and mechanical work.</p>
+                    <div class="sl-drop" id="sl-drop">
+                        <input type="file" id="sl-file" accept="video/mp4,video/quicktime,video/webm,video/*" hidden />
+                        <i class="fas fa-film"></i>
+                        <strong>Drop a clip here</strong>
+                        <span>or <button type="button" class="sl-linkbtn" id="sl-pick">choose a file</button></span>
+                        <span class="sl-drop-alt">
+                            <button type="button" class="sl-linkbtn" id="sl-record">record with the camera</button>
+                        </span>
+                    </div>
+                    <div class="sl-filecard" id="sl-filecard" hidden>
+                        <div class="sl-filecard-row">
+                            <span class="sl-filename" id="sl-filename">—</span>
+                            <button class="sl-linkbtn" id="sl-clearfile">remove</button>
+                        </div>
+                        <ul class="sl-checks" id="sl-checks"></ul>
+                    </div>
+                </div>
+            </details>
+                <details class="wb-group" data-wb="clip" id="sl-step-profile" open>
+                <summary>About you</summary>
+                <div class="sl-section-body">
+                    <label class="sl-field">
+                        <span>Standing height <em class="sl-req">required</em></span>
+                        <span class="sl-inline" id="sl-height-metric">
+                            <input type="number" id="sl-height-cm" min="120" max="220" step="1" value="175" />
+                            <span class="sl-suffix">cm</span>
+                        </span>
+                        <span class="sl-inline" id="sl-height-imperial" hidden>
+                            <input type="number" id="sl-height-ft" min="4" max="7" step="1" value="5" />
+                            <span class="sl-suffix">ft</span>
+                            <input type="number" id="sl-height-in" min="0" max="11" step="1" value="9" />
+                            <span class="sl-suffix">in</span>
+                        </span>
+                    </label>
+                    <p class="sl-help">Sets the pixel-to-centimeter scale.</p>
+                    <label class="sl-field">
+                        <span>Body mass <em class="sl-opt">unlocks stiffness</em></span>
+                        <span class="sl-inline">
+                            <input type="number" id="sl-mass" min="30" max="200" step="1" placeholder="—" />
+                            <span class="sl-suffix" id="sl-mass-unit">kg</span>
+                        </span>
+                    </label>
+                    <label class="sl-field">
+                        <span>Sex <em class="sl-opt">optional</em></span>
+                        <select id="sl-sex" class="sl-select">
+                            <option value="unspecified" selected>Prefer not to say</option>
+                            <option value="f">Female</option>
+                            <option value="m">Male</option>
+                        </select>
+                    </label>
+
+                </div>
+            </details>
+                <details class="wb-group" data-wb="clip" id="sl-step-guidance">
+                <summary>How to film it</summary>
+                <div class="sl-section-body">
+                    <ul class="sl-guide">
+                        <li><strong>Frame rate:</strong> Use 120 or 240 fps. Contact time requires at least 60 fps.</li>
+                        <li><strong>Camera:</strong> Keep it fixed at hip height, square to the running path.</li>
+                        <li><strong>Framing:</strong> Keep the whole body visible at 60–80% of frame height.</li>
+                        <li><strong>View:</strong> Film side-on for stride and timing; from behind for pelvic drop and crossover.</li>
+                        <li><strong>Duration:</strong> Record at least 3 seconds; aim for 6. The first and last strides are discarded.</li>
+                        <li><strong>Lighting:</strong> Use even light and a plain background. Avoid motion blur.</li>
+                    </ul>
+                </div>
+            </details>
+                <details class="wb-group" data-wb="clip" id="sl-step-advanced">
+                <summary>Engine settings</summary>
+                <div class="sl-section-body">
+                    <label class="sl-field">
+                        <span>Filter cutoff</span>
+                        <select id="sl-cutoff" class="sl-select">
+                            <option value="6">6 Hz — walking convention</option>
+                            <option value="10">10 Hz</option>
+                            <option value="12" selected>12 Hz — running default</option>
+                            <option value="15">15 Hz</option>
+                        </select>
+                    </label>
+
+                    <label class="sl-check">
+                        <input type="checkbox" id="sl-gpu" checked /> Use the GPU where available
+                    </label>
+                    <label class="sl-check">
+                        <input type="checkbox" id="sl-worker" checked /> Run inference in a worker
+                    </label>
+                    <label class="sl-check">
+                        <input type="checkbox" id="sl-keepvideo" /> Keep the video with this analysis
+                    </label>
+                    <p class="sl-help sl-help-quiet" id="sl-storage">Checking storage…</p>
+                </div>
+            </details>
+
+                <div class="wb-sec sl-rail-empty" id="sl-rail-empty" data-wb="scores findings mechanics measures strides export">
+                    <p>Results appear here once a clip has been analyzed.</p>
+                </div>
+                <div id="sl-rail-content" hidden>
+                    <section class="wb-sec" data-wb="scores">
+                        <h2>Four dimensions</h2>
+                        <div id="sl-dimensions"></div>
+                    </section>
+                    <section class="wb-sec" data-wb="scores">
+                        <h2>Key measurements</h2>
+                        <div id="sl-key"></div>
+                    </section>
+                    <section class="wb-sec" data-wb="scores">
+                        <h2>Overlay <select id="sl-overlay-preset" class="sl-select sl-select-sm" aria-label="Overlay density" title="How much annotation to draw">
+        <option value="clean" selected>Clean</option>
+        <option value="analytical">Analytical</option>
+        <option value="everything">Everything</option>
+    </select></h2>
+                        <div class="sl-layers" role="group" aria-label="Overlay layers">
+    
+    
+    <label class="sl-chip"><input type="checkbox" id="sl-l-skeleton" checked /> Skeleton</label>
+    <label class="sl-chip" title="Joint angle arcs with this frame's value"><input type="checkbox" id="sl-l-angles" checked /> Angles</label>
+    <label class="sl-chip" title="Ground line, plumb line through the hips, and the scale bar"><input type="checkbox" id="sl-l-guides" checked /> Guides</label>
+    <label class="sl-chip" title="Live values at the current frame, not the stride averages"><input type="checkbox" id="sl-l-readout" checked /> Readout</label>
+    <label class="sl-chip" title="Stance and swing for both feet across the clip"><input type="checkbox" id="sl-l-phase" checked /> Phase</label>
+    <label class="sl-chip" title="Dimension lines for overstride and center-of-mass bounce"><input type="checkbox" id="sl-l-measures" checked /> Dimensions</label>
+    <label class="sl-chip"><input type="checkbox" id="sl-l-trails" /> Trails</label>
+    <label class="sl-chip"><input type="checkbox" id="sl-l-events" checked /> Contacts</label>
+    <label class="sl-chip" title="Whole-body center of mass, from a fourteen-segment inertial model"><input type="checkbox" id="sl-l-com" checked /> Center of mass</label>
+    <label class="sl-chip" title="Center-of-mass motion and live mechanics. Turn Skeleton off to see the fitted model alone."><input type="checkbox" id="sl-l-mechanics" checked /> Mechanics</label>
+                        </div>
+                    </section>
+                    <details class="wb-group" data-wb="scores">
+                        <summary>Capture details</summary>
+                        <dl class="sl-facts" id="sl-facts"></dl>
+                    </details>
+                    <section class="wb-sec" data-wb="export">
+                        <h2>Export this analysis</h2>
+                        <div class="sl-export">
+    <button class="sl-btn" id="sl-ex-json"><i class="fas fa-file-code"></i> JSON</button>
+    <button class="sl-btn" id="sl-ex-csv"><i class="fas fa-table"></i> CSV</button>
+    <button class="sl-btn" id="sl-ex-video"><i class="fas fa-video"></i> Overlay video</button>
+    <button class="sl-btn" id="sl-ex-print"><i class="fas fa-print"></i> Report</button>
+    <button class="sl-btn" id="sl-ex-share"><i class="fas fa-link"></i> Share link</button>
+</div>
+                        <p class="sl-rail-note" id="sl-share-note" hidden></p>
+                    </section>
+                </div>
+
+                <section class="wb-sec" data-wb="findings"><div class="sl-pane is-active" id="sl-pane-findings"></div></section>
+                <section class="wb-sec" data-wb="mechanics"><div class="sl-pane is-active" id="sl-pane-mechanics"></div></section>
+                <section class="wb-sec" data-wb="measures"><div class="sl-pane is-active" id="sl-pane-metrics"></div></section>
+                <section class="wb-sec" data-wb="strides"><h2>Gait cycle</h2><div class="sl-pane is-active" id="sl-pane-cycle"></div></section>
+                <section class="wb-sec" data-wb="strides"><h2>Per stride</h2><div class="sl-pane is-active" id="sl-pane-strides"></div></section>
+                <section class="wb-sec" data-wb="history"><h2>On this device</h2><div class="sl-pane is-active" id="sl-pane-history"></div>
+                    <div class="sl-bundle">
+                        <button id="sl-open" class="sl-btn" title="Import a .stridelab.json bundle">Import</button>
+                        <button id="sl-save" class="sl-btn" title="Export all local analyses">Export all</button>
+                        <input type="file" id="sl-import-file" accept=".json,.gz,application/json,application/gzip" hidden />
+                    </div>
+                </section>
+                <section class="wb-sec" data-wb="history"><h2>Compare</h2><div class="sl-pane is-active" id="sl-pane-compare"></div></section>
+
+                <p class="wb-sec sl-disclaimer"><a href="science.html" title="2D video estimates, not validated against force plates or motion capture.">Fitness tool, not a medical device</a> &middot; <a href="science.html">Method and limits</a></p>
+            </div>
+        </aside>
+    </main>
+
+    <footer class="wb-foot">
+        <span class="sl-device" id="sl-device-chip" title="No video, frame or landmark is ever uploaded"><span id="sl-device-text">Processed on your device</span></span>
+        <span><a href="science.html">Fitness tool, not a medical device</a> &middot; <span id="sl-version">v1.3.4</span></span>
+    </footer>
+
+    <div class="sl-sheet" id="sl-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sl-sheet-title">
+    <div class="sl-sheet-panel">
+        <div class="sl-sheet-head">
+            <h3 id="sl-sheet-title">Metric</h3>
+            <button class="sl-tool" id="sl-sheet-close" aria-label="Close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="sl-sheet-body" id="sl-sheet-body"></div>
+    </div>
+</div>
+    <div class="sl-toast" id="sl-toast" hidden role="status" aria-live="polite"></div>
 </div>
 
-<script src="../../assets/js/theme-toggle.js" defer></script>
+<script src="../../assets/js/theme-toggle.js"></script>
+<script src="../shared/workbench.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

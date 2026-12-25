@@ -1019,3 +1019,33 @@ body.entry-page article.box.post a.button {
 		display: none;
 	}
 }
+
+/* ============================================================
+   E-Labs card miniatures: one studio picture per app, after the
+   Road Bike Project's. The lettering is HTML over the picture, so
+   it stays sharp and readable at card size. e-labs-cards.js plays
+   the loop; scripts/banners/studio renders both.
+   ============================================================ */
+@font-face { font-family: 'Archivo'; src: url('../../e-labs/road-bike/assets/fonts/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@media screen and (max-width: 736px) { .apps-grid { grid-template-columns: minmax(0, 1fr); } }
+.app-card__stage { container-type: inline-size; height: auto; aspect-ratio: 1310 / 790; background: #dddee0; }
+.apps-grid > .is-wide > .app-card__stage { aspect-ratio: 1310 / 790; min-height: 0; }
+.app-card__still,
+.app-card__loop { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.app-card__loop { opacity: 0; transition: opacity .35s ease; }
+.app-card__loop.is-on { opacity: 1; }
+.app-card__plate { position: absolute; inset: 0; padding: 3.7cqw 4.2cqw; color: #17212b; font-family: 'Archivo', 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; line-height: 1.25; pointer-events: none; }
+.app-card__plate > * { display: block; margin: 0; padding: 0; }
+.app-card__plate small { font-size: max(1.15cqw, 7.5px); font-weight: 650; font-stretch: 120%; letter-spacing: .18em; text-transform: uppercase; color: #0b7675; white-space: nowrap; }
+.app-card__plate > b { margin-top: max(.6cqw, 2px); font-size: max(4.4cqw, 17px); font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; line-height: 1.05; color: inherit; white-space: nowrap; }
+.app-card__plate > span { margin-top: max(.7cqw, 3px); font-size: max(1.45cqw, 10px); color: #4d5b6a; }
+.app-card__plate ul { margin-top: max(3.2cqw, 10px); list-style: none; display: grid; gap: max(1.05cqw, 5px); justify-items: start; }
+.app-card__plate li { padding: 0 0 0 max(.9cqw, 6px); border-left: max(.15cqw, 1.5px) solid #18a9a8; font-size: max(1.05cqw, 7.5px); font-weight: 500; line-height: 1.3; letter-spacing: .02em; color: #4d5b6a; text-transform: none; }
+.app-card__plate li b { display: block; font-size: max(1.7cqw, 11.5px); font-weight: 600; line-height: 1.2; letter-spacing: 0; color: #17212b; }
+@container (max-width: 400px) { .app-card__plate li:nth-child(n+4) { display: none; } }
+@container (max-width: 320px) { .app-card__plate li:nth-child(n+3) { display: none; } }
+.app-card .app-card__stage .status-badge:is(.public, .private),
+[data-theme='dark'] .app-card .app-card__stage .status-badge:is(.public, .private) { top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .8); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); color: #17212b; font: 600 9px/1.3 'Archivo', 'Segoe UI', sans-serif; font-stretch: 118%; letter-spacing: .12em; }
+.app-card__stage .status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #18a9a8; }
+.app-card__stage .status-badge.private::before { background: #c0392b; }
+[data-theme='dark'] .app-card__stage { filter: brightness(.9); }

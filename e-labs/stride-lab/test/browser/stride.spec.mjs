@@ -5,6 +5,12 @@ import { rotateLeg } from '../pose-reliability.mjs';
 
 const treadmillReview = JSON.parse(await readFile(new URL('../fixtures/treadmill-review.json', import.meta.url), 'utf8'));
 
+// On phones the header tabs are a menu behind one button.
+async function openTab(page, name) {
+    const menu = page.locator('.wb-tabsbtn');
+    if (await menu.isVisible()) await menu.click();
+    await page.locator(`.wb-tabs [data-tab="${name}"]`).click();
+}
 async function treadmillEvidence(page, record, testInfo) {
     const encoded = await page.evaluate(async ({ record, review }) => {
         const video = document.getElementById('sl-video'); video.pause();
@@ -224,7 +230,7 @@ test('synthetic runner suppresses transient leg jumps without altering saved obs
         const store = await import('/e-labs/stride-lab/src/ui/store.js'); await store.saveAnalysis(record);
     }, record);
     await page.reload(); // discard the app's pre-mutation history cache
-    await page.getByRole('tab', { name: 'History', exact: true }).click();
+    await openTab(page, 'history');
     await page.locator('.sl-histrow').first().getByRole('button', { name: 'Open', exact: true }).click();
     await expect(page.locator('#sl-stage-player')).toBeVisible();
     await seek(page, Math.round((start + Math.floor(count / 2)) / (k.n - 1) * 1000));
@@ -319,11 +325,12 @@ for (const delegate of ['GPU', 'CPU']) test(`real treadmill ${delegate}: product
     await page.click('#sl-play');
     await expect.poll(() => page.locator('#sl-video').evaluate(video => video.currentTime)).toBeGreaterThan(before + 0.3);
     await page.click('#sl-play');
-    for (const pane of ['mechanics', 'metrics', 'cycle', 'strides', 'findings']) {
-        await page.locator(`.sl-dtab[data-pane="${pane}"]`).click();
-        await expect(page.locator(`#sl-pane-${pane}`)).toBeVisible();
+    for (const pane of ['mechanics', 'measures', 'strides', 'findings']) {
+        await page.locator(`.wb-tabs [data-tab="${pane}"]`).click();
+        await expect(page.locator(`#sl-pane-${pane === 'measures' ? 'metrics' : pane}`)).toBeVisible();
     }
     const downloadReady = page.waitForEvent('download');
+    await page.locator('.wb-tabs [data-tab="export"]').click();
     await page.click('#sl-ex-csv');
     const download = await downloadReady;
     expect(download.suggestedFilename()).toMatch(/\.csv$/);
@@ -332,14 +339,14 @@ for (const delegate of ['GPU', 'CPU']) test(`real treadmill ${delegate}: product
     expect(csv).not.toMatch(/NaN|undefined|Infinity/);
     await inspectLayouts(page, testInfo, 'treadmill');
     await page.reload();
-    await page.getByRole('tab', { name: 'History', exact: true }).click();
+    await openTab(page, 'history');
     await page.locator('.sl-histrow').first().getByRole('button', { name: 'Open', exact: true }).click();
     await expect(page.locator('#sl-stage-player')).toBeVisible();
     await seek(page, 650);
     await expect(page.locator('#sl-video')).toBeVisible();
     await exerciseRates(page, testInfo);
     // A second reopen retires the former clock instead of retaining two owners.
-    await page.getByRole('tab', { name: 'History', exact: true }).click();
+    await openTab(page, 'history');
     await page.locator('.sl-histrow').first().getByRole('button', { name: 'Open', exact: true }).click();
     await exerciseRates(page, testInfo);
     await seek(page, 985);

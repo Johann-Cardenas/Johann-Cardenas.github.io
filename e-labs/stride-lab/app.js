@@ -887,7 +887,7 @@ function drawDetectionHud(ctx, p, theme, rect) {
     ctx.beginPath(); ctx.moveTo(box.x, sy); ctx.lineTo(box.x + box.w, sy); ctx.stroke();
 
     /* readouts */
-    ctx.font = '600 11px ui-monospace, Menlo, Consolas, monospace';
+    ctx.font = '600 11px Archivo, system-ui, sans-serif';
     ctx.textBaseline = 'top';
     const chips = [
         `FRAME ${String(p.index).padStart(4, '0')}`,
@@ -983,7 +983,7 @@ async function askWhichRunner(ask) {
                 ctx.fillRect(x, y, w, h);
             }
             const label = `${i + 1}  ·  in frame ${(c.coverage * 100).toFixed(0)}%`;
-            ctx.font = '600 12px ui-monospace, Menlo, Consolas, monospace';
+            ctx.font = '600 12px Archivo, system-ui, sans-serif';
             const tw = ctx.measureText(label).width + 14;
             ctx.fillStyle = 'rgba(8,14,26,0.9)';
             ctx.fillRect(x, Math.max(0, y - 22), tw, 20);
@@ -1166,18 +1166,10 @@ async function adoptResult(result, name, synthetic) {
     $('sl-name').value = name || 'Untitled analysis';
     renderResult(result);
     showStage('player');
-    /* On a phone the inputs have done their job once there is a result: fold
-       them away so the results sit directly under the video, and draw the
-       clean overlay, which is what reads at that size. */
+    /* On a phone the clean overlay is what reads at that size. */
     if (window.matchMedia('(max-width: 720px)').matches) {
-        for (const id of ['sl-step-profile', 'sl-step-capture', 'sl-step-guidance', 'sl-step-advanced']) {
-            const d = $(id);
-            if (d) d.open = false;
-        }
         const pre = $('sl-overlay-preset');
         if (pre) { pre.value = 'clean'; applyOverlayPreset('clean'); }
-        $('sl-dock').classList.remove('is-collapsed');
-        $('sl-dock-collapse').innerHTML = '<i class="fas fa-chevron-down"></i>';
     }
     setupPlayer(result, synthetic);
 
@@ -1283,7 +1275,7 @@ async function openStoredAnalysis(a) {
     renderResult(result);
     showStage('player');
     setupPlayer(result, !S.videoUrl);
-    selectPane('findings');
+    selectPane('scores');
     toast(S.videoUrl ? 'Reopened with the video that was kept with it.' : 'Reopened. No video was kept with this one.');
 }
 
@@ -1303,6 +1295,7 @@ function stripMetrics(metrics) {
 
 function showStage(which) {
     if (which !== 'player') stopPlayer();
+    window.Workbench?.sheet(''); // on phones the drawer would cover the new stage
     for (const id of ['empty', 'camera', 'trim', 'run', 'player', 'error']) {
         $(`sl-stage-${id}`).hidden = id !== which;
     }
@@ -1348,7 +1341,8 @@ let chartsDrawSync = false;
 const chartPaints = new Map();
 let chartPaintPending = false;
 function scheduleChart(canvas, fn) {
-    for (const existing of chartPaints.keys()) if (!existing.isConnected) chartPaints.delete(existing);
+    /* Not pruned here: a card is often built before it joins the page, and
+       pruning dropped it from every later repaint. repaintCharts() prunes. */
     chartPaints.set(canvas, fn);
     if (chartsDrawSync) { fn(); return; }
     requestAnimationFrame(() => { if (canvas.isConnected) fn(); });
@@ -2578,46 +2572,21 @@ function buildTrails(result, frame, unreliable) {
    Dock, sheet, history, compare
    ============================================================ */
 
-/** Show one dock pane and mark its tab, from anywhere. */
+/** The header tab that holds each result pane (workbench.js owns the tabs). */
+const TAB_OF = { scores: 'scores', findings: 'findings', mechanics: 'mechanics', metrics: 'measures', cycle: 'strides', strides: 'strides', history: 'history', compare: 'history' };
+
+/** Show one result pane, from anywhere. */
 function selectPane(name) {
-    let found = false;
-    for (const t of document.querySelectorAll('.sl-dtab')) {
-        const on = t.dataset.pane === name;
-        if (on) found = true;
-        t.classList.toggle('is-active', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-    }
-    if (!found) return;
-    for (const p of document.querySelectorAll('.sl-pane')) {
-        p.classList.toggle('is-active', p.dataset.pane === name);
-    }
-    if (name === 'history') refreshHistory();
-    if (name === 'compare') renderCompare();
-    repaintCharts();
+    window.Workbench.tab(TAB_OF[name] || name, { user: true });
+    if (name === 'compare') $('sl-pane-compare').scrollIntoView({ block: 'start' });
 }
 
 function wireDock() {
-    for (const tab of document.querySelectorAll('.sl-dtab')) {
-        tab.addEventListener('click', () => {
-            $('sl-dock').classList.remove('is-collapsed');
-            $('sl-dock-collapse').innerHTML = '<i class="fas fa-chevron-down"></i>';
-            selectPane(tab.dataset.pane);
-        });
-    }
-    $('sl-dock-collapse').addEventListener('click', () => {
-        const d = $('sl-dock');
-        d.classList.toggle('is-collapsed');
-        $('sl-dock-collapse').innerHTML = d.classList.contains('is-collapsed')
-            ? '<i class="fas fa-chevron-up"></i>' : '<i class="fas fa-chevron-down"></i>';
+    document.addEventListener('wb:tab', (e) => {
+        if (e.detail.tab === 'history') { refreshHistory(); renderCompare(); }
+        /* once the panel has its new width */
+        requestAnimationFrame(() => requestAnimationFrame(repaintCharts));
     });
-    /* Panels start collapsed on handhelds so the viewport is reachable without
-       scrolling. Never persisted: a panel opened by hand stays open. */
-    if (window.matchMedia('(max-width: 720px)').matches) {
-        $('sl-step-guidance').open = false;
-        $('sl-step-advanced').open = false;
-        $('sl-dock').classList.add('is-collapsed');
-        $('sl-dock-collapse').innerHTML = '<i class="fas fa-chevron-up"></i>';
-    }
 }
 
 function wireSheet() {

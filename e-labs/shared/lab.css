@@ -240,7 +240,7 @@ h3 {
 }
 .module-button .num {
   font:
-    0.875rem ui-monospace,
+    0.875rem Archivo,
     monospace;
   color: #9aa59d;
   min-width: 20px;
@@ -307,7 +307,7 @@ h3 {
   white-space: nowrap;
   color: var(--muted);
   font:
-    0.875rem ui-monospace,
+    0.875rem Archivo,
     monospace;
   padding-bottom: 4px;
 }
@@ -351,7 +351,7 @@ h3 {
   padding: 3px 8px;
   border-radius: 4px;
   font:
-    0.875rem ui-monospace,
+    0.875rem Archivo,
     monospace;
   color: #91dcc1;
 }
@@ -387,7 +387,7 @@ h3 {
   gap: 12px;
   pointer-events: none;
   font:
-    0.875rem ui-monospace,
+    0.875rem Archivo,
     monospace;
   color: #8aa0b4;
 }
@@ -465,7 +465,7 @@ h3 {
 }
 .metric-value {
   font:
-    500 20px ui-monospace,
+    500 20px Archivo,
     "Cascadia Code",
     monospace;
   letter-spacing: -0.05em;
@@ -518,7 +518,7 @@ h3 {
 }
 .control output {
   font:
-    0.875rem ui-monospace,
+    0.875rem Archivo,
     monospace;
   color: var(--accent);
 }
@@ -610,7 +610,7 @@ h3 {
 }
 .equation {
   font:
-    0.875rem ui-monospace,
+    0.875rem Archivo,
     monospace;
   padding: 13px 16px;
   background: var(--paper);
@@ -656,7 +656,7 @@ h3 {
   overflow: visible;
 }
 .chart text {
-  font-family: ui-monospace, monospace;
+  font-family: Archivo, monospace;
   font-size: 0.875rem;
   fill: #7b8c83;
 }
@@ -674,7 +674,7 @@ h3 {
   padding-top: 14px;
   border-top: 1px solid var(--line);
   font:
-    0.875rem ui-monospace,
+    0.875rem Archivo,
     monospace;
   color: var(--muted);
   line-height: 1.7;
@@ -773,7 +773,7 @@ h3 {
 }
 .details code {
   font:
-    0.875rem ui-monospace,
+    0.875rem Archivo,
     monospace;
 }
 .phase-strip {
@@ -801,7 +801,7 @@ h3 {
   border-radius: 7px;
   padding: 13px;
   font:
-    0.875rem/1.8 ui-monospace,
+    0.875rem/1.8 Archivo,
     monospace;
   white-space: pre-wrap;
   overflow: auto;

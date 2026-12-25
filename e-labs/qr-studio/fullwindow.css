@@ -1,81 +1,52 @@
 /* ============================================================
-   QR Studio — full window
-   ------------------------------------------------------------
-   The workbench is the page, as in Cutline (its DECISIONS D41):
-   no site header, nav or footer. One slim bar carries the way
-   back, the name and the badges, and the site's theme button sits
-   at its right end instead of floating over the panels.
-
-   On a desktop-sized window (wider than 1180px, the app's own
-   desktop band, and at least 620px tall) the workspace fills what
-   is left of the window and every panel scrolls inside itself, so
-   the page never scrolls. Tablets and phones keep the responsive
-   ladder in styles.css, where scrolling the page is the point.
-
-   This file is separate from styles.css so the layout of the page can change without touching the
-   app's component styles.
+   QR Studio on the E-Labs workbench standard
+   (../shared/workbench.css). styles.css keeps the pickers, the
+   palettes and the score; here its tokens take the standard's
+   values and the two rails become one stage and one panel.
    ============================================================ */
-
-/* ---------- the page frame ---------- */
-.QrStudio #page-wrapper, .QrStudio #main { padding: 0; margin: 0; }
-.QrStudio #main { position: relative; }
-.QrStudio .qs-app { max-width: none; margin: 0; padding: 0 .75rem .75rem; }
-
-/* ---------- one slim bar ---------- */
-.QrStudio .qs-app .app-header {
-    display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
-    margin: 0; padding: .5rem 3.1rem .5rem .1rem; min-height: 50px;
+body.QrStudio.wb {
+  --qs-bg: var(--wb-bg); --qs-bg2: var(--wb-bg2); --qs-panel: var(--wb-bg2); --qs-sunken: var(--wb-bg2);
+  --qs-ink: var(--wb-ink); --qs-ink-dim: var(--wb-ink2); --qs-line: var(--wb-line); --qs-line-soft: var(--wb-line2);
+  --qs-accent: var(--wb-accent); --qs-accent-ink: var(--wb-accent-ink); --qs-accent-soft: var(--wb-accent-bg);
+  --qs-danger: var(--wb-err); --qs-warn: var(--wb-warn); --qs-ok: var(--wb-ok); --qs-shadow: none; --qs-radius: 7px;
 }
-.QrStudio .qs-app .header-nav { display: contents; }
-.QrStudio .qs-app .back-btn { order: 0; white-space: nowrap; font-size: .85rem; }
-.QrStudio .qs-app :is(.back-btn, a.header-badge), .QrStudio .qs-app :is(.back-btn, a.header-badge):hover { text-decoration: none; }
-.QrStudio .qs-app .back-btn { border: 0; border-bottom: 0; padding: 0; background: none; box-shadow: none; color: var(--qs-ink-dim); }
-.QrStudio .qs-app .back-btn:hover, .QrStudio .qs-app .back-btn:focus-visible { color: var(--qs-accent); background: none; }
-.QrStudio .qs-app .header-content h1 .qs-icon { width: 28px; height: 28px; border-radius: 7px; font-size: .8rem; flex: none; }
-.QrStudio .qs-app .header-content h1 { display: flex; align-items: center; gap: .45em; }
-.QrStudio .qs-app .header-content { order: 1; min-width: 0; }
-.QrStudio .qs-app .header-content h1 { font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; }
-.QrStudio .qs-app .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.QrStudio .qs-app .header-badges { order: 2; margin-left: auto; }
-.QrStudio .qs-app .header-badge { font-size: .68rem; }
+.qs-app { max-width: none; margin: 0; padding: 0; font-size: inherit; line-height: inherit; }
 
-/* the site's floating theme button would sit on a panel; park it in the bar */
-.QrStudio .theme-toggle {
-    position: absolute; top: 9px; right: .75rem; bottom: auto;
-    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
-}
-.QrStudio .theme-toggle:hover { transform: none; }
+/* the code lies on the studio stage like a printed card */
+.qs-app .qs-stage { position: relative; top: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--wb-stage); display: grid; place-items: center; }
+.qs-app .qs-canvas-wrap { width: auto; padding: 0 0 44px; border-radius: 0; background: none; }
+.qs-app #qs-canvas { max-width: none; max-height: none; border-radius: 6px; box-shadow: 0 1px 2px rgba(16, 24, 40, .12), 0 24px 48px -12px rgba(16, 24, 40, .28); }
+.qs-app .qs-canvas-wrap.is-clear #qs-canvas { box-shadow: none; background: repeating-conic-gradient(rgba(127, 140, 155, .16) 0 25%, transparent 0 50%) 50% / 18px 18px; }
+.qs-app .qs-stage-error { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.qs-app .qs-empty { inset: 0 0 44px; border-radius: 6px; }
+.qs-app #qs-stage-meta span { font: inherit; }
 
-/* the site gives every <section> a 40px bottom margin; the panels are sections and the rail's gap spaces them */
-.QrStudio .qs-rail > section { margin-bottom: 0; }
+/* a dot marks a tab whose design differs from the defaults */
+body.wb .wb-tabs .is-changed::after { content: ''; width: 5px; height: 5px; margin-left: 5px; border-radius: 50%; background: var(--wb-accent); }
 
-/* phones: the bar keeps one row of links; version and standard chips go */
-@media (max-width: 719px) {
-    .QrStudio .qs-app .header-badge:not(a) { display: none; }
-    .QrStudio .qs-app .app-header { gap: .5rem .8rem; }
-    .QrStudio .qs-app .header-badges { flex: 1 1 100%; margin-left: 0; flex-wrap: wrap; }
-    .QrStudio .qs-app .header-badges:not(:has(a)) { display: none; }
-}
-
-/* ---------- desktop: the workspace fills the window ---------- */
-@media (min-width: 1181px) and (min-height: 620px) {
-    .QrStudio .qs-app {
-        display: flex; flex-direction: column;
-        height: 100vh;
-        height: 100dvh;
-    }
-    .QrStudio .qs-app > .app-header { flex: none; }
-
-    .QrStudio .qs-studio {
-        flex: 1 1 0; min-height: 0;
-        display: flex; flex-direction: column;
-        padding: .6rem;
-    }
-    .QrStudio .qs-toolbar { flex: none; margin-bottom: .6rem; }
-    .QrStudio .qs-workspace { flex: 1 1 0; min-height: 0; align-items: stretch; gap: .6rem; }
-    .QrStudio .qs-rail { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-    .QrStudio .qs-panel { flex: none; }
-    .QrStudio .qs-stage { position: relative; top: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; justify-content: center; }
-    .QrStudio .qs-about { flex: none; margin-top: .5rem; padding: .35rem .8rem; }
-    .QrStudio .qs-about p { font-size: .76rem; }
-}
+/* panel */
+.qs-app .qs-label { font: 500 12px/1.4 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink2); margin: 0 0 6px; }
+.qs-app .wb-sec .qs-label:not(:first-of-type) { margin-top: 14px; }
+.qs-app .qs-field { margin-bottom: 10px; }
+.qs-app .qs-field > span { font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+.qs-app .qs-field :is(input:not([type='range'], [type='color']), textarea, select) { font-size: 13px !important; padding: 6px 9px !important; border-radius: 6px !important; }
+.qs-app .qs-field > .qs-color, .qs-app .qs-field > .qs-colorwrap { display: flex; margin: 0; }
+.qs-app .qs-hexfield { font-family: var(--wb-font) !important; font-size: 12.5px !important; }
+.qs-app .qs-field input[type='range'] { width: 100%; }
+.qs-app .qs-check { font-size: 12.5px; }
+.qs-app .qs-hint { font-size: 12px; }
+.qs-app .qs-seg { gap: 0; padding: 0; border: 0; border-radius: 0; background: none; flex-wrap: nowrap; }
+.QrStudio .qs-app .qs-seg-btn { padding: 5px 4px; border: 1px solid var(--wb-line); border-radius: 0; margin-left: -1px; font-size: 12.5px; font-weight: 400; color: var(--wb-ink) !important; }
+.QrStudio .qs-app .qs-seg-btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.QrStudio .qs-app .qs-seg-btn:last-child { border-radius: 0 6px 6px 0; }
+.QrStudio .qs-app .qs-seg-btn.is-active { position: relative; z-index: 1; background: var(--wb-accent-bg); border-color: var(--wb-accent); color: var(--wb-accent-ink) !important; box-shadow: none; }
+.QrStudio .qs-app .qs-swatch, .QrStudio .qs-app .qs-preset { border-radius: 7px; background: var(--wb-bg2); }
+.QrStudio .qs-app .qs-swatch.is-active { background: var(--wb-accent-bg); }
+.qs-app :is(.qs-swatch, .qs-preset) small { font-size: 11px; font-weight: 500; }
+.qs-app .qs-presets { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qs-app .qs-preset :is(canvas, img) { max-width: 84px; }
+.QrStudio .qs-app .qs-btn { font: 400 12.5px/1.3 var(--wb-font); padding: 6px 10px; border-radius: 6px; }
+.QrStudio .qs-app .qs-btn--primary { background: var(--wb-accent); border-color: var(--wb-accent); color: var(--wb-on-accent) !important; font-weight: 600; }
+.qs-app .qs-score-text p { font-size: 13.5px; font-weight: 600; }
+.qs-app .qs-score-text small, .qs-app .qs-issues li, .qs-app .qs-verify-out { font-size: 12px; }
+.qs-app .qs-issues { margin-bottom: 0; }

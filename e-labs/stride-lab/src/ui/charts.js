@@ -55,7 +55,7 @@ function setup(canvas, pad) {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '11px ui-monospace, Menlo, Consolas, monospace';
+    ctx.font = '11px Archivo, system-ui, sans-serif';
     return { ctx, w, h, plot: { x: pad.l, y: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b } };
 }
 

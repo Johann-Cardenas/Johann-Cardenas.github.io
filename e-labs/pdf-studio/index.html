@@ -22,11 +22,13 @@
     />
     <meta
       property="og:image"
-      content="https://www.johanncardenas.com/images/e-labs/E-Labs_PDF-Studio.svg"
+      content="https://www.johanncardenas.com/images/e-labs/E-Labs_PDF-Studio.webp"
     />
     <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="../shared/workbench.css" />
     <link rel="stylesheet" href="fullwindow.css" />
+    <link rel="preload" href="../road-bike/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       document.documentElement.dataset.theme =
         localStorage.getItem("theme-preference") || "light";
@@ -38,9 +40,9 @@
     <script defer src="document-tools.js"></script>
     <script type="module" src="app.js"></script>
   </head>
-  <body>
+  <body class="wb wb-flow PdfStudio">
     <div id="boot-screen" class="boot-screen" role="status">
-      <span class="boot-logo">PDF <b>Studio</b></span
+      <span class="boot-logo"><b>PDF</b> Studio</span
       ><span class="loading-dots"><i></i><i></i><i></i></span>
       <p>Opening studio…</p>
       <p id="boot-error" hidden>
@@ -54,43 +56,28 @@
       }, 15000);
     </script>
     <a class="skip" href="#workspace">Skip to workspace</a>
-    <header class="topbar">
-      <a class="brand" href="../../E-Labs.html"
-        ><span class="brand-mark" aria-hidden="true">p<span>f</span></span
-        ><span>PDF <b>Studio</b><small>E-LABS</small></span></a
-      >
-      <nav aria-label="Studio navigation">
-        <a href="../../E-Labs.html">← E-Labs</a><a href="#tools">Tools</a
-        ><button id="theme" class="icon-button" aria-label="Toggle color theme">
-          ◐
-        </button>
+    <header class="topbar wb-top has-many">
+      <nav class="wb-tabs" data-plain="Tools" aria-label="Filter tools">
+        <button class="filter active" data-category="all" aria-pressed="true">All tools</button>
+        <button class="filter" data-category="favorites" aria-pressed="false" data-label="Favorites">★ Favorites</button>
+        <button class="filter" data-category="organize" aria-pressed="false">Organize</button>
+        <button class="filter" data-category="edit" aria-pressed="false">Edit</button>
+        <button class="filter" data-category="convert" aria-pressed="false">Convert</button>
+        <button class="filter" data-category="optimize" aria-pressed="false">Optimize</button>
+        <button class="filter" data-category="advanced" aria-pressed="false">Advanced</button>
       </nav>
+      <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>PDF</b><span>Studio</span></a>
+      <div class="wb-tools">
+        <span class="wb-local wb-desk">Files stay on your device</span>
+        <button id="theme" class="wb-ico" title="Light / dark" aria-label="Toggle color theme">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" /><path d="M8 2.5a5.5 5.500 0 0 1 0 11z" /></svg>
+        </button>
+      </div>
     </header>
     <main>
       <section id="tools" class="tools-section" aria-labelledby="tools-title">
         <div class="section-heading">
           <h2 id="tools-title" class="sr-only">Tools</h2>
-          <div class="filter-row" role="group" aria-label="Filter tools">
-            <button class="filter active" data-category="all" aria-pressed="true">
-              All tools</button
-            ><button
-              class="filter"
-              data-category="favorites"
-              aria-pressed="false"
-            >
-              ★ Favorites</button
-            ><button class="filter" data-category="organize" aria-pressed="false">
-              Organize</button
-            ><button class="filter" data-category="edit" aria-pressed="false">
-              Edit</button
-            ><button class="filter" data-category="convert" aria-pressed="false">
-              Convert</button
-            ><button class="filter" data-category="optimize" aria-pressed="false">
-              Optimize</button
-            ><button class="filter" data-category="advanced" aria-pressed="false">
-              Advanced
-            </button>
-          </div>
           <label class="search"
             ><span aria-hidden="true">⌕</span
             ><input
@@ -464,6 +451,7 @@
       <a href="../../E-Labs.html">Johann Cardenas <span>/ E-Labs</span></a
       ><span>On your device.</span><span>PDF Studio · v2.0</span>
     </footer>
+    <script src="../shared/workbench.js"></script>
     <noscript
       ><style>
         .boot-screen {

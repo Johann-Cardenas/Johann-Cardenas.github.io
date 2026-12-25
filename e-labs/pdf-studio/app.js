@@ -5551,8 +5551,6 @@ $("zoom-out").addEventListener("click", () =>
 $("zoom-fit").addEventListener("click", () => setPreviewZoom(1));
 $("zoom-in").replaceChildren(uiIcon("plus"));
 $("zoom-out").replaceChildren(uiIcon("minus"));
-$("theme").replaceChildren(uiIcon("theme"));
-document.querySelector(".brand-mark").replaceChildren(uiIcon("file"));
 document.querySelector(".search>span").replaceChildren(uiIcon("search"));
 document.querySelector(".upload-icon").replaceChildren(uiIcon("upload"));
 document

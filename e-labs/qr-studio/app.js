@@ -272,13 +272,10 @@
 
         var canvas = $('qs-canvas');
         var wrap = $('qs-canvas-wrap');
-        var avail = Math.max(140, wrap.clientWidth - 32);
-        // The upper bound is height-led, not width-led: on a wide screen the
-        // stage column is far wider than the code needs, so letting width run
-        // free would just push the frame off the bottom of the viewport.
-        var cssW = Math.min(avail, 640);
-        // Keep the whole drawing inside the stage when a frame makes it tall.
-        var maxH = Math.min(window.innerHeight * 0.62, 580);
+        // The code takes the stage, clear of its title and its toolbar.
+        var stage = $('qs-stage'), slim = stage.clientWidth < 720;
+        var cssW = Math.max(140, Math.min(stage.clientWidth - (slim ? 40 : 96), 760));
+        var maxH = Math.max(140, stage.clientHeight - (slim ? 140 : 184));
         if (layout.height / layout.width * cssW > maxH) cssW = maxH * layout.width / layout.height;
 
         var scale = cssW / layout.width;
@@ -292,7 +289,9 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         R.render(symbol, style, new R.CanvasSurface(ctx, scale * dpr), layout, { logo: logoImg });
 
-        // meta chips
+        wrap.classList.toggle('is-clear', !!state.bgTransparent);
+        $('qs-title').textContent = { link: 'Link', text: 'Text', email: 'Email', phone: 'Phone', sms: 'SMS', wifi: 'Wi-Fi' }[state.content.type] + ' code';
+        // title line
         var bytes = payload ? new Blob([payload]).size : 0;
         $('qs-meta-version').textContent = 'Version ' + symbol.version + ' · ' + symbol.size + '×' + symbol.size;
         $('qs-meta-ecl').textContent = 'Level ' + symbol.ecl;
@@ -346,8 +345,8 @@
             logo: !!state.logo.dataUrl,
             frame: state.frame.style !== DEFAULTS.frame.style
         };
-        $$('.qs-tab').forEach(function (t) {
-            t.classList.toggle('is-changed', !!changed[t.dataset.tab]);
+        $$('.wb-tabs [data-design]').forEach(function (t) {
+            t.classList.toggle('is-changed', t.dataset.design.split(' ').some(function (k) { return changed[k]; }));
         });
     }
 
@@ -1208,45 +1207,6 @@
         });
         $('qs-undo').addEventListener('click', function () { travel(-1); });
         $('qs-redo').addEventListener('click', function () { travel(1); });
-
-        // tabs
-        $$('.qs-tab').forEach(function (t, i, all) {
-            t.setAttribute('role', 'tab');
-            t.setAttribute('aria-selected', t.classList.contains('is-active') ? 'true' : 'false');
-            var pane = document.querySelector('.qs-tabpane[data-pane="' + t.dataset.tab + '"]');
-            if (pane) pane.setAttribute('role', 'tabpanel');
-
-            function select() {
-                all.forEach(function (x) {
-                    x.classList.remove('is-active');
-                    x.setAttribute('aria-selected', 'false');
-                    x.tabIndex = -1;
-                });
-                t.classList.add('is-active');
-                t.setAttribute('aria-selected', 'true');
-                t.tabIndex = 0;
-                $$('.qs-tabpane').forEach(function (p) {
-                    p.classList.toggle('is-active', p.dataset.pane === t.dataset.tab);
-                });
-            }
-            t.addEventListener('click', select);
-            // Arrow-key navigation is what a tablist is expected to do.
-            t.addEventListener('keydown', function (e) {
-                var d = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? -1 : 0);
-                if (!d) return;
-                e.preventDefault();
-                var next = all[(i + d + all.length) % all.length];
-                next.click();
-                next.focus();
-            });
-        });
-
-        // collapsible panels
-        $$('.qs-panel-head').forEach(function (h) {
-            h.addEventListener('click', function () {
-                h.setAttribute('aria-expanded', h.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
-            });
-        });
 
         // shortcuts
         document.addEventListener('keydown', function (e) {

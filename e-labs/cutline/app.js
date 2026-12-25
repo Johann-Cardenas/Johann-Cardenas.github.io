@@ -62,22 +62,21 @@ const redoBtn = iconBtn('redo', 'Redo (Ctrl+Shift+Z)', () => app.redo());
 const toggleTheme = () => { if (window.ThemeToggle) window.ThemeToggle.toggle(); };
 const focusBtn = iconBtn('expand', 'Focus on the video: hide the panels and fold the timeline (`)', () => layout.focus(!layout.state.focus), { cls: 'cl-focus-btn' });
 const top = h('div.cl-top', { role: 'toolbar', 'aria-label': 'Project' },
-    h('div.cl-top__group', null,
-        h('a.cl-home', { href: '../../E-Labs.html', title: 'Back to E-Labs', 'aria-label': 'Back to E-Labs' }, icon('arrow-left')),
+    h('div.cl-top__side', null, h('div.cl-top__group.cl-top__project', null,
         iconBtn('folder-open', 'Projects in this browser', () => projectsDialog(app)),
         nameInput, saveState,
         btn('Save', (e) => { const r = e.currentTarget.getBoundingClientRect(); fileMenu(r.left, r.bottom + 4); }, { icon: 'save', title: 'Save the project to a file, or open one (Ctrl+Shift+S saves with media)', cls: 'cl-save-btn' })),
     h('div.cl-top__group.cl-top__group--tools', null,
         undoBtn, redoBtn,
-        iconBtn('history', 'Version history', () => versionsDialog(app))),
-    h('span.cl-grow'),
-    h('div.cl-top__group.cl-top__group--tools', null,
+        iconBtn('history', 'Version history', () => versionsDialog(app)))),
+    h('a.wb-brand', { href: '../../E-Labs.html', title: 'Back to E-Labs', 'aria-label': 'Cutline, back to E-Labs' }, h('b', null, 'Cutline')),
+    h('div.cl-top__side.cl-top__side--end', null, h('div.cl-top__group.cl-top__group--tools', null,
         iconBtn('terminal', 'Command palette (Ctrl+K)', () => openPalette(app)),
         iconBtn('keyboard', 'Keyboard shortcuts (?)', () => shortcutsDialog(), { cls: 'cl-top__keys' }),
         iconBtn('adjust', 'Light or dark theme', toggleTheme),
         focusBtn),
     h('div.cl-top__group', null,
-        btn('Export', () => exportDialog(app), { icon: 'download', primary: true, cls: 'cl-export-btn' })));
+        btn('Export', () => exportDialog(app), { icon: 'download', primary: true, cls: 'cl-export-btn' }))));
 
 const tabBar = h('nav.cl-tabs', { role: 'tablist', 'aria-label': 'Panels' });
 const panelBody = h('div.cl-panel', { role: 'tabpanel' });

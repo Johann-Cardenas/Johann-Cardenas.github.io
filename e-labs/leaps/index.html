@@ -1,12 +1,11 @@
 <!DOCTYPE HTML>
-<html>
+<html lang="en">
 <head>
     <script>
         (function() {
-            // Follow the global site theme; default to dark like other E-Labs apps
-            var theme = localStorage.getItem('theme-preference') || 'dark';
+            var theme = 'light';
+            try { theme = localStorage.getItem('theme-preference') || theme; } catch (e) { /* no storage */ }
             document.documentElement.setAttribute('data-theme', theme);
-            localStorage.setItem('theme-preference', theme);
         })();
     </script>
     <title>LEAPS | Layered Elastic Analysis of Pavement Structures</title>
@@ -29,40 +28,18 @@
 
     <link rel="stylesheet" href="../../assets/css/main.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="../shared/workbench.css" />
     <link rel="stylesheet" href="fullwindow.css" />
+    <link rel="preload" href="../road-bike/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="canonical" href="https://www.johanncardenas.com/e-labs/leaps/">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js" defer></script>
 </head>
-<body class="LeapsApp">
-    <div id="page-wrapper">
-
-        <!-- Main App -->
-        <section id="main">
-            <div class="lp-page" id="main-content" tabindex="-1">
-
-                <!-- App Header -->
-                <div class="app-header">
-                    <div class="header-nav">
-                        <a href="../../E-Labs.html" class="back-btn">
-                            <i class="fas fa-arrow-left"></i> Back to E-Labs
-                        </a>
-                        <div class="header-badges">
-                            <a href="documentation.html" class="header-badge header-badge-link" title="Usage, theory, validation and references. Conventions: tension-positive stresses, z downward, deflection positive down, engineering shear strains, interfaces on a WinJULEA slip value. Switching load idealization keeps the total force constant."><i class="fas fa-book-open"></i> Documentation</a>
-                            <span class="header-badge"><i class="fas fa-microchip"></i> LEAF-JS Engine</span>
-                            <span class="header-badge"><i class="fas fa-code-branch"></i> v2.0</span>
-                        </div>
-                    </div>
-                    <div class="header-content">
-                        <h1>
-                            <span class="lp-icon"><i class="fas fa-road"></i></span>
-                            <span>LEA<span class="highlight">PS</span></span>
-                        </h1>
-                        <p>Multilayer elastic theory with point, line and circular loads, interfaces from bonded to frictionless, and live stress bulbs.</p>
-                    </div>
-                </div>
+<body class="LeapsApp wb">
+    <div class="lp-page" id="main-content" tabindex="-1">
+        <h1 class="wb-sr">LEAPS: multilayer elastic analysis of pavement structures with point, line and circular loads</h1>
 
 <!-- LEAPS:APP:START -->
                 <div class="lp-app" id="lp-root">
@@ -377,26 +354,23 @@
                 </div>
 <!-- LEAPS:APP:END -->
 
-
-            </div>
-        </section>
-
     </div>
 
-    <!-- Engine + app. solver.js is loaded here so the main-thread fallback
-         exists even where a Worker cannot be constructed (file:// origins
-         and locked-down browsers both hit that). -->
+    <!-- The shell places the parts above on the E-Labs standard before the first
+         paint. solver.js is loaded here so the main-thread fallback exists even
+         where a Worker cannot be constructed (file:// origins and locked-down
+         browsers both hit that). -->
+    <script src="shell.js"></script>
+    <script src="../../assets/js/theme-toggle.js"></script>
+    <script src="../shared/workbench.js"></script>
     <script src="solver.js" defer></script>
     <script src="contour-scale.js" defer></script>
     <script src="tire-tread.js" defer></script>
     <script src="app.js" defer></script>
-    <script defer>
+    <script>
         document.addEventListener('DOMContentLoaded', function () {
             window.LeapsApp.init(document.getElementById('lp-root'));
         });
     </script>
-
-    <!-- Site scripts -->
-    <script src="../../assets/js/theme-toggle.js"></script>
 </body>
 </html>

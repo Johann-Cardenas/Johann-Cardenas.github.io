@@ -73,3 +73,35 @@ The mobile Lessons button opens the same module navigator used in the desktop si
 Playback offers 0.5×, 1×, and 2× speed for visual motion and guided job/render simulations. Speed affects playback only, not predicted numerical results. Opening the overview suspends animation and simulated progress. Returning to the same lesson preserves controls, results, and any running simulation instead of reconstructing the lesson. Moving to another lesson still cancels its simulation.
 
 Camera transitions begin from the displayed pose and yield immediately to dragging or zooming. Lesson panels use a brief transition on explicit step changes; reduced-motion preferences disable it and camera interpolation. `motion-navigation.test.cjs` verifies the drawer, focus handling, scroll restoration, paused/resumed simulations, speed-independent predictions, and camera interruption.
+
+## Workbench standard (every E-Labs app)
+
+`workbench.css` and `workbench.js` give every app the look of the Road Bike Project: Archivo, text tabs at the left of one slim header, the wordmark in the centre (it links back to E-Labs), icon tools at the right, a stage that takes the window, one side panel whose content the tabs choose, and a quiet footer line. Road Bike keeps its own copy in `road-bike/css/app.css`; change both together.
+
+```html
+<link rel="stylesheet" href="styles.css" />                 <!-- the app -->
+<link rel="stylesheet" href="../shared/workbench.css" />    <!-- the standard -->
+<link rel="stylesheet" href="fullwindow.css" />             <!-- the app's tokens mapped to --wb-*, and its exceptions -->
+<body class="MyApp wb">
+  <div class="wb-app">
+    <header class="wb-top">
+      <nav class="wb-tabs"><button data-tab="layers">Layers</button> ...</nav>
+      <a class="wb-brand" href="../../E-Labs.html"><b>My</b><span>App</span></a>
+      <div class="wb-tools"><button class="wb-ico">...</button></div>
+    </header>
+    <main class="wb-main">
+      <div class="wb-stage"><div class="wb-title"></div><div class="wb-views">view tools</div></div>
+      <aside class="wb-panel"><div class="wb-panelbody"><section class="wb-sec" data-wb="layers">...</section></div></aside>
+    </main>
+    <footer class="wb-foot"></footer>
+  </div>
+  <script src="../../assets/js/theme-toggle.js"></script>
+  <script src="../shared/workbench.js"></script>
+```
+
+- `data-wb="a b"` shows a section under tabs a and b. `data-wide` on a tab widens the panel; `data-stage` keeps the drawer shut on phones; `.has-many` on the header is for six tabs or more. If the tabs still do not fit, `workbench.js` shortens the wordmark, then moves it to the left edge.
+- `.wb-page` is a tab that needs the whole window. `body.wb-flow` is for apps whose page scrolls (PDF Studio, Cutline). `nav[data-plain="Label"]` is for navs that keep their own buttons.
+- `body.wb.wb-flow.wb-docpage` with `.wb-doc > .wb-toc + .wb-docbody` is a documentation page.
+- Phones (under 720px, touch tablets, landscape phones): the tabs become a menu, the panel a drawer, the view tools a popover beside an icon rail.
+- Apps follow the site's theme (`theme-preference`, light by default) and never write it.
+- The two courses keep their own page structure and take only the type, neutrals and header, at the end of `course.css`.

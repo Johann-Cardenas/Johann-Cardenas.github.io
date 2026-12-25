@@ -1,76 +1,76 @@
 /* ============================================================
-   Stride Lab — full window
-   ------------------------------------------------------------
-   The workbench is the page, as in Cutline (its DECISIONS D41):
-   no site header, nav or footer. One slim bar carries the way
-   back, the name and the badges, and the site's theme button sits
-   at its right end instead of floating over the panels.
-
-   On a desktop-sized window (wider than 1180px, the app's own
-   desktop band, and at least 620px tall) the workspace fills what
-   is left of the window and every panel scrolls inside itself, so
-   the page never scrolls. Tablets and phones keep the responsive
-   ladder in styles.css, where scrolling the page is the point.
-
-   This file is separate from styles.css so the layout of the page can change without touching the
-   app's component styles.
+   Stride Lab on the E-Labs workbench standard
+   (../shared/workbench.css). styles.css keeps the player, the
+   overlay and the result cards; here its tokens take the
+   standard's values.
    ============================================================ */
-
-/* ---------- the page frame ---------- */
-.StrideLab #page-wrapper, .StrideLab #main { padding: 0; margin: 0; }
-.StrideLab #main { position: relative; }
-.StrideLab .sl-app { max-width: none; margin: 0; padding: 0 .75rem .75rem; }
-
-/* ---------- one slim bar ---------- */
-.StrideLab .sl-app .app-header {
-    display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
-    margin: 0; padding: .5rem 3.1rem .5rem .1rem; min-height: 50px;
+.StrideLab.wb {
+  --sl-bg0: transparent; --sl-bg1: var(--wb-bg2); --sl-bg2: var(--wb-bg3); --sl-bg3: var(--wb-bg3);
+  --sl-line: var(--wb-line); --sl-line-soft: var(--wb-line2); --sl-ink: var(--wb-ink); --sl-ink2: var(--wb-ink2); --sl-ink3: var(--wb-ink3);
+  --sl-accent: var(--wb-accent-ink); --sl-accent-deep: var(--wb-accent-ink); --sl-warn: var(--wb-warn); --sl-bad: var(--wb-err); --sl-ok: var(--wb-ok);
+  --sl-shadow: var(--wb-shadow); --sl-radius: 7px; --sl-mono: var(--wb-font);
 }
-.StrideLab .sl-app .header-nav { display: contents; }
-.StrideLab .sl-app .back-btn { order: 0; white-space: nowrap; font-size: .85rem; }
-.StrideLab .sl-app :is(.back-btn, a.header-badge), .StrideLab .sl-app :is(.back-btn, a.header-badge):hover { text-decoration: none; }
-.StrideLab .sl-app .back-btn { border: 0; border-bottom: 0; padding: 0; background: none; box-shadow: none; color: var(--sl-ink2); }
-.StrideLab .sl-app .back-btn:hover, .StrideLab .sl-app .back-btn:focus-visible { color: var(--sl-accent); background: none; }
-.StrideLab .sl-app .header-content h1 .sl-icon { width: 28px; height: 28px; border-radius: 7px; font-size: .8rem; flex: none; }
-.StrideLab .sl-app .header-content h1 { display: flex; align-items: center; gap: .45em; }
-.StrideLab .sl-app .header-content { order: 1; min-width: 0; }
-.StrideLab .sl-app .header-content h1 { font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; }
-.StrideLab .sl-app .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.StrideLab .sl-app .header-badges { order: 2; margin-left: auto; }
-.StrideLab .sl-app .header-badge { font-size: .68rem; }
+.StrideLab .sl-app { max-width: none; margin: 0; padding: 0; }
+.StrideLab .sl-workspace { border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: none; }
 
-/* the site's floating theme button would sit on a panel; park it in the bar */
-.StrideLab .theme-toggle {
-    position: absolute; top: 9px; right: .75rem; bottom: auto;
-    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
+/* ---------- stage ---------- */
+.StrideLab .sl-viewport { display: flex; min-height: 0; border: 0; }
+.StrideLab .sl-stage { padding: 18px; gap: 12px; min-height: 0; }
+.StrideLab .sl-stage :is(h2) { font: 750 18px/1.35 var(--wb-font); font-stretch: 112%; letter-spacing: .02em; color: var(--wb-ink); }
+.StrideLab .sl-stage p { font-size: 13.5px; }
+.StrideLab .sl-empty-art { width: min(560px, 84%); }
+.StrideLab .sl-player { border-radius: 10px; box-shadow: none; }
+.StrideLab .sl-player video { border-radius: 10px; }
+.StrideLab .sl-live-card { background: color-mix(in srgb, var(--wb-bg2) 88%, transparent); border: 1px solid var(--wb-line); border-radius: 10px; }
+.StrideLab .sl-live-card strong { font-weight: 600; letter-spacing: 0; font-size: 26px; }
+.StrideLab .sl-live-card > span { font-size: 12px; }
+.StrideLab .sl-live-card > span i { display: none; }
+/* the transport is this stage's floating toolbar; it keeps its place in the
+   flow because it must never cover the runner's feet */
+.StrideLab .sl-transport { width: min(760px, 100%); padding: 6px 10px; border: 1px solid var(--wb-line); border-radius: 10px; background: color-mix(in srgb, var(--wb-bg2) 88%, transparent); box-shadow: var(--wb-shadow); }
+body.StrideLab.wb .sl-transport .sl-tool { width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; }
+.StrideLab .sl-time { font: 500 12.5px/1 var(--wb-font); min-width: 52px; text-align: right; }
+
+/* ---------- controls ---------- */
+.StrideLab .sl-app :is(.sl-select, .sl-name, input[type='number'], input[type='text']) { font: 400 13px/1.4 var(--wb-font); min-height: 32px; padding: 5px 9px; border: 1px solid var(--wb-line); border-radius: 6px; background-color: var(--wb-bg2); color: var(--wb-ink); }
+.StrideLab .sl-app select.sl-select.sl-select, .StrideLab .sl-app select.sl-select { padding-right: 26px !important; }
+.StrideLab .wb-panel .sl-field > .sl-select { width: 100%; max-width: none; }
+body.StrideLab.wb .sl-app .sl-btn { font: 400 12.5px/1.3 var(--wb-font); min-height: 32px; padding: 6px 12px; border: 1px solid var(--wb-line); border-radius: 6px; background: var(--wb-bg2); box-shadow: none; color: var(--wb-ink) !important; }
+body.StrideLab.wb .sl-app .sl-btn:hover { background: var(--wb-bg3); border-color: var(--wb-ink3); }
+body.StrideLab.wb .sl-app .sl-btn-primary { background: var(--wb-accent); border-color: var(--wb-accent); color: var(--wb-on-accent) !important; font-weight: 600; }
+body.StrideLab.wb .sl-app .sl-btn > i { display: none; }
+.StrideLab .sl-layers { gap: 6px; }
+body.StrideLab.wb .sl-app .sl-chip { font: 400 12.5px/1.3 var(--wb-font); padding: 5px 9px; border-radius: 6px; }
+
+/* ---------- panel ---------- */
+.StrideLab .sl-section-body, .StrideLab .sl-rail-empty { padding: 0; }
+.StrideLab .wb-panelbody > .sl-rail-empty { padding: 14px 16px; }
+.StrideLab .sl-rail-empty p { margin: 0; font-size: 12.5px; }
+.StrideLab .sl-analysis { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.StrideLab .sl-analysis h2 { grid-column: 1 / -1; margin-bottom: 2px !important; }
+.StrideLab .sl-analysis .sl-name { width: 100%; max-width: none; }
+.StrideLab .wb-panel .sl-demo-group { display: flex; gap: 8px; }
+.StrideLab .wb-panel .sl-demo-group .sl-select { flex: 1; min-width: 0; }
+.StrideLab .sl-field > span:first-child { font-size: 12.5px; }
+.StrideLab .sl-help, .StrideLab .sl-guide { font-size: 12px; }
+.StrideLab .wb-sec > h2 .sl-select { margin-left: auto; font-size: 12px; min-height: 28px; padding-block: 3px; font-stretch: 100%; letter-spacing: 0; text-transform: none; }
+.StrideLab .wb-group .sl-facts { margin: 0; }
+.StrideLab .sl-pane { max-width: none; }
+.StrideLab .sl-bundle { display: flex; gap: 8px; margin-top: 12px; }
+.StrideLab .wb-panelbody > .sl-disclaimer { font-size: 11.5px; color: var(--wb-ink3); border: 0; }
+.StrideLab .sl-disclaimer a { color: inherit; border-bottom: 1px solid var(--wb-line); }
+.StrideLab .sl-disclaimer a:hover { color: var(--wb-accent-ink); }
+.StrideLab .wb-foot .sl-device { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
+.StrideLab .sl-sheet-panel h3 { font: 750 16px/1.35 var(--wb-font); font-stretch: 112%; }
+
+@media (max-width: 719.98px), (max-height: 500px) and (orientation: landscape) {
+  .StrideLab .sl-stage { padding: 10px; justify-content: center; }
+  .StrideLab .sl-player { flex: 1 1 auto; height: auto; }
+  .StrideLab .sl-playback-layout { flex: 1 1 auto; }
+  .StrideLab .sl-live-scores { width: 100%; padding-right: 60px; order: -1; }
 }
-.StrideLab .theme-toggle:hover { transform: none; }
-.StrideLab .sl-badge-medical i { color: var(--sl-warn); }
-
-/* phones: the bar keeps one row of links; version and standard chips go */
-@media (max-width: 719px) {
-    .StrideLab .sl-app .header-badge:not(a) { display: none; }
-    .StrideLab .sl-app .app-header { gap: .5rem .8rem; }
-    .StrideLab .sl-app .header-badges { flex: 1 1 100%; margin-left: 0; flex-wrap: wrap; }
-    .StrideLab .sl-app .header-badges:not(:has(a)) { display: none; }
-    /* both links open science.html; the disclaimer is the one to keep */
-    .StrideLab .sl-app a.header-badge:not(.sl-badge-medical) { display: none; }
-}
-
-/* ---------- desktop: the workspace fills the window ---------- */
-@media (min-width: 1181px) and (min-height: 620px) {
-    .StrideLab .sl-app {
-        display: flex; flex-direction: column;
-        height: 100vh;
-        height: 100dvh;
-    }
-    .StrideLab .sl-app > .app-header { flex: none; }
-
-    .StrideLab .sl-workspace { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-    .StrideLab .sl-topbar, .StrideLab .sl-dock { flex: none; }
-    .StrideLab .sl-body { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-    .StrideLab .sl-left, .StrideLab .sl-right { max-height: none; min-height: 0; }
-    .StrideLab .sl-center { min-height: 0; overflow: auto; }
-    /* the dock opens with the first result; capped so the player keeps most of the height (the chevron folds it) */
-    .StrideLab .sl-dock-body { max-height: 30vh; max-height: 30dvh; }
+@media print {
+  .StrideLab .wb-main, .StrideLab .wb-panel, .StrideLab .wb-panelbody { display: block; overflow: visible; height: auto; }
+  .StrideLab .wb-off:not([data-wb='clip']) { display: block !important; }
+  .StrideLab .wb-stage, .StrideLab [data-wb='clip'], .StrideLab [data-wb='history'], .StrideLab .sl-rail-empty { display: none !important; }
 }

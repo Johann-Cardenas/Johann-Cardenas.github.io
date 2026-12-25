@@ -477,7 +477,7 @@ import {
             preset: 'studio', key: 2.4, ambient: 1.1,
             azimuth: 38, elevation: 55, shadowOpacity: 0.35, shadowSoftness: 4, groundShadow: true
         },
-        background: { mode: 'white', color: '#f1f5f9' }
+        background: { mode: 'studio', color: '#f1f5f9' }
     };
 
     const state = {
@@ -814,22 +814,23 @@ import {
         const c = state.camera;
         const target = sceneInfo.center.clone();
         const dist = sceneInfo.radius * 3.2;
+        const aspect = viewport.clientWidth / Math.max(1, viewport.clientHeight);
+        const narrow = Math.min(1, aspect * 1.1); // portrait viewports: the width is the limit
 
         if (fit) {
-            orthoViewSize = sceneInfo.radius * 1.15;
+            orthoViewSize = sceneInfo.radius * 1.15 / narrow;
             orthoCam.zoom = 1;
             perspCam.fov = c.fov;
         }
 
         activeCam = c.mode === 'persp' ? perspCam : orthoCam;
-        const aspect = viewport.clientWidth / Math.max(1, viewport.clientHeight);
         perspCam.aspect = aspect;
         perspCam.fov = c.fov;
         perspCam.updateProjectionMatrix();
         updateOrthoFrustum(aspect);
 
         const pDist = c.mode === 'persp'
-            ? sceneInfo.radius / Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * 1.25
+            ? sceneInfo.radius / Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * 1.25 / narrow
             : dist;
         syncingCam = true;
         activeCam.position.copy(sphericalPos(c.azimuth, c.elevation, pDist, target));
@@ -893,9 +894,26 @@ import {
     /* ========================================================
        7. Background
        ======================================================== */
+    /** The light studio gradient, for exports: the figure looks the same from either theme. */
+    let studioTex = null;
+    function studioBackdrop() {
+        if (studioTex) return studioTex;
+        const c = document.createElement('canvas');
+        c.width = 4; c.height = 512;
+        const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
+        g.addColorStop(0, '#eef0f3'); g.addColorStop(1, '#dfe2e6');
+        x.fillStyle = g; x.fillRect(0, 0, 4, 512);
+        studioTex = new THREE.CanvasTexture(c);
+        studioTex.colorSpace = THREE.SRGBColorSpace;
+        return studioTex;
+    }
+
     function applyBackground() {
         const b = state.background;
-        if (b.mode === 'transparent') {
+        // The stage behind the canvas shows through: the studio grey of the
+        // E-Labs standard, or a checkerboard for a transparent figure.
+        viewport.dataset.bg = b.mode;
+        if (b.mode === 'transparent' || b.mode === 'studio') {
             scene.background = null;
         } else if (b.mode === 'color') {
             scene.background = new THREE.Color(b.color);
@@ -968,6 +986,7 @@ import {
         selOutline.visible = false;              // selection highlight never appears in output
 
         if (alpha) scene.background = null;
+        else if (state.background.mode === 'studio') scene.background = studioBackdrop();
         else if (!scene.background) scene.background = new THREE.Color('#ffffff');
 
         renderer.setPixelRatio(1);

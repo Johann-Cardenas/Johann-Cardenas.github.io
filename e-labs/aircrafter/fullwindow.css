@@ -1,76 +1,125 @@
 /* ============================================================
-   AirCrafter — full window
+   AirCrafter on the E-Labs workbench standard
    ------------------------------------------------------------
-   The app is the page, as in Cutline (its DECISIONS D41) and the
-   other E-Labs workbenches: no site header, nav or footer. The
-   decorative banner becomes one slim bar (back, name, badges) with
-   the site's theme button parked at its right end.
+   Header, stage, side panel, type and neutrals come from
+   ../shared/workbench.css. Five tabs: Aircraft (the picker), then
+   Setup (tire footprint and gear on the stage, inputs in the
+   panel), Analysis, Results and Model input as full pages.
 
-   Before an aircraft is chosen the landing fills the window, its
-   content and the selection panel centred together. Once one is (.app-working) the
-   bar stays pinned while the analysis tabs scroll under it.
-
-   Linked after the page's inline styles so it wins at equal
-   specificity; nothing in the inline styles was edited.
+   Linked after the page's inline styles, which it overrides.
    ============================================================ */
-
-/* ---------- the page frame ---------- */
-.AirCrafter #page-wrapper, .AirCrafter #main { padding: 0; margin: 0; }
-.AirCrafter .aircrafter-app { max-width: none; margin: 0; padding: 0 .75rem .75rem; min-height: 0; }
-
-/* ---------- one slim bar ---------- */
-.AirCrafter .aircrafter-app .app-header {
-    position: sticky; top: 0; z-index: 50;
-    display: flex; align-items: center; justify-content: flex-start; gap: .9rem; flex-wrap: wrap;
-    margin: 0 -.75rem .6rem; padding: .45rem 3.4rem .45rem .85rem; min-height: 52px;
-    background: var(--ac-bg); border: 0; border-bottom: 1px solid var(--ac-border);
-    border-radius: 0; box-shadow: none; overflow: visible;
-    animation: none;
+[data-theme] body.AirCrafter {
+    --ac-primary: var(--wb-accent-ink); --ac-primary-hover: var(--wb-accent); --ac-primary-glow: transparent;
+    --ac-secondary: #c2611f; --ac-accent: var(--wb-indigo); --ac-info: var(--wb-accent-ink); --ac-highlight: var(--wb-ink2);
+    --ac-success: var(--wb-ok); --ac-warning: var(--wb-warn); --ac-danger: var(--wb-err);
+    --ac-bg: var(--wb-bg2); --ac-bg-alt: var(--wb-bg3); --ac-bg-panel: var(--wb-bg3); --ac-bg-dark: var(--wb-bg3);
+    --ac-text: var(--wb-ink); --ac-text-secondary: var(--wb-ink2); --ac-text-muted: var(--wb-ink3);
+    --ac-border: var(--wb-line); --ac-border-dark: var(--wb-ink3); --ac-card-shadow: none; --ac-radius: 7px;
+    --glass-bg: var(--wb-bg3); --glass-border: var(--wb-line);
 }
-.AirCrafter .aircrafter-app .app-header::before, .AirCrafter .aircrafter-app .app-header::after { display: none; }
-/* the inline styles force flex on desktop and hide the back link on phones, expecting
-   the site's main.js to move it into #titleBar; without the site scripts there is no #titleBar */
-.AirCrafter .aircrafter-app .header-nav { display: contents !important; }
-.AirCrafter .aircrafter-app .header-nav .back-btn { display: inline-flex !important; align-items: center; gap: .4rem; position: static !important; margin: 0 !important; }
-.AirCrafter .aircrafter-app .back-btn {
-    order: 0; white-space: nowrap; font-size: .85rem;
-    border: 0; padding: 0; background: none; box-shadow: none; text-decoration: none;
-    color: var(--ac-text-secondary);
-}
-.AirCrafter .aircrafter-app .back-btn:hover, .AirCrafter .aircrafter-app .back-btn:focus-visible { color: var(--ac-primary); background: none; transform: none; }
-.AirCrafter .aircrafter-app .header-content { order: 1; flex: 0 1 auto; width: auto; min-width: 0; padding: 0; margin: 0; text-align: left; }
-.AirCrafter .aircrafter-app .header-content h1 {
-    display: flex; align-items: center; gap: .45em; justify-content: flex-start;
-    font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; animation: none;
-}
-.AirCrafter .aircrafter-app .header-content h1 .plane-icon { font-size: 1em; }
-.AirCrafter .aircrafter-app .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.AirCrafter .aircrafter-app .header-badges { order: 2; margin-left: auto; }
+body.AirCrafter { background: var(--wb-bg); font-family: var(--wb-font); }
+.AirCrafter .scroll-progress { display: none; }
+.AirCrafter .aircrafter-app { max-width: none; margin: 0; padding: 0; }
+.AirCrafter .wb-tabs button:disabled { opacity: .45; cursor: default; }
+body.AirCrafter .wb-tabs button::before, body.AirCrafter .wb-tabs button::after { content: none; }
+.AirCrafter .wb-main { display: block; }
+body.AirCrafter:not(:has(.app-working #module-config.active)) .wb-panelbtn { display: none; }
 
-/* the site's floating theme button would sit on a panel; park it in the bar */
-.AirCrafter .theme-toggle {
-    position: absolute; top: 10px; right: .75rem; bottom: auto; z-index: 60;
-    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
-}
-.AirCrafter .theme-toggle:hover { transform: none; }
+/* ---------- aircraft picker ---------- */
+.AirCrafter .hero-section, .AirCrafter #hero-section { display: block; height: 100%; max-height: none; opacity: 1; margin: 0; border: 0; border-radius: 0; box-shadow: none; transform: none; background: var(--wb-stage); padding: clamp(28px, 13vh, 130px) clamp(16px, 4vw, 40px) 40px; animation: none; }
+.AirCrafter .app-working #hero-section { display: none; }
+.AirCrafter .ac-pick > * { max-width: 980px; margin-inline: auto; }
+body.AirCrafter .ac-h1 { font: 750 30px/1.2 var(--wb-font); font-stretch: 112%; letter-spacing: .01em; color: var(--wb-ink); margin-block: 0 8px; }
+body.AirCrafter .ac-sub { font-size: 14.5px; line-height: 1.55; color: var(--wb-ink2); margin-block: 0 30px; text-wrap: pretty; }
+.AirCrafter .selection-grid { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 12px; padding: 18px; border: 1px solid var(--wb-line); border-radius: 10px; background: var(--wb-bg2); box-shadow: none; animation: none; opacity: 1; }
+.AirCrafter .filter-group label { display: block; margin: 0 0 6px; font: 400 12px/1.4 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink2); }
+body.AirCrafter .filter-group :is(select, input) { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--wb-line); border-radius: 6px; background-color: var(--wb-bg2); box-shadow: none; font: 400 13.5px var(--wb-font); color: var(--wb-ink); }
 
-/* phones: the bar keeps one row; version and count chips go */
-@media (max-width: 719px) {
-    .AirCrafter .aircrafter-app .header-badge { display: none; }
-    .AirCrafter .aircrafter-app .app-header { gap: .5rem .8rem; }
-}
+/* ---------- modules ---------- */
+.AirCrafter .module-tabs-wrapper { height: 100%; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
+.AirCrafter .app-working .module-tabs-wrapper { display: block; max-height: none; opacity: 1; overflow: visible; }
+.AirCrafter .module-content { display: none; }
+.AirCrafter .module-content.active { display: block; height: 100%; margin: 0; border: 0; border-radius: 0; background: var(--wb-bg); animation: none; }
+.AirCrafter #module-config.active { display: grid; grid-template-columns: minmax(0, 1fr) 560px; grid-template-rows: minmax(0, 1fr); padding: 0; overflow: hidden; }
+body.AirCrafter[data-panel='off'] #module-config.active { grid-template-columns: minmax(0, 1fr); }
+.AirCrafter .animate-in { animation: none; opacity: 1; transform: none; }
 
-/* ---------- landing: the hero takes the rest of the window ---------- */
-@media (min-width: 900px) and (min-height: 620px) {
-    .AirCrafter .aircrafter-app:not(.app-working) {
-        display: flex; flex-direction: column;
-        min-height: 100vh; min-height: 100dvh;
-    }
-    .AirCrafter .aircrafter-app:not(.app-working) .hero-section {
-        flex: 1 1 auto; margin-bottom: 0;
-        display: flex; flex-direction: column; justify-content: center;
-    }
-}
+/* panels: hairline cards on pages, plain sections in the side panel */
+.AirCrafter :is(.panel, .chart-panel) { padding: 14px 16px; border: 1px solid var(--wb-line); border-radius: 10px; background: var(--wb-bg2); box-shadow: none; transform: none; }
+.AirCrafter :is(.panel, .chart-panel)::before, .AirCrafter :is(.panel, .chart-panel)::after { content: none; }
+.AirCrafter :is(.panel, .chart-panel):hover { transform: none; box-shadow: none; border-color: var(--wb-line); }
+.AirCrafter .config-layout.wb-panel { display: flex; flex-direction: column; gap: 0; margin: 0; width: 100%; }
+.AirCrafter .config-layout .wb-panelbody { width: 100%; }
+.AirCrafter .config-layout .panel { margin: 0; border: 0; border-bottom: 1px solid var(--wb-line2); border-radius: 0; }
+.AirCrafter .config-left, .AirCrafter .config-right { display: block; }
+.AirCrafter .panel-title, .AirCrafter .chart-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0; border: 0; font: 600 10.5px/1.4 var(--wb-font) !important; font-stretch: 118%; letter-spacing: .14em; text-transform: uppercase; color: var(--wb-ink3); }
+/* stress symbols are lower case: capitals would turn sigma into a sum sign */
+.AirCrafter .chart-title { font: 650 13px/1.4 var(--wb-font) !important; font-stretch: 100%; letter-spacing: 0; text-transform: none; color: var(--wb-ink); margin-bottom: 4px; }
+.AirCrafter :is(.panel-title, .chart-title, .viz-tab, .surface-btn, .stat-label) > i:not([title]) { display: none; }
+.AirCrafter .panel-helper, .AirCrafter .chart-subtitle { font: 400 12px/1.5 var(--wb-font); color: var(--wb-ink3); margin: -4px 0 10px; }
+.AirCrafter .chart-subtitle { margin: 0; }
 
-/* the landing's "New release" pill says nothing about the data; the window needs the room */
-.AirCrafter .aircrafter-app .landing-hero-badge { display: none; }
+/* buttons */
+body.AirCrafter .btn { height: auto; min-height: 0; padding: 6px 12px !important; border: 1px solid var(--wb-line); border-radius: 6px; background: var(--wb-bg2); box-shadow: none; transform: none; font: 500 12.5px/1.3 var(--wb-font) !important; letter-spacing: 0; text-transform: none; color: var(--wb-ink) !important; }
+body.AirCrafter .btn:hover:not(:disabled) { background: var(--wb-bg3); border-color: var(--wb-ink3); transform: none; box-shadow: none; }
+body.AirCrafter .btn-primary { background: var(--wb-accent); border-color: var(--wb-accent); color: var(--wb-on-accent) !important; font-weight: 600 !important; }
+body.AirCrafter .btn-primary:hover:not(:disabled) { background: var(--wb-accent); border-color: var(--wb-accent); filter: brightness(1.06); }
+.AirCrafter .btn::before, .AirCrafter .btn::after { content: none; }
+.AirCrafter .kbd-hint { margin-left: 6px; padding: 0; border: 0; background: none; font: 400 11px var(--wb-font); color: inherit; opacity: .8; }
+.AirCrafter .btn .ripple { display: none; }
+
+/* inputs and tables */
+.AirCrafter .params-grid { gap: 8px; }
+.AirCrafter .param-card { padding: 10px; border: 1px solid var(--wb-line2); border-radius: 7px; background: var(--wb-bg3); box-shadow: none; transform: none; }
+.AirCrafter .param-card::before { content: none; }
+.AirCrafter .param-card .label { font: 400 11.5px/1.4 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink2); border: 0; }
+body.AirCrafter :is(.param-card, .rib-table, .advanced-grid, .fem-control-group, .fem-input-with-unit) input { border: 1px solid var(--wb-line); border-radius: 6px; background: var(--wb-bg2); box-shadow: none; font: 500 13px var(--wb-font); color: var(--wb-ink); }
+.AirCrafter .rib-table-container { border: 0; border-radius: 0; margin: 0 0 14px; }
+.AirCrafter table { font-family: var(--wb-font); font-variant-numeric: tabular-nums; }
+.AirCrafter :is(.rib-table, .config-layout table, .module-content table) th { background: none; border: 0; border-bottom: 1px solid var(--wb-line); font: 600 11px/1.4 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink3); }
+.AirCrafter :is(.rib-table, .config-layout table, .module-content table) td { border: 0; border-bottom: 1px solid var(--wb-line2); background: none; color: var(--wb-ink); }
+.AirCrafter .rib-table { min-width: 0; table-layout: fixed; width: 100%; }
+.AirCrafter .rib-table :is(th, td) { padding: 6px 3px; }
+body.AirCrafter .rib-table td input { width: 100%; font-size: 12.5px; min-width: 0; padding: 4px 2px; text-align: center; }
+.AirCrafter .rib-table td:first-child { font-size: 12px; color: var(--wb-ink2); }
+.AirCrafter .module-content table td:first-child { white-space: nowrap; }
+.AirCrafter .config-layout table:not(.rib-table) { font-size: 13px; }
+.AirCrafter #summary-content .charts-row { align-items: start; }
+.AirCrafter .advanced-toggle { font: 500 12.5px var(--wb-font); color: var(--wb-ink2); }
+
+/* summary figures */
+.AirCrafter .inline-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.AirCrafter .mini-stat { display: block; padding: 8px 10px; border: 1px solid var(--wb-line2); border-radius: 7px; background: var(--wb-bg3); box-shadow: none; transform: none; min-width: 0; }
+.AirCrafter .mini-stat .ms-icon { display: none; }
+.AirCrafter .mini-stat .ms-value { font: 600 15px/1.35 var(--wb-font); color: var(--wb-ink); }
+.AirCrafter .mini-stat .ms-label { font: 400 11px var(--wb-font); color: var(--wb-ink3); }
+
+/* ---------- stage: tire footprint and landing gear ---------- */
+.AirCrafter .wb-title#aircraft-collapsed-bar { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; max-height: none; opacity: 1; animation: none; }
+.AirCrafter .patch-gear-layout { position: absolute; inset: 72px 24px 24px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 20px; margin: 0; }
+.AirCrafter .patch-gear-layout .panel { display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
+.AirCrafter .patch-gear-layout .panel-helper { display: none; }
+.AirCrafter :is(.contact-patch-container, .gear-config-container) { flex: 1 1 auto; min-height: 0; height: auto; max-height: none; padding: 0; border: 0; background: none; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.AirCrafter :is(#contact-patch-svg, #gear-config-svg) { width: 100%; height: 100%; max-width: none; max-height: 100%; }
+
+/* ---------- analysis tabs ---------- */
+.AirCrafter .viz-tabs, .AirCrafter .surface-selector { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; border: 0; background: none; box-shadow: none; }
+body.AirCrafter :is(.viz-tab, .surface-btn, .fem-toggle-btn) { flex: none; width: auto; height: auto; min-height: 0; padding: 5px 11px; border: 1px solid var(--wb-line); border-radius: 6px; background: var(--wb-bg2); box-shadow: none; transform: none; font: 400 12.5px/1.3 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink) !important; }
+body.AirCrafter :is(.viz-tab, .surface-btn, .fem-toggle-btn).active { background: var(--wb-accent-bg) !important; border-color: var(--wb-accent); color: var(--wb-accent-ink) !important; }
+.AirCrafter :is(.viz-tab, .surface-btn)::before, .AirCrafter :is(.viz-tab, .surface-btn)::after { content: none; }
+.AirCrafter .charts-row { gap: 12px; margin: 0 0 12px; }
+.AirCrafter .modebar-group { background: none !important; }
+.AirCrafter .empty-state { border: 0; background: none; }
+.AirCrafter .empty-glow { display: none; }
+
+/* dialogs */
+.AirCrafter :is(.load-confirm-card, .loading-card, .about-modal, .shortcuts-modal) { border-radius: 10px; background: var(--wb-bg2); border: 1px solid var(--wb-line); box-shadow: var(--wb-shadow); font-family: var(--wb-font); }
+
+@media (max-width: 1180px) { .AirCrafter #module-config.active { grid-template-columns: minmax(0, 1fr) 440px; } .AirCrafter .patch-gear-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; } }
+@media (max-width: 719.98px), (max-width: 1180px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) {
+    .AirCrafter #module-config.active { grid-template-columns: minmax(0, 1fr); }
+    .AirCrafter .patch-gear-layout { inset: 74px 12px 14px; }
+    .AirCrafter .wb-stage .wb-title { display: flex; }
+    .AirCrafter #hero-section { padding-top: 26px; }
+    .AirCrafter .selection-grid { grid-template-columns: 1fr; }
+}

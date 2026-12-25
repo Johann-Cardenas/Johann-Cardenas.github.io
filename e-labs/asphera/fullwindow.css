@@ -1,81 +1,95 @@
 /* ============================================================
-   Asphera — full window
+   Asphera on the E-Labs workbench standard
    ------------------------------------------------------------
-   The app is the page, as in Cutline (its DECISIONS D41) and the
-   other E-Labs workbenches: no site header, nav or footer. The
-   decorative banner becomes one slim bar (back, name, badges) with
-   the site's theme button parked at its right end.
+   Header, stage, side panel, type and neutrals come from
+   ../shared/workbench.css. Four tabs: Sections (the list), then
+   Cross-section, 3D field and Profiles, each filling the stage.
 
-   On the module landing the hero fills the window. In a module the
-   bar and breadcrumb stay pinned while the dashboard scrolls under
-   them (its Plotly panels are a long stack by design).
+   The three plots stay laid out on top of one another and only
+   change visibility, so Plotly always measures a real size.
 
-   Linked after the page's inline styles so it wins at equal
-   specificity; nothing in the inline styles was edited.
+   Linked after the page's inline styles, which it overrides.
    ============================================================ */
-
-/* ---------- the page frame ---------- */
-.asphera #page-wrapper, .asphera #main { padding: 0; margin: 0; }
-.asphera .asphera-app { max-width: none; margin: 0; padding: 0 .75rem .75rem; min-height: 0; }
-
-/* ---------- one slim bar ---------- */
-.asphera .asphera-app .app-header {
-    position: sticky; top: 0; z-index: 50;
-    display: flex; align-items: center; justify-content: flex-start; gap: .9rem; flex-wrap: wrap;
-    margin: 0 -.75rem .6rem; padding: .45rem 3.4rem .45rem .85rem; min-height: 52px;
-    background: var(--asp-bg); border: 0; border-bottom: 1px solid var(--asp-border);
-    border-radius: 0; box-shadow: none; overflow: visible;
-    animation: none;
+[data-theme] body.asphera {
+    --asp-primary: var(--wb-accent-ink); --asp-primary-hover: var(--wb-accent); --asp-primary-glow: transparent;
+    --asp-bg: var(--wb-bg2); --asp-bg-alt: var(--wb-bg3); --asp-bg-panel: var(--wb-bg3);
+    --asp-text: var(--wb-ink); --asp-text-secondary: var(--wb-ink2); --asp-text-muted: var(--wb-ink3);
+    --asp-border: var(--wb-line); --asp-card-shadow: none; --asp-radius: 7px;
+    --glass-bg: var(--wb-bg3); --glass-border: var(--wb-line);
 }
-.asphera .asphera-app .app-header::before, .asphera .asphera-app .app-header::after { display: none; }
-/* the inline styles force flex on desktop and hide the back link on phones, expecting
-   the site's main.js to move it into #titleBar; without the site scripts there is no #titleBar */
-.asphera .asphera-app .header-nav { display: contents !important; }
-.asphera .asphera-app .header-nav .back-btn { display: inline-flex !important; align-items: center; gap: .4rem; position: static !important; margin: 0 !important; }
-.asphera .asphera-app .back-btn {
-    order: 0; white-space: nowrap; font-size: .85rem;
-    border: 0; padding: 0; background: none; box-shadow: none; text-decoration: none;
-    color: var(--asp-text-secondary);
-}
-.asphera .asphera-app .back-btn:hover, .asphera .asphera-app .back-btn:focus-visible { color: var(--asp-primary); background: none; transform: none; }
-.asphera .asphera-app .header-content { order: 1; flex: 0 1 auto; width: auto; min-width: 0; padding: 0; margin: 0; text-align: left; }
-.asphera .asphera-app .header-content h1 {
-    display: flex; align-items: center; gap: .45em; justify-content: flex-start;
-    font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; animation: none;
-}
-.asphera .asphera-app .header-content h1 .asphera-icon { font-size: 1em; }
-.asphera .asphera-app .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.asphera .asphera-app .header-badges { order: 2; margin-left: auto; }
+body.asphera { background: var(--wb-bg); font-family: var(--wb-font); }
+.asphera .scroll-progress { display: none; }
+.asphera .asphera-app { max-width: none; margin: 0; padding: 0; }
+.asphera .wb-tabs button:disabled { opacity: .45; cursor: default; }
 
-/* the site's floating theme button would sit on a panel; park it in the bar */
-.asphera .theme-toggle {
-    position: absolute; top: 10px; right: .75rem; bottom: auto; z-index: 60;
-    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
+/* ---------- stage: three panes, one visible ---------- */
+.asphera .wb-stage.dashboard { display: block; animation: none; }
+.asphera .as-pane { position: absolute; inset: 72px 18px 78px; visibility: hidden; }
+.asphera .as-pane--scroll { inset: 0; padding: 72px 18px 24px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--wb-line) transparent; }
+body[data-tab='section'] .as-pane[data-pane='section'],
+body[data-tab='field'] .as-pane[data-pane='field'],
+body[data-tab='profiles'] .as-pane[data-pane='profiles'] { visibility: visible; }
+.asphera :is(.contour-plot, .viz3d-plot) { width: 100%; height: 100%; min-height: 0; border-radius: 0; background: none; }
+body[data-tab='profiles'] .wb-views, body[data-tab='structures'] .wb-views { display: none; }
+.asphera .as-tools { display: contents; }
+.asphera .as-tools.wb-off { display: none !important; }
+.asphera .wb-views .anim-slider { width: 150px; flex: none; }
+.asphera .anim-label { min-width: 0; font: 500 12px var(--wb-font); color: var(--wb-ink2); background: none; border: 0; padding: 0; white-space: nowrap; }
+.asphera .toggle-opt { display: inline-flex; align-items: center; gap: 5px; margin: 0; font: 400 12px var(--wb-font); color: var(--wb-ink); cursor: pointer; }
+.asphera .toggle-opt input { accent-color: var(--wb-accent); margin: 0; }
+.asphera .toggle-opt input + ::before { content: none; }
+body.asphera.wb .wb-views .view-tab.active { background: var(--wb-accent-bg); border-color: var(--wb-accent); color: var(--wb-accent-ink) !important; }
+
+/* ---------- panel ---------- */
+.asphera .layer-diagram { border-radius: 7px; }
+.asphera .layer-bar { border-left: 0; }
+.asphera .layer-bar :is(.layer-name, .layer-thick) { font-family: var(--wb-font); font-size: 12.5px; }
+.asphera .layer-bar :is(.layer-name i) { display: none; }
+.asphera .layer-hint { margin: 8px 0 0; font-size: 12px; color: var(--wb-ink3); text-align: left; }
+.asphera .stats-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.asphera :is(.stat-card, .gs-card) { display: block; padding: 8px 10px; border: 1px solid var(--wb-line2); border-radius: 7px; background: var(--wb-bg3); box-shadow: none; text-align: left; transform: none; }
+.asphera :is(.stat-card, .gs-card)::before, .asphera :is(.stat-card, .gs-card)::after { content: none; }
+.asphera .stat-card .stat-label, .asphera .gs-card .gs-label { display: block; font: 400 11px/1.4 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink3); }
+.asphera .stat-card .stat-label i { display: none; }
+.asphera .stat-card .stat-value, .asphera .gs-card .gs-value { display: block; font: 600 16px/1.35 var(--wb-font); color: var(--wb-ink); }
+.asphera .stat-card .stat-sub, .asphera .gs-card .gs-unit { display: block; font: 400 11px/1.4 var(--wb-font); color: var(--wb-ink3); }
+.asphera #viz3d-info-content :is(div, span) { font-family: var(--wb-font); }
+
+/* ---------- profiles ---------- */
+.asphera .color-legend { margin: 0 0 10px; font-size: 12px; color: var(--wb-ink2); }
+.asphera .profile-row-title { margin: 18px 0 8px; padding: 0; border: 0; background: none; font: 600 10.5px/1.4 var(--wb-font); font-stretch: 118%; letter-spacing: .14em; text-transform: uppercase; color: var(--wb-ink3); }
+.asphera .profile-row-title i, .asphera .critical-badge i { display: none; }
+.asphera .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.asphera .profile-card.panel { margin: 0; padding: 12px; border: 1px solid var(--wb-line); border-radius: 10px; background: var(--wb-bg2); box-shadow: none; }
+.asphera .profile-label { font: 650 13px/1.4 var(--wb-font); color: var(--wb-ink); }
+.asphera .critical-badge { background: none; border: 0; padding: 0; font: 500 12px/1.4 var(--wb-font); color: var(--wb-ink2); box-shadow: none; }
+
+/* ---------- sections page ---------- */
+.asphera .as-sections { position: absolute; inset: 0; z-index: 6; background: var(--wb-stage); padding-top: clamp(28px, 9vh, 96px); }
+body.asphera:not([data-tab='structures']) .as-sections { display: none; }
+.asphera .as-sections > *, body.asphera.wb .as-sections > .wb-h { max-width: 1080px; margin-inline: auto; }
+body.asphera .as-h1 { font: 750 30px/1.2 var(--wb-font); font-stretch: 112%; letter-spacing: .01em; color: var(--wb-ink); margin-block: 0 6px; }
+body.asphera .as-sub { font-size: 14.5px; line-height: 1.55; color: var(--wb-ink2); margin-block: 0 34px; text-wrap: pretty; }
+.asphera .structure-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-block: 0 34px; }
+body.asphera .structure-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; height: auto; min-height: 0; margin: 0; padding: 18px; border: 1px solid var(--wb-line); border-radius: 10px; background: var(--wb-bg2) !important; box-shadow: none; text-align: left; white-space: normal; transform: none; cursor: pointer; transition: border-color .15s; }
+body.asphera .structure-card:hover { border-color: var(--wb-ink3); transform: none; box-shadow: none; }
+body.asphera .structure-card.active { border-color: var(--wb-accent); box-shadow: 0 0 0 1px var(--wb-accent); }
+.asphera .structure-card::before { content: none; }
+.asphera .structure-card .sc-name { font: 650 15px/1.35 var(--wb-font); color: var(--wb-ink); letter-spacing: 0; text-transform: none; }
+.asphera .structure-card .sc-detail { display: block; max-height: none; opacity: 1; margin: 0; padding: 0; border: 0; font: 400 12.5px/1.45 var(--wb-font); color: var(--wb-ink2); letter-spacing: 0; text-transform: none; }
+.asphera .as-soon { margin-block: 0; color: var(--wb-ink3); font-size: 13px; }
+
+/* ---------- loader, dialogs ---------- */
+.asphera .data-loader-card, .asphera .about-modal, .asphera .shortcuts-modal { border-radius: 10px; background: var(--wb-bg2); border: 1px solid var(--wb-line); box-shadow: var(--wb-shadow); font-family: var(--wb-font); }
+.asphera .dl-icon { display: none; }
+.asphera .dl-title { font: 700 16px/1.4 var(--wb-font); color: var(--wb-ink); }
+.asphera .dl-progress-fill { background: var(--wb-accent); box-shadow: none; }
+.asphera .dl-pct { font-family: var(--wb-font); }
+
+/* ---------- handhelds: the toolbar is two rows at most ---------- */
+@media (max-width: 719.98px), (max-width: 1180px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) {
+    .asphera .as-pane { inset: 62px 6px 64px; }
+    .asphera .as-pane--scroll { inset: 0; padding: 18px 12px 24px; }
+    .asphera .color-legend { justify-content: flex-start; margin-right: 64px; }
+    .asphera .as-sections { padding-top: 26px; }
 }
-.asphera .theme-toggle:hover { transform: none; }
-
-/* phones: the bar keeps one row; version and count chips go */
-@media (max-width: 719px) {
-    .asphera .asphera-app .header-badge { display: none; }
-    .asphera .asphera-app .app-header { gap: .5rem .8rem; }
-}
-
-/* the breadcrumb sits under the bar and stays with it */
-.asphera .asphera-app .breadcrumb-nav { position: sticky; top: 52px; z-index: 49; background: var(--asp-bg); margin-top: 0; }
-
-/* ---------- landing: the module hero takes the rest of the window ---------- */
-@media (min-width: 900px) and (min-height: 620px) {
-    .asphera .asphera-app:has(#module-section:not([style*="display: none"]):not([style*="display:none"])) {
-        display: flex; flex-direction: column;
-        min-height: 100vh; min-height: 100dvh;
-    }
-    .asphera #module-section:not([style*="display: none"]) {
-        flex: 1 1 auto; padding-top: 1rem; padding-bottom: .75rem;
-        display: flex; flex-direction: column; justify-content: center;
-    }
-    /* two modules: two columns across the width, so their tags do not wrap into extra rows */
-    .asphera #module-section .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* the landing's "New release" pill says nothing about the data; the window needs the room */
-.asphera .asphera-app .landing-hero-badge { display: none; }

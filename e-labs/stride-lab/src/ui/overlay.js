@@ -63,7 +63,10 @@ const SURE = 0.7;
 
 const CASING = 'rgba(4,8,16,0.62)';
 const PANEL = 'rgba(8,14,26,0.86)';
-const MONO = 'ui-monospace, "Cascadia Code", Consolas, Menlo, monospace';
+/* What is written on PANEL. The panel is dark in both themes, so its text may
+   not follow the theme: in the light one it was dark on dark. */
+const ON = { ink: '#eef2f8', ink2: '#b9c5d6', ink3: '#9fb0c8' };
+const MONO = 'Archivo, system-ui, sans-serif';
 
 /* ============================================================
    Entry point
@@ -176,9 +179,9 @@ function drawMechanics(g) {
         rows.forEach((r, i) => {
             const ry = y + pad / 2 + lh * (i + 0.5);
             ctx.textBaseline = 'middle';
-            ctx.textAlign = 'left'; ctx.fillStyle = theme.ink3;
+            ctx.textAlign = 'left'; ctx.fillStyle = ON.ink3;
             ctx.fillText(r.label, x + pad, ry);
-            ctx.textAlign = 'right'; ctx.fillStyle = theme.ink;
+            ctx.textAlign = 'right'; ctx.fillStyle = ON.ink;
             ctx.fillText(r.value, x + bw - pad, ry);
         });
     }
@@ -649,11 +652,11 @@ function drawReadout(g) {
         }
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = theme.ink3;
+        ctx.fillStyle = ON.ink3;
         ctx.font = `600 ${fs}px ${MONO}`;
         ctx.fillText(row.label, x + markW + pad * 0.5, ry);
         ctx.textAlign = 'right';
-        ctx.fillStyle = row.dim ? theme.ink3 : theme.ink;
+        ctx.fillStyle = row.dim ? ON.ink3 : ON.ink;
         ctx.fillText(row.value, x + boxW - pad * 0.8, ry);
     });
     ctx.restore();
@@ -697,7 +700,7 @@ function drawPhaseStrip(g) {
            no room outside it, and a label that falls off the video is not one */
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = theme.ink2;
+        ctx.fillStyle = ON.ink2;
         ctx.fillText(side, x0 + u * 0.5, y + laneH / 2);
     });
 
@@ -772,7 +775,7 @@ function chip(ctx, x, y, text, { u, theme, accent, center, strong }) {
     ctx.strokeStyle = withAlpha(accent || theme.accent, 0.85);
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = theme.ink;
+    ctx.fillStyle = ON.ink;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, bx + padX, by + bh / 2 + 0.5);
@@ -790,7 +793,7 @@ function panel(ctx, x, y, text, { u, theme, fs, muted }) {
     ctx.strokeStyle = withAlpha(theme.line, 0.9);
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = muted ? theme.ink2 : theme.ink;
+    ctx.fillStyle = muted ? ON.ink2 : ON.ink;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, x + padX, y + (fs + padY * 2) / 2 + 0.5);

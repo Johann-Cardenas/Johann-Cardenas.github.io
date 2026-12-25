@@ -3,87 +3,37 @@
 <head>
     <script>
         (function () {
-            var theme = localStorage.getItem('theme-preference') || 'dark';
+            var theme = 'light';
+            try { theme = localStorage.getItem('theme-preference') || theme; } catch (e) { /* no storage */ }
             document.documentElement.setAttribute('data-theme', theme);
-            localStorage.setItem('theme-preference', theme);
         })();
     </script>
     <title>Method and limits | Stride Lab</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="What Stride Lab measures, exactly how each number is computed, what has and has not been validated, and the limitations of two-dimensional single-camera gait analysis." />
+    <link rel="preload" href="../road-bike/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="../../assets/css/main.css" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="science.css" />
+    <link rel="stylesheet" href="../shared/workbench.css" />
+    <link rel="stylesheet" href="fullwindow.css" />
     <link rel="canonical" href="https://www.johanncardenas.com/e-labs/stride-lab/science.html">
 </head>
-<body class="StrideLab is-preload">
-<div id="page-wrapper">
-
-    <section id="header">
-        <h1><a href="../../index.html">Johann Cardenas</a></h1>
-        <nav id="nav">
-            <ul>
-                <li><a href="../../index.html">Home</a></li>
-                <li>
-                    <a href="../../Projects.html">Projects</a>
-                    <ul>
-                        <li><a href="../../projects/IDOT_Traffic.html">Traffic Factors for ME Pavement Design</a></li>
-                        <li><a href="../../projects/CCAT_Hydroplaning.html">Quantification of Hydroplaning Risks</a></li>
-                        <li><a href="../../projects/ACRP_FEM.html">ME Overload Permitting for Airfields</a></li>
-                        <li><a href="../../projects/EV_Trucks.html">Impact of HDEVs on Flexible Pavements</a></li>
-                        <li><a href="../../projects/FAA_Data.html">ML-Based Models for Airfield Pavements</a></li>
-                        <li><a href="../../projects/MS_Thesis.html">Impact of DWL on Flexible Pavements</a></li>
-                    </ul>
-                </li>
-                <li><a href="../../Publications.html">Publications</a></li>
-                <li><a href="../../Resume.html">Resume</a></li>
-                <li><a href="../../Blog.html">Blog</a></li>
-                <li><a href="../../News.html">News</a></li>
-                <li class="current">
-                    <a href="../../E-Labs.html">E-Labs</a>
-                    <ul>
-                        <li><a href="../../e-labs/road-bike/index.html">Road Bike Project</a></li>
-                        <li><a href="../../e-labs/gear3d/index.html">Gear3D</a></li>
-                        <li><a href="../../e-labs/pdf-studio/index.html">PDF Studio</a></li>
-                        <li><a href="../../e-labs/cutline/index.html">Cutline</a></li>
-                        <li><a href="../../e-labs/qr-studio/index.html">QR Studio</a></li>
-                        <li><a href="../../e-labs/leaps/index.html">LEAPS</a></li>
-                        <li><a href="../../e-labs/stride-lab/index.html">Stride Lab</a></li>
-                        <li><a href="../../e-labs/cross-section-studio/index.html">Cross-Section Studio</a></li>
-                        <li><a href="../../e-labs/finite-elemented/index.html">Finite-Elemented</a></li>
-                        <li><a href="../../e-labs/frontier/index.html">Frontier</a></li>
-                        <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" target="_blank" rel="noopener">AirCrafter</a></li>
-                        <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" target="_blank" rel="noopener">Asphera</a></li>
-                    </ul>
-                </li>
-            </ul>
+<body class="StrideLab wb wb-flow wb-docpage">
+    <header class="wb-top">
+        <nav class="wb-tabs" data-plain="Method" aria-label="Stride Lab">
+            <a href="index.html">Workbench</a>
+            <a href="science.html" aria-current="page">Method</a>
         </nav>
-    </section>
-
-    <section id="main">
-        <div class="sl-app sl-doc" id="main-content" tabindex="-1">
-
-            <div class="app-header">
-                <div class="header-nav">
-                    <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Stride Lab</a>
-                    <div class="header-badges">
-                        <span class="header-badge"><i class="fas fa-flask"></i> Method</span>
-                        <span class="header-badge"><i class="fas fa-code-branch"></i> engine v1.1.0</span>
-                    </div>
-                </div>
-                <div class="header-content">
-                    <h1><span class="sl-icon"><i class="fas fa-flask"></i></span> <span>Method and <span class="highlight">limits</span></span></h1>
-                    <p>
-                        What is measured, exactly how, what the error is, and what this cannot do.
-                        The last of those is the longest section, which is the correct proportion for a tool
-                        that estimates biomechanics from one camera.
-                    </p>
-                </div>
-            </div>
-
-            <nav class="sl-toc" aria-label="On this page">
+        <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>Stride</b><span>Lab</span></a>
+        <div class="wb-tools"></div>
+    </header>
+    <main id="main">
+        <div class="wb-doc">
+            <nav class="wb-toc" aria-label="On this page">
+                <h4>Contents</h4>
                 <a href="#claims">What is and is not claimed</a>
                 <a href="#pipeline">The pipeline</a>
                 <a href="#events">Detecting foot strike and toe-off</a>
@@ -97,6 +47,14 @@
                 <a href="#privacy">Privacy</a>
                 <a href="#references">References</a>
             </nav>
+            <div class="wb-docbody sl-doc" id="main-content" tabindex="-1">
+            <header class="wb-dochead"><h1>Method and limits</h1><p>
+                        What is measured, exactly how, what the error is, and what this cannot do.
+                        The last of those is the longest section, which is the correct proportion for a tool
+                        that estimates biomechanics from one camera.
+                    </p></header>
+
+            
 
             <!-- ============================================ -->
             <section class="sl-doc-section" id="claims">
@@ -763,19 +721,11 @@ Kleg  = Fmax / ΔL</code></pre>
                 <a href="../../E-Labs.html">All E-Labs apps</a>
             </p>
         </div>
-    </section>
+    </div>
+    </main>
 
-    <div id="footer-placeholder"></div>
-</div>
-
-<script src="../../assets/js/components.js" defer></script>
-<script src="../../assets/js/jquery.min.js" defer></script>
-<script src="../../assets/js/jquery.dropotron.min.js" defer></script>
-<script src="../../assets/js/breakpoints.min.js" defer></script>
-<script src="../../assets/js/util.js" defer></script>
-<script src="../../assets/js/main.js" defer></script>
-<script src="../../assets/js/theme-toggle.js" defer></script>
-<script src="../../assets/js/back-to-top.js" defer></script>
+    <script src="../../assets/js/theme-toggle.js"></script>
+    <script src="../shared/workbench.js"></script>
 
 <script type="module">
     /* The tables below are generated from the same catalog the app uses, so a

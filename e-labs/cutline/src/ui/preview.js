@@ -212,7 +212,7 @@ export class Preview {
             ctx.strokeStyle = 'rgba(239,68,68,0.7)'; ctx.setLineDash([4, 3]);
             ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
             ctx.setLineDash([]);
-            ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '10px system-ui, sans-serif';
+            ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '10px Archivo, system-ui, sans-serif';
             ctx.fillText(`${z.label} UI (approx.)`, x0 + 4, y1 + 13);
         }
         if (this.guides) {

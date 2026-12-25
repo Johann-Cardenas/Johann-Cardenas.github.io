@@ -16,20 +16,46 @@
    so only the right-hand column moves. Tablets and phones keep the
    stacked layout in styles.css. Kept out of styles.css so the page
    layout can change without touching the component styles.
-   ============================================================ */
-@media (min-width: 1051px) and (min-height: 620px) {
-    :root { --pdf-bar: 56px; --pdf-rail: 336px; }
 
-    .topbar {
-        position: sticky; top: 0; z-index: 30;
-        box-sizing: border-box; height: var(--pdf-bar);
-        max-width: none; margin: 0; padding: 0 20px;
-        background: var(--bg);
-    }
-    .brand { font-size: 16px; gap: 10px; }
-    .brand-mark { width: 30px; height: 31px; font-size: 20px; border-radius: 8px; }
-    /* the rail is always on screen; the in-page jump to it has nothing to do */
-    .topbar nav a[href="#tools"] { display: none; }
+   Type, header and neutrals are the E-Labs workbench standard's
+   (../shared/workbench.css). The indigo and the warm main action
+   stay: they are this app's own, by the owner's choice.
+   ============================================================ */
+:root {
+    --bg: var(--wb-bg); --surface: var(--wb-bg2); --surface-2: var(--wb-bg3); --canvas: var(--wb-bg3);
+    --line: var(--wb-line); --ink: var(--wb-ink); --muted: var(--wb-ink2); --sheet: #fff;
+    --shadow: none; --shadow-sm: none; --glow: none; --warm-glow: none;
+}
+body.PdfStudio { --wb-accent: var(--accent); --wb-accent-ink: var(--accent-strong); --wb-accent-bg: var(--soft); font-size: 13.5px; background: var(--wb-bg); }
+.PdfStudio .topbar { max-width: none; margin: 0; }
+.PdfStudio .wb-tools svg { width: 15px; height: 15px; }
+.PdfStudio .wb-local { font-size: 11px; color: var(--wb-ink3); white-space: nowrap; margin-right: 6px; }
+.PdfStudio .boot-logo { font: 300 15px/1 var(--wb-font); font-stretch: 125%; letter-spacing: .3em; text-transform: uppercase; }
+.PdfStudio .boot-logo b { font-weight: 800; letter-spacing: .24em; }
+
+/* type */
+.PdfStudio :is(h2, h3) { font-family: var(--wb-font); letter-spacing: 0; }
+.PdfStudio .workspace-heading h2 { font: 750 18px/1.35 var(--wb-font); font-stretch: 112%; letter-spacing: .02em; }
+.PdfStudio .settings-title h3 { font: 600 10.5px/1.4 var(--wb-font); font-stretch: 118%; letter-spacing: .14em; text-transform: uppercase; color: var(--wb-ink3); }
+.PdfStudio .settings-title .tool-icon { display: none; }
+.PdfStudio .tool-card h3 { font-weight: 500; font-size: 12.5px; }
+.PdfStudio .workflow-recipes > button > span { font: 600 10.5px/1.4 var(--wb-font); font-stretch: 118%; letter-spacing: .14em; text-transform: uppercase; }
+.PdfStudio .workflow-recipes strong { font-weight: 500; font-size: 12.5px; }
+
+/* surfaces: hairlines and one radius, no shadows */
+.PdfStudio .workspace { border: 1px solid var(--wb-line); border-radius: 10px; box-shadow: none; background: var(--wb-bg2); }
+.PdfStudio .tool-card { border-radius: 7px; box-shadow: none; }
+.PdfStudio .tool-card:hover { transform: none; border-color: var(--wb-ink3); }
+.PdfStudio .tool-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.PdfStudio .search { border-radius: 7px; }
+.PdfStudio .workflow-recipes > button { border-radius: 7px; }
+.PdfStudio .dropzone { border-radius: 10px; background: var(--wb-stage); }
+.PdfStudio .dropzone h3 { font: 750 18px/1.35 var(--wb-font); font-stretch: 112%; letter-spacing: .02em; }
+.PdfStudio #draft-recovery { font-size: 12.5px; }
+.PdfStudio .settings { border-radius: 10px; background: var(--wb-bg3); }
+.PdfStudio :is(.primary, .secondary, .run-button) { border-radius: 6px; }
+@media (min-width: 1051px) and (min-height: 620px) {
+    :root { --pdf-bar: var(--wb-top); --pdf-rail: 336px; }
 
     main {
         max-width: none; margin: 0; padding: 0 20px 24px 0;
@@ -67,10 +93,16 @@
 
     /* ---------- the workspace takes the rest ---------- */
     main > .workspace {
-        margin-top: 14px;
+        margin-top: 20px;
         min-height: calc(100vh - var(--pdf-bar) - 28px);
         min-height: calc(100dvh - var(--pdf-bar) - 28px);
         scroll-margin-top: calc(var(--pdf-bar) + 14px);
     }
     footer { display: none; }
+}
+
+/* "PDF" alone says too little: keep both words while they fit */
+@media (min-width: 1100px) {
+  .PdfStudio .wb-top.is-tight .wb-brand span { display: inline; }
+  .PdfStudio .wb-top.is-tight .wb-brand b { padding-right: .5em; margin-right: 0; }
 }

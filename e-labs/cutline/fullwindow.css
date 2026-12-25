@@ -1,0 +1,74 @@
+/* ============================================================
+   Cutline on the E-Labs workbench standard
+   ------------------------------------------------------------
+   Archivo, the neutrals, the header and its centred wordmark come
+   from ../shared/workbench.css. The editor itself is unchanged:
+   the tool rail stays a rail (thirteen tools do not fit a header),
+   beside the inspector and over the timeline.
+   Linked after styles.css, which keeps every component rule.
+   ============================================================ */
+[data-theme] .Cutline {
+    --cl-bg0: var(--wb-bg); --cl-bg1: var(--wb-bg2); --cl-bg2: var(--wb-bg3); --cl-bg3: var(--wb-line2); --cl-bg4: var(--wb-line);
+    --cl-line: var(--wb-line); --cl-line-soft: var(--wb-line2);
+    --cl-ink: var(--wb-ink); --cl-ink2: var(--wb-ink2); --cl-muted: var(--wb-ink3);
+    --cl-accent: var(--wb-accent-ink); --cl-accent-deep: #0b7675; --cl-indigo: var(--wb-indigo);
+    --cl-radius: var(--wb-r); --cl-shadow: var(--wb-shadow);
+    --cl-mono: var(--wb-font); --cl-font: var(--wb-font);
+}
+.Cutline .cl-root { font-family: var(--wb-font); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.Cutline :is(.cl-modal-back, .cl-menu, .cl-toasts) { font-family: var(--wb-font); font-variant-numeric: tabular-nums; }
+
+/* ---------- header ---------- */
+.Cutline .cl-top { min-height: var(--wb-top); padding: 0 16px; gap: 0 .6em; }
+.Cutline .cl-top__group--tools, .Cutline .cl-top__group--tools + .cl-top__group { border-left: 0; }
+.Cutline .cl-top .wb-brand { margin: 0; }
+.Cutline .cl-top .wb-brand b { padding-right: 0; }
+.Cutline .cl-pname { font-weight: 650; }
+.Cutline :is(.cl-root) .cl-export-btn { border-radius: 6px; padding-inline: 1.2em !important; }
+.Cutline .cl-top__side { display: flex; align-items: center; gap: .6em; min-width: 0; }
+.Cutline .cl-top__side--end { justify-content: flex-end; }
+@media (min-width: 720px) {
+    /* name and undo at the left, the wordmark in the middle, tools at the right */
+    .Cutline .cl-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .Cutline .cl-top > .wb-brand { grid-column: 2; }
+    .Cutline .cl-top__side, .Cutline .cl-top__group { flex-wrap: nowrap; }
+}
+@media (max-width: 1100px) { .Cutline .cl-savestate { display: none; } .Cutline .cl-pname { max-width: 9em; min-width: 0; } }
+/* small tablets: no room for a centred wordmark between the two groups */
+@media (min-width: 720px) and (max-width: 960px) {
+    .Cutline .cl-top { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; }
+    .Cutline .cl-top > .wb-brand { grid-column: 1; grid-row: 1; font-size: 12px; }
+    .Cutline .cl-top__side:not(.cl-top__side--end) { grid-column: 2; grid-row: 1; }
+    .Cutline .cl-top__side--end { grid-column: 3; grid-row: 1; }
+    .Cutline .cl-pname { max-width: 7em; }
+}
+@media (min-width: 720px) and (max-width: 960px) and (pointer: coarse) { .Cutline :is(.cl-root) .cl-top .cl-top__keys { display: none; } }
+/* phones: wordmark and Export on the first row, the project and undo on the second */
+@media (max-width: 719px) {
+    .Cutline .cl-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 4px 10px; row-gap: 2px; }
+    .Cutline .cl-top > .wb-brand { grid-column: 1; grid-row: 1; margin-left: 4px; }
+    .Cutline .cl-top__side--end { grid-column: 2; grid-row: 1; }
+    .Cutline .cl-top__side:not(.cl-top__side--end) { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 0; }
+    .Cutline .cl-top__group { flex-wrap: nowrap; }
+    .Cutline .cl-pname { flex: 1 1 0; width: 0; max-width: none; min-width: 5em; }
+    .Cutline .cl-top__side:not(.cl-top__side--end) > .cl-top__group:first-child { flex: 1 1 auto; min-width: 0; }
+    .Cutline :is(.cl-root) .cl-transport button { min-width: 34px; padding-inline: 0; }
+}
+
+/* ---------- headings: small wide capitals, as in Road Bike ---------- */
+.Cutline :is(.cl-insp__title, .cl-sec__head, .cl-sub, .cl-insp__kind) { font: 600 10.5px/1.4 var(--wb-font); font-stretch: 118%; letter-spacing: .14em; text-transform: uppercase; color: var(--wb-ink3); }
+.Cutline .cl-insp__title { padding: 13px 14px; }
+.Cutline .cl-insp__title > i { display: none; }
+.Cutline .cl-sec__head { padding: 12px 0; }
+.Cutline .cl-insp__body { padding: 4px 14px 2em; }
+.Cutline .cl-welcome__title { font: 750 18px/1.35 var(--wb-font); font-stretch: 112%; letter-spacing: .02em; }
+
+/* ---------- stage and rail ---------- */
+.Cutline .cl-preview { background: var(--wb-stage); }
+.Cutline .cl-preview__stage { box-shadow: 0 0 0 1px var(--wb-line); }
+.Cutline :is(.cl-root) .cl-tab, [data-theme="dark"] .Cutline :is(.cl-root) .cl-tab { font-size: 10.5px; color: var(--wb-ink3) !important; border-radius: 6px; }
+.Cutline :is(.cl-root) .cl-tab[aria-selected="true"], [data-theme="dark"] .Cutline :is(.cl-root) .cl-tab[aria-selected="true"] { color: var(--wb-accent-ink) !important; background: var(--wb-accent-bg); font-weight: 650; }
+.Cutline .cl-side { grid-template-columns: 74px minmax(0, 1fr); }
+
+/* the feature map uses the site's theme button; the editor has its own */
+body.Cutline.wb-docpage .theme-toggle { display: grid !important; visibility: visible; opacity: 1; }

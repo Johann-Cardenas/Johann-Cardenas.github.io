@@ -2725,15 +2725,18 @@
                together in a couple of passes. */
             var T = tireGeom(), tireTop = T ? T.h + T.R : 0;
             var headroom = 0.22 * box.zMax, wW = box.xR - box.xL, wH, s;
+            /* The depth scale is written left of the section and needs its own
+               room; without it a narrow viewport cut the numbers in half. */
+            var rail = 46;
             for (var pass = 0; pass < 3; pass++) {
                 wH = box.zMax + headroom;
-                s = Math.min(vpW / wW, vpH / wH) * 0.92;
+                s = Math.min((vpW - rail) / wW, vpH / wH) * 0.92;
                 headroom = Math.max(0.22 * box.zMax, tireTop + 48 / s);
             }
             wH = box.zMax + headroom;
-            s = Math.min(vpW / wW, vpH / wH) * 0.92;
+            s = Math.min((vpW - rail) / wW, vpH / wH) * 0.92;
             view.scale = s;
-            view.ox = vpW / 2;
+            view.ox = (vpW + rail) / 2;
             view.oy = (vpH - wH * s) / 2 + headroom * s;
             drawViewport();
         }
@@ -4752,6 +4755,7 @@
             }
             var ro = new ResizeObserver(debounce(resize, 120));
             ro.observe(vp);
+            on(win, 'lp:plan', function () { drawPlan(); }); // the page shell just showed the plan
             teardown.push(function () { ro.disconnect(); });
             resize();
 

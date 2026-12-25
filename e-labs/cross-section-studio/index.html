@@ -1,12 +1,11 @@
 <!DOCTYPE HTML>
-<html>
+<html lang="en">
 <head>
     <script>
         (function() {
-            // Follow the global site theme; default to dark like other E-Labs apps
-            var theme = localStorage.getItem('theme-preference') || 'dark';
+            var theme = 'light';
+            try { theme = localStorage.getItem('theme-preference') || theme; } catch (e) { /* no storage */ }
             document.documentElement.setAttribute('data-theme', theme);
-            localStorage.setItem('theme-preference', theme);
         })();
     </script>
     <title>Cross-Section Studio | Pavement Section Renderer</title>
@@ -29,7 +28,9 @@
 
     <link rel="stylesheet" href="../../assets/css/main.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="../shared/workbench.css" />
     <link rel="stylesheet" href="fullwindow.css" />
+    <link rel="preload" href="../road-bike/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="canonical" href="https://www.johanncardenas.com/e-labs/cross-section-studio/">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
@@ -42,312 +43,282 @@
     }
     </script>
 </head>
-<body class="CrossSectionStudio">
-    <div id="page-wrapper">
+<body class="CrossSectionStudio wb">
+<div class="wb-app xs-app" id="main-content">
+    <h1 class="wb-sr">Cross-Section Studio: 3D pavement cross sections, airfield and highway, true to scale</h1>
+    <header class="wb-top">
+        <nav class="wb-tabs" aria-label="Panel">
+            <button data-tab="layers" aria-selected="true">Layers</button>
+            <button data-tab="material">Material</button>
+            <button data-tab="geometry">Geometry</button>
+            <button data-tab="scene">Scene</button>
+            <button data-tab="export">Export</button>
+        </nav>
+        <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>Cross-Section</b><span>Studio</span></a>
+        <div class="wb-tools">
+            <button type="button" id="xs-undo" class="wb-ico" data-fold title="Undo (Ctrl+Z)" aria-label="Undo"><i class="fas fa-undo"></i></button>
+            <button type="button" id="xs-redo" class="wb-ico" data-fold title="Redo (Ctrl+Y)" aria-label="Redo"><i class="fas fa-redo"></i></button>
+            <span class="wb-sep wb-desk"></span>
+            <button type="button" id="xs-open" class="wb-ico" data-fold title="Open project (.pavement.json)" aria-label="Open project"><i class="fas fa-folder-open"></i></button>
+            <button type="button" id="xs-save" class="wb-ico" data-fold title="Save project (.pavement.json)" aria-label="Save project"><i class="fas fa-save"></i></button>
+            <input type="file" id="xs-file-input" accept=".json,application/json" hidden>
+            <span class="wb-sep wb-desk"></span>
+        </div>
+    </header>
 
-        <!-- Main App -->
-        <section id="main">
-            <div class="xs-app" id="main-content" tabindex="-1">
-
-                <!-- App Header -->
-                <div class="app-header">
-                    <div class="header-nav">
-                        <a href="../../E-Labs.html" class="back-btn">
-                            <i class="fas fa-arrow-left"></i> Back to E-Labs
-                        </a>
-                        <div class="header-badges">
-                            <span class="header-badge"><i class="fas fa-cubes"></i> 18 Materials</span>
-                            <span class="header-badge"><i class="fas fa-code-branch"></i> v1.1</span>
-                        </div>
-                    </div>
-                    <div class="header-content">
-                        <h1>
-                            <span class="xs-icon"><i class="fas fa-layer-group"></i></span>
-                            <span>Cross-Section <span class="highlight">Studio</span></span>
-                        </h1>
-                        <p>Procedural renderer for publication-quality 3D pavement cross sections — airfield &amp; highway, deterministic, true to scale.</p>
-                    </div>
+    <main class="wb-main">
+        <section class="wb-stage xs-viewport" id="xs-viewport" aria-label="3D pavement section">
+            <canvas id="xs-canvas" aria-label="Interactive 3D pavement section. Drag to orbit, right-drag to pan, wheel to zoom, click a layer to select it."></canvas>
+            <div class="wb-title"><b id="xs-title">Pavement section</b><span class="xs-hud" id="xs-hud">&mdash;</span></div>
+            <div class="wb-views" role="toolbar" aria-label="Camera and figure">
+                <div class="wb-seg">
+                    <button type="button" id="xs-cam-iso" class="wb-btn" title="Engineering isometric view">Isometric</button>
+                    <button type="button" id="xs-cam-front" class="wb-btn" title="Front section view">Front</button>
                 </div>
-
-                <!-- Studio -->
-                <div class="xs-studio">
-
-                    <!-- Toolbar -->
-                    <div class="xs-toolbar">
-                        <select id="xs-template" class="xs-select" title="Section templates" aria-label="Section templates">
-                            <option value="" disabled selected>Templates…</option>
-                        </select>
-                        <div class="xs-units" role="group" aria-label="Units" title="Which system every thickness and dimension is given in. Switching re-rounds them to the designation the other system uses, the way a specification does: a 75 mm lift is a 3 in lift, 100 mm is 4 in, 150 mm is 6 in. The figure is then drawn at exactly that size.">
-                            <button type="button" id="xs-units-si" class="xs-unit-btn is-active" aria-pressed="true">SI (mm)</button>
-                            <button type="button" id="xs-units-en" class="xs-unit-btn" aria-pressed="false">English (in)</button>
-                        </div>
-                        <span class="xs-tool-sep"></span>
-                        <button id="xs-undo" class="xs-btn" title="Undo (Ctrl+Z)"><i class="fas fa-undo"></i></button>
-                        <button id="xs-redo" class="xs-btn" title="Redo (Ctrl+Y)"><i class="fas fa-redo"></i></button>
-                        <span class="xs-tool-sep"></span>
-                        <button id="xs-open" class="xs-btn" title="Open project (.pavement.json)"><i class="fas fa-folder-open"></i> Open</button>
-                        <button id="xs-save" class="xs-btn" title="Save project (.pavement.json)"><i class="fas fa-save"></i> Save</button>
-                        <input type="file" id="xs-file-input" accept=".json,application/json" hidden>
-                        <span class="xs-spacer"></span>
-                        <button id="xs-reset" class="xs-btn xs-btn--danger" title="Reset to default section"><i class="fas fa-rotate-left"></i> Reset</button>
-                        <button id="xs-copy" class="xs-btn xs-btn--primary" title="Copy the figure to the clipboard as a PNG (Ctrl+Alt+C). Choose PNG (transparent) under Export to copy without a background."><i class="fas fa-copy"></i> Copy</button>
-                        <button id="xs-export" class="xs-btn" title="Download the figure as an image file"><i class="fas fa-camera"></i> Export</button>
-                    </div>
-
-                    <!-- Left sidebar: project controls -->
-                    <aside class="xs-panel xs-left">
-                        <details open>
-                            <summary><i class="fas fa-vector-square"></i> Section Geometry</summary>
-                            <div class="xs-group">
-                                <div class="xs-field">
-                                    <label for="xs-sec-width">Width</label>
-                                    <input type="number" id="xs-sec-width" class="xs-num" min="500" max="20000" step="50">
-                                    <span class="xs-unit" data-xs-unit>mm</span>
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-sec-length">Length</label>
-                                    <input type="number" id="xs-sec-length" class="xs-num" min="500" max="20000" step="50">
-                                    <span class="xs-unit" data-xs-unit>mm</span>
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-sec-recess-x">Step (length)</label>
-                                    <input type="number" id="xs-sec-recess-x" class="xs-num" min="0" max="2000" step="25">
-                                    <span class="xs-unit" data-xs-unit>mm</span>
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-sec-recess-z">Step (width)</label>
-                                    <input type="number" id="xs-sec-recess-z" class="xs-num" min="0" max="2000" step="25">
-                                    <span class="xs-unit" data-xs-unit>mm</span>
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-sec-subgrade">Subgrade display</label>
-                                    <input type="number" id="xs-sec-subgrade" class="xs-num" min="50" max="2000" step="25">
-                                    <span class="xs-unit" data-xs-unit>mm</span>
-                                </div>
-                                <p class="xs-field-note">Layer heights are to scale. Subgrade thickness is for display only.</p>
-                            </div>
-                        </details>
-
-                        <details open>
-                            <summary><i class="fas fa-video"></i> Camera</summary>
-                            <div class="xs-group">
-                                <div class="xs-field">
-                                    <label for="xs-cam-proj">Projection</label>
-                                    <select id="xs-cam-proj" class="xs-select">
-                                        <option value="ortho">Orthographic</option>
-                                        <option value="persp">Perspective</option>
-                                    </select>
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-cam-az">Azimuth</label>
-                                    <input type="range" id="xs-cam-az" class="xs-range" min="-180" max="180" step="1">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-cam-el">Elevation</label>
-                                    <input type="range" id="xs-cam-el" class="xs-range" min="2" max="88" step="0.5">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-cam-fov">Field of view</label>
-                                    <input type="range" id="xs-cam-fov" class="xs-range" min="15" max="70" step="1">
-                                </div>
-                                <div class="xs-mini-btn-row">
-                                    <button id="xs-cam-iso" class="xs-btn" title="Engineering isometric view"><i class="fas fa-cube"></i> Isometric</button>
-                                    <button id="xs-cam-front" class="xs-btn" title="Front section view"><i class="fas fa-square-full"></i> Front</button>
-                                    <button id="xs-cam-fit" class="xs-btn" title="Fit section in view"><i class="fas fa-expand"></i> Fit</button>
-                                </div>
-                            </div>
-                        </details>
-
-                        <details>
-                            <summary><i class="fas fa-lightbulb"></i> Lighting</summary>
-                            <div class="xs-group">
-                                <div class="xs-field">
-                                    <label for="xs-light-preset">Preset</label>
-                                    <select id="xs-light-preset" class="xs-select">
-                                        <option value="studio">Studio</option>
-                                        <option value="daylight">Daylight</option>
-                                        <option value="softbox">Softbox</option>
-                                        <option value="threepoint">Three-point</option>
-                                    </select>
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-light-key">Key intensity</label>
-                                    <input type="range" id="xs-light-key" class="xs-range" min="0" max="5" step="0.1">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-light-amb">Ambient</label>
-                                    <input type="range" id="xs-light-amb" class="xs-range" min="0" max="3" step="0.1">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-light-az">Light azimuth</label>
-                                    <input type="range" id="xs-light-az" class="xs-range" min="-180" max="180" step="1">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-light-el">Light elevation</label>
-                                    <input type="range" id="xs-light-el" class="xs-range" min="10" max="85" step="1">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-shadow-op">Shadow opacity</label>
-                                    <input type="range" id="xs-shadow-op" class="xs-range" min="0" max="1" step="0.05">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-shadow-soft">Shadow softness</label>
-                                    <input type="range" id="xs-shadow-soft" class="xs-range" min="0" max="12" step="0.5">
-                                </div>
-                                <div class="xs-field">
-                                    <label class="xs-check" for="xs-ground-shadow">
-                                        <input type="checkbox" id="xs-ground-shadow"> Ground shadow
-                                    </label>
-                                </div>
-                            </div>
-                        </details>
-
-                        <details>
-                            <summary><i class="fas fa-fill-drip"></i> Background</summary>
-                            <div class="xs-group">
-                                <div class="xs-field">
-                                    <label for="xs-bg-mode">Mode</label>
-                                    <select id="xs-bg-mode" class="xs-select">
-                                        <option value="white">Publication white</option>
-                                        <option value="color">Custom color</option>
-                                        <option value="transparent">Transparent</option>
-                                    </select>
-                                </div>
-                                <div class="xs-field" id="xs-bg-color-field">
-                                    <label for="xs-bg-color">Color</label>
-                                    <input type="color" id="xs-bg-color" class="xs-color" value="#f1f5f9">
-                                </div>
-                            </div>
-                        </details>
-
-                        <details>
-                            <summary><i class="fas fa-file-export"></i> Export &amp; Copy</summary>
-                            <div class="xs-group">
-                                <div class="xs-field">
-                                    <label for="xs-exp-format">Format</label>
-                                    <select id="xs-exp-format" class="xs-select">
-                                        <option value="png">PNG</option>
-                                        <option value="png-alpha">PNG (transparent)</option>
-                                        <option value="jpeg">JPEG</option>
-                                    </select>
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-exp-size">Resolution</label>
-                                    <select id="xs-exp-size" class="xs-select">
-                                        <option value="1600x1200">1600 × 1200</option>
-                                        <option value="2400x1800" selected>2400 × 1800 (300 dpi @ 8×6 in)</option>
-                                        <option value="3600x2700">3600 × 2700 (600 dpi @ 6×4.5 in)</option>
-                                        <option value="1920x1080">1920 × 1080</option>
-                                        <option value="3840x2160">3840 × 2160</option>
-                                        <option value="custom">Custom…</option>
-                                    </select>
-                                </div>
-                                <div class="xs-field" id="xs-exp-custom" hidden>
-                                    <label>W × H</label>
-                                    <input type="number" id="xs-exp-w" class="xs-num" min="256" max="8192" value="2400" style="width:64px">
-                                    <input type="number" id="xs-exp-h" class="xs-num" min="256" max="8192" value="1800" style="width:64px">
-                                </div>
-                                <p class="xs-subhead">To the clipboard</p>
-                                <div class="xs-mini-btn-row">
-                                    <button id="xs-copy-bg" class="xs-btn" title="Copy a PNG at the resolution above, over the current background (Ctrl+Alt+C)"><i class="fas fa-copy"></i> Copy PNG</button>
-                                    <button id="xs-copy-alpha" class="xs-btn" title="Copy a PNG with a transparent background, whatever the Background panel says"><i class="fas fa-clone"></i> Copy transparent</button>
-                                </div>
-                                <p class="xs-field-note">Copy a PNG to paste into a report or slide. Some apps flatten transparency.</p>
-
-                                <p class="xs-subhead">To a file</p>
-                                <p class="xs-field-note">Set export resolution above. Transparent PNG omits the background.</p>
-                            </div>
-                        </details>
-
-                        <details>
-                            <summary><i class="fas fa-file-signature"></i> Project Info</summary>
-                            <div class="xs-group">
-                                <div class="xs-field"><label for="xs-meta-name" style="flex:0 0 46px">Title</label>
-                                    <input type="text" id="xs-meta-name" class="xs-text" placeholder="FAA Flexible Section A">
-                                </div>
-                                <div class="xs-field"><label for="xs-meta-author" style="flex:0 0 46px">Author</label>
-                                    <input type="text" id="xs-meta-author" class="xs-text" placeholder="Author">
-                                </div>
-                                <textarea id="xs-meta-notes" class="xs-textarea" placeholder="Notes stored in the project file…"></textarea>
-                            </div>
-                        </details>
-                    </aside>
-
-                    <!-- Viewport -->
-                    <div class="xs-viewport" id="xs-viewport">
-                        <canvas id="xs-canvas" aria-label="3D pavement cross-section viewport"></canvas>
-                        <div class="xs-vp-tools">
-                            <button id="xs-vp-copy" class="xs-vp-btn" title="Copy the figure to the clipboard as a PNG (Ctrl+Alt+C)"><i class="fas fa-copy"></i><span>Copy</span></button>
-                            <button id="xs-vp-copy-alpha" class="xs-vp-btn xs-vp-btn--icon" title="Copy as a PNG with a transparent background" aria-label="Copy as a PNG with a transparent background"><i class="fas fa-clone"></i></button>
-                        </div>
-                        <div class="xs-hud" id="xs-hud">—</div>
-                        <div class="xs-hud-right" id="xs-hud-right">orbit: drag · zoom: wheel · pan: right-drag · select: click layer</div>
-                    </div>
-
-                    <!-- Right sidebar: material editor -->
-                    <aside class="xs-panel xs-right">
-                        <span class="xs-selected-layer-tag" id="xs-sel-tag">No layer selected</span>
-                        <details open>
-                            <summary><i class="fas fa-swatchbook"></i> Material Library</summary>
-                            <div class="xs-group">
-                                <div class="xs-mat-grid" id="xs-mat-grid"></div>
-                            </div>
-                        </details>
-                        <details open>
-                            <summary><i class="fas fa-sliders-h"></i> Material Properties</summary>
-                            <div class="xs-group">
-                                <div class="xs-field">
-                                    <label for="xs-mat-tint">Tint</label>
-                                    <input type="color" id="xs-mat-tint" class="xs-color" value="#ffffff">
-                                    <button class="xs-icon-btn" id="xs-mat-tint-reset" title="Reset tint"><i class="fas fa-eraser"></i></button>
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-mat-bright">Brightness</label>
-                                    <input type="range" id="xs-mat-bright" class="xs-range" min="0.5" max="1.5" step="0.01">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-mat-rough">Roughness</label>
-                                    <input type="range" id="xs-mat-rough" class="xs-range" min="0.05" max="1" step="0.01">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-mat-scale">Texture scale</label>
-                                    <input type="range" id="xs-mat-scale" class="xs-range" min="0.25" max="4" step="0.05">
-                                </div>
-                                <div class="xs-field">
-                                    <label for="xs-mat-normal">Relief strength</label>
-                                    <input type="range" id="xs-mat-normal" class="xs-range" min="0" max="2.5" step="0.05">
-                                </div>
-                                <div class="xs-mini-btn-row">
-                                    <button id="xs-mat-reset" class="xs-btn"><i class="fas fa-rotate-left"></i> Reset material</button>
-                                </div>
-                                <p class="xs-field-note">The same material settings reproduce the same texture.</p>
-                            </div>
-                        </details>
-                    </aside>
-
-                    <!-- Bottom: layer manager -->
-                    <div class="xs-layers">
-                        <div class="xs-layers-head">
-                            <h3><i class="fas fa-bars-staggered"></i> Layer Structure</h3>
-                            <span class="xs-layers-total" id="xs-layers-total"></span>
-                            <span class="xs-spacer"></span>
-                            <button id="xs-add-layer" class="xs-btn"><i class="fas fa-plus"></i> Add layer</button>
-                        </div>
-                        <div class="xs-layer-rows" id="xs-layer-rows"></div>
-                    </div>
-
+                <button type="button" id="xs-cam-fit" class="wb-btn" title="Fit section in view">Fit</button>
+                <span class="wb-sep"></span>
+                <div class="wb-seg xs-units" role="group" aria-label="Units" title="Which system every thickness and dimension is given in. Switching re-rounds them to the designation the other system uses, the way a specification does: a 75 mm lift is a 3 in lift, 100 mm is 4 in, 150 mm is 6 in. The figure is then drawn at exactly that size.">
+                    <button type="button" id="xs-units-si" class="wb-btn is-active" aria-pressed="true">SI</button>
+                    <button type="button" id="xs-units-en" class="wb-btn" aria-pressed="false">English</button>
                 </div>
+                <span class="wb-sep"></span>
+                <button type="button" id="xs-vp-copy" class="wb-btn" title="Copy the figure to the clipboard as a PNG (Ctrl+Alt+C)">Copy</button>
+                <button type="button" id="xs-vp-copy-alpha" class="wb-btn" title="Copy as a PNG with a transparent background">Copy clear</button>
+                <button type="button" id="xs-export" class="wb-btn" title="Download the figure at the size set under Export">Image</button>
             </div>
         </section>
 
-    </div>
+        <aside class="wb-panel" aria-label="Section settings">
+            <div class="wb-panelbody xs-panel">
+                <section class="wb-sec" data-wb="layers">
+                    <h2>Layers <span class="xs-layers-total" id="xs-layers-total"></span></h2>
+                    <div class="xs-bar">
+                        <select id="xs-template" class="wb-select" title="Section templates" aria-label="Section templates">
+    <option value="" disabled selected>Templates…</option>
+</select>
+                        <button type="button" id="xs-add-layer" class="wb-btn"><i class="fas fa-plus"></i> Add layer</button>
+                        <button type="button" id="xs-reset" class="wb-ico" title="Reset to the default section" aria-label="Reset to the default section"><i class="fas fa-history"></i></button>
+                    </div>
+                    <div class="xs-layer-rows" id="xs-layer-rows"></div>
+                </section>
+                <p class="xs-selected-layer-tag" id="xs-sel-tag" data-wb="material">No layer selected</p>
+        <details class="wb-sec" data-wb="material" open>
+            <summary class="wb-h">Library</summary>
+            <div class="xs-group">
+                <div class="xs-mat-grid" id="xs-mat-grid"></div>
+            </div>
+        </details>
+        <details class="wb-sec" data-wb="material" open>
+            <summary class="wb-h">Properties</summary>
+            <div class="xs-group">
+                <div class="xs-field">
+                    <label for="xs-mat-tint">Tint</label>
+                    <input type="color" id="xs-mat-tint" class="xs-color" value="#ffffff">
+                    <button class="xs-icon-btn" id="xs-mat-tint-reset" title="Reset tint"><i class="fas fa-eraser"></i></button>
+                </div>
+                <div class="xs-field">
+                    <label for="xs-mat-bright">Brightness</label>
+                    <input type="range" id="xs-mat-bright" class="xs-range" min="0.5" max="1.5" step="0.01">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-mat-rough">Roughness</label>
+                    <input type="range" id="xs-mat-rough" class="xs-range" min="0.05" max="1" step="0.01">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-mat-scale">Texture scale</label>
+                    <input type="range" id="xs-mat-scale" class="xs-range" min="0.25" max="4" step="0.05">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-mat-normal">Relief strength</label>
+                    <input type="range" id="xs-mat-normal" class="xs-range" min="0" max="2.5" step="0.05">
+                </div>
+                <div class="xs-mini-btn-row">
+                    <button id="xs-mat-reset" class="xs-btn">Reset material</button>
+                </div>
+                <p class="xs-field-note">The same material settings reproduce the same texture.</p>
+            </div>
+        </details>
+        <details class="wb-sec" data-wb="geometry" open>
+            <summary class="wb-h">Section</summary>
+            <div class="xs-group">
+                <div class="xs-field">
+                    <label for="xs-sec-width">Width</label>
+                    <input type="number" id="xs-sec-width" class="xs-num" min="500" max="20000" step="50">
+                    <span class="xs-unit" data-xs-unit>mm</span>
+                </div>
+                <div class="xs-field">
+                    <label for="xs-sec-length">Length</label>
+                    <input type="number" id="xs-sec-length" class="xs-num" min="500" max="20000" step="50">
+                    <span class="xs-unit" data-xs-unit>mm</span>
+                </div>
+                <div class="xs-field">
+                    <label for="xs-sec-recess-x">Step (length)</label>
+                    <input type="number" id="xs-sec-recess-x" class="xs-num" min="0" max="2000" step="25">
+                    <span class="xs-unit" data-xs-unit>mm</span>
+                </div>
+                <div class="xs-field">
+                    <label for="xs-sec-recess-z">Step (width)</label>
+                    <input type="number" id="xs-sec-recess-z" class="xs-num" min="0" max="2000" step="25">
+                    <span class="xs-unit" data-xs-unit>mm</span>
+                </div>
+                <div class="xs-field">
+                    <label for="xs-sec-subgrade">Subgrade display</label>
+                    <input type="number" id="xs-sec-subgrade" class="xs-num" min="50" max="2000" step="25">
+                    <span class="xs-unit" data-xs-unit>mm</span>
+                </div>
+                <p class="xs-field-note">Layer heights are to scale. Subgrade thickness is for display only.</p>
+            </div>
+        </details>
+        <details class="wb-sec" data-wb="geometry" open>
+            <summary class="wb-h">Project</summary>
+            <div class="xs-group">
+                <div class="xs-field"><label for="xs-meta-name" style="flex:0 0 46px">Title</label>
+                    <input type="text" id="xs-meta-name" class="xs-text" placeholder="FAA Flexible Section A">
+                </div>
+                <div class="xs-field"><label for="xs-meta-author" style="flex:0 0 46px">Author</label>
+                    <input type="text" id="xs-meta-author" class="xs-text" placeholder="Author">
+                </div>
+                <textarea id="xs-meta-notes" class="xs-textarea" placeholder="Notes stored in the project file…"></textarea>
+            </div>
+        </details>
+        <details class="wb-sec" data-wb="scene" open>
+            <summary class="wb-h">Camera</summary>
+            <div class="xs-group">
+                <div class="xs-field">
+                    <label for="xs-cam-proj">Projection</label>
+                    <select id="xs-cam-proj" class="xs-select">
+                        <option value="ortho">Orthographic</option>
+                        <option value="persp">Perspective</option>
+                    </select>
+                </div>
+                <div class="xs-field">
+                    <label for="xs-cam-az">Azimuth</label>
+                    <input type="range" id="xs-cam-az" class="xs-range" min="-180" max="180" step="1">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-cam-el">Elevation</label>
+                    <input type="range" id="xs-cam-el" class="xs-range" min="2" max="88" step="0.5">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-cam-fov">Field of view</label>
+                    <input type="range" id="xs-cam-fov" class="xs-range" min="15" max="70" step="1">
+                </div>
+            </div>
+        </details>
+        <details class="wb-sec" data-wb="scene" open>
+            <summary class="wb-h">Lighting</summary>
+            <div class="xs-group">
+                <div class="xs-field">
+                    <label for="xs-light-preset">Preset</label>
+                    <select id="xs-light-preset" class="xs-select">
+                        <option value="studio">Studio</option>
+                        <option value="daylight">Daylight</option>
+                        <option value="softbox">Softbox</option>
+                        <option value="threepoint">Three-point</option>
+                    </select>
+                </div>
+                <div class="xs-field">
+                    <label for="xs-light-key">Key intensity</label>
+                    <input type="range" id="xs-light-key" class="xs-range" min="0" max="5" step="0.1">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-light-amb">Ambient</label>
+                    <input type="range" id="xs-light-amb" class="xs-range" min="0" max="3" step="0.1">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-light-az">Light azimuth</label>
+                    <input type="range" id="xs-light-az" class="xs-range" min="-180" max="180" step="1">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-light-el">Light elevation</label>
+                    <input type="range" id="xs-light-el" class="xs-range" min="10" max="85" step="1">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-shadow-op">Shadow opacity</label>
+                    <input type="range" id="xs-shadow-op" class="xs-range" min="0" max="1" step="0.05">
+                </div>
+                <div class="xs-field">
+                    <label for="xs-shadow-soft">Shadow softness</label>
+                    <input type="range" id="xs-shadow-soft" class="xs-range" min="0" max="12" step="0.5">
+                </div>
+                <div class="xs-field">
+                    <label class="xs-check" for="xs-ground-shadow">
+                        <input type="checkbox" id="xs-ground-shadow"> Ground shadow
+                    </label>
+                </div>
+            </div>
+        </details>
+        <details class="wb-sec" data-wb="scene" open>
+            <summary class="wb-h">Background</summary>
+            <div class="xs-group">
+                <div class="xs-field">
+                    <label for="xs-bg-mode">Mode</label>
+                    <select id="xs-bg-mode" class="xs-select">
+                        <option value="studio">Studio</option>
+                                        <option value="white">Publication white</option>
+                        <option value="color">Custom color</option>
+                        <option value="transparent">Transparent</option>
+                    </select>
+                </div>
+                <div class="xs-field" id="xs-bg-color-field">
+                    <label for="xs-bg-color">Color</label>
+                    <input type="color" id="xs-bg-color" class="xs-color" value="#f1f5f9">
+                </div>
+            </div>
+        </details>
+        <details class="wb-sec" data-wb="export" open>
+            <summary class="wb-h">Figure</summary>
+            <div class="xs-group">
+                <div class="xs-field">
+                    <label for="xs-exp-format">Format</label>
+                    <select id="xs-exp-format" class="xs-select">
+                        <option value="png">PNG</option>
+                        <option value="png-alpha">PNG (transparent)</option>
+                        <option value="jpeg">JPEG</option>
+                    </select>
+                </div>
+                <div class="xs-field">
+                    <label for="xs-exp-size">Resolution</label>
+                    <select id="xs-exp-size" class="xs-select">
+                        <option value="1600x1200">1600 × 1200</option>
+                        <option value="2400x1800" selected>2400 × 1800 (300 dpi @ 8×6 in)</option>
+                        <option value="3600x2700">3600 × 2700 (600 dpi @ 6×4.5 in)</option>
+                        <option value="1920x1080">1920 × 1080</option>
+                        <option value="3840x2160">3840 × 2160</option>
+                        <option value="custom">Custom…</option>
+                    </select>
+                </div>
+                <div class="xs-field" id="xs-exp-custom" hidden>
+                    <label>W × H</label>
+                    <input type="number" id="xs-exp-w" class="xs-num" min="256" max="8192" value="2400" style="width:64px">
+                    <input type="number" id="xs-exp-h" class="xs-num" min="256" max="8192" value="1800" style="width:64px">
+                </div>
+                <p class="xs-subhead">To the clipboard</p>
+                <div class="xs-mini-btn-row">
+                    <button type="button" id="xs-copy" class="xs-btn xs-btn--primary" title="Copy the figure to the clipboard as a PNG (Ctrl+Alt+C)"><i class="fas fa-copy"></i> Copy figure</button>
+                    <button id="xs-copy-bg" class="xs-btn" title="Copy a PNG at the resolution above, over the current background (Ctrl+Alt+C)"><i class="fas fa-copy"></i> Copy PNG</button>
+                    <button id="xs-copy-alpha" class="xs-btn" title="Copy a PNG with a transparent background, whatever the Background panel says"><i class="fas fa-clone"></i> Copy transparent</button>
+                </div>
+                <p class="xs-field-note">Copy a PNG to paste into a report or slide. Some apps flatten transparency.</p>
 
-    <div class="xs-toast-wrap" id="xs-toast-wrap"></div>
+                <p class="xs-subhead">To a file</p>
+                <p class="xs-field-note">Set export resolution above. Transparent PNG omits the background.</p>
+            </div>
+        </details>
+            </div>
+        </aside>
+    </main>
 
-    <!-- App -->
-    <script type="module" src="app.js"></script>
+    <footer class="wb-foot">
+        <span id="xs-hud-right">Drag to orbit &middot; wheel to zoom &middot; right-drag to pan &middot; click a layer to select it</span>
+        <span>18 materials &middot; true to scale &middot; v1.2</span>
+    </footer>
+</div>
 
-    <!-- Site scripts -->
-    <script src="../../assets/js/theme-toggle.js"></script>
+<div class="xs-toast-wrap" id="xs-toast-wrap"></div>
+
+<script type="module" src="app.js"></script>
+<script src="../../assets/js/theme-toggle.js"></script>
+<script src="../shared/workbench.js"></script>
 </body>
 </html>

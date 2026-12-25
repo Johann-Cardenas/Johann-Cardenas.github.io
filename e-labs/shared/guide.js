@@ -88,7 +88,7 @@
       open.id = "open-library";
       open.textContent = "Course overview";
       open.onclick = home.onclick;
-      document.querySelector(".top-links").prepend(open);
+      document.querySelector(".top-tabs").prepend(open);
       const overview = document.createElement("main");
       overview.id = "course-overview";
       overview.hidden = true;

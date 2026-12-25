@@ -1,49 +1,90 @@
 /* ============================================================
-   Gear3D — full window
-   ------------------------------------------------------------
-   The workbench is the page, as in Cutline (its DECISIONS D41):
-   no site header, nav or footer. One slim bar carries the way
-   back, the name and the badges, and the site's theme button sits
-   at its right end instead of floating over the panels.
-
-   On a desktop-sized window (wider than 1100px, the app's own
-   desktop band, and at least 620px tall) the workspace fills what
-   is left of the window and every panel scrolls inside itself, so
-   the page never scrolls. Tablets and phones keep the responsive
-   ladder in styles.css, where scrolling the page is the point.
+   Gear3D on the E-Labs workbench standard (../shared/workbench.css).
+   One stage, one panel; the header tabs choose what the panel shows.
 
    This file is separate from styles.css because the CEE 406 port
    (CEE-406/scripts/port-gear3d/port-css.mjs) rewrites styles.css with
    asserted match counts; page layout does not belong in the port.
    ============================================================ */
-
-/* ---------- the page frame ---------- */
-.Gear3D #page-wrapper, .Gear3D #main { padding: 0; margin: 0; }
-.Gear3D #main { position: relative; }
-.Gear3D .g3-app { max-width: none; margin: 0; padding: 0 .75rem .6rem; }
-
-/* ---------- the title block is the bar ---------- */
-.Gear3D .g3-app .app-header { padding: .5rem 3.1rem .5rem 0; }
-
-/* the site's floating theme button would sit on a panel; park it in the bar */
-.Gear3D .theme-toggle {
-    position: absolute; top: 20px; right: .75rem; bottom: auto;
-    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
+body.Gear3D.wb {
+  --g3-datum: var(--wb-accent); --g3-datum-hover: var(--wb-accent-ink); --g3-datum-glow: color-mix(in srgb, var(--wb-accent) 24%, transparent);
+  --g3-mono: var(--wb-font); --g3-sans: var(--wb-font);
+  --g3-ink: var(--wb-ink); --g3-paper: var(--wb-bg2); --g3-surface: var(--wb-bg2); --g3-surface-2: var(--wb-bg3); --g3-inset: var(--wb-bg3);
+  --g3-graphite: var(--wb-ink2); --g3-muted: var(--wb-ink3); --g3-rule: var(--wb-line); --g3-rule-strong: var(--wb-line); --g3-shadow: var(--wb-shadow);
+  --g3-warn: var(--wb-warn);
 }
-.Gear3D .theme-toggle:hover { transform: none; }
+.Gear3D .g3-app { max-width: none; margin: 0; padding: 0; }
 
-/* ---------- desktop: the workspace fills the window ---------- */
-@media (min-width: 1101px) and (min-height: 620px) {
-    .Gear3D .g3-app {
-        display: flex; flex-direction: column;
-        height: 100vh;
-        height: 100dvh;
-    }
-    .Gear3D .g3-app > .app-header { flex: none; }
+/* ---------- the stage: the figure on studio grey ----------
+   The figure is drawn on publication white, which is also what an export
+   carries. Multiplying it over the stage shows the studio grey without
+   changing a pixel of the figure. It stays light in the dark theme, because
+   annotation contrast is set by the figure and not by the page. */
+.Gear3D .g3-figure { display: block; border: 0; border-radius: 0; box-shadow: none; padding: 0; background: linear-gradient(#eef0f3, #dfe2e6); }
+.Gear3D .g3-figure > .g3-viewport { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: none; }
+.Gear3D .g3-viewport canvas { mix-blend-mode: multiply; }
+.Gear3D .g3-overlay text { font-family: var(--wb-font); }
+.Gear3D .wb-title b { color: #17212b; }
+.Gear3D .wb-title span { color: #4d5b6a; }
+.Gear3D .wb-title b span { color: inherit; font-size: inherit; }
+.Gear3D .wb-title .g3-tb-flag { font: 600 10.5px/1 var(--wb-font); letter-spacing: .04em; vertical-align: 2px; }
+/* four panes carry their own names, in the corner the title would cover */
+.Gear3D .wb-stage:has(.is-quad) .wb-title { display: none; }
 
-    .Gear3D .g3-studio {
-        flex: 1 1 0; min-height: 0; margin-top: 0; gap: .5rem;
-        grid-template-rows: auto minmax(0, 1fr) auto;
-    }
-    .Gear3D .g3-panel, .Gear3D .g3-figure { min-height: 0; }
+/* ---------- panel ---------- */
+.Gear3D .g3-panel { border: 0; border-radius: 0; background: none; box-shadow: none; max-height: none; padding: 0; }
+.Gear3D .g3-panel .g3-group { padding: 0; }
+.Gear3D .g3-field { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 0 7px; min-height: 28px; }
+.Gear3D .g3-field > label { font-size: 12.5px; color: var(--wb-ink2); }
+.Gear3D .g3-field > .g3-check { grid-column: 1 / -1; color: var(--wb-ink); }
+.Gear3D .g3-field > :is(.g3-select, .g3-text) { grid-column: 2 / -1; width: 100%; max-width: none; }
+.Gear3D .g3-field > .g3-range { width: 100%; grid-column: 2; }
+.Gear3D .g3-field > .g3-range:last-child { grid-column: 2 / -1; }
+.Gear3D .g3-field > .g3-num { width: 100%; }
+.Gear3D .g3-field > .g3-num--tiny { width: 62px; }
+.Gear3D .g3-field > .g3-color { justify-self: start; width: 34px; height: 26px; }
+.Gear3D .g3-field > output { min-width: 34px; text-align: right; font-size: 12px; }
+.Gear3D #g3-exp-custom { grid-template-columns: 104px 1fr 1fr; }
+.Gear3D #g3-exp-custom .g3-num--tiny { width: 100%; }
+.Gear3D .g3-app :is(.g3-select, .g3-text, .g3-num, .g3-textarea) { font: 400 12.5px/1.4 var(--wb-font); padding: 5px 8px; border: 1px solid var(--wb-line); border-radius: 6px; background-color: var(--wb-bg2); color: var(--wb-ink); }
+.Gear3D .g3-app .g3-select { padding-right: 24px; }
+.Gear3D .g3-app .g3-textarea { width: 100%; margin-top: 4px; }
+.Gear3D .g3-app :is(.g3-note, .g3-report, .g3-meta, .g3-badge-assumed, .g3-badge-modified, .g3-source, .g3-gearname-prose, .g3-dimrow) { font-size: 12px; line-height: 1.5; }
+.Gear3D .g3-app .g3-meta { margin-top: 10px; }
+.Gear3D .g3-app .g3-badge-assumed { border-left-width: 3px; border-radius: 0 5px 5px 0; background: var(--wb-warn-bg); padding: 6px 9px; }
+body.Gear3D .g3-app .g3-btn { font: 400 12.5px/1.3 var(--wb-font); padding: 5px 10px; border: 1px solid var(--wb-line); border-radius: 6px; }
+body.Gear3D .g3-app .g3-btn > i { display: none; }
+body.Gear3D .g3-app .g3-btn:is(.is-on, .is-active) { background: var(--wb-accent-bg) !important; border-color: var(--wb-accent); color: var(--wb-accent-ink) !important; }
+.Gear3D .g3-mini-row { gap: 6px; }
+.Gear3D .g3-quick { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+.Gear3D .g3-body-presets { display: flex; gap: 6px; margin: 8px 0 6px; }
+
+/* the view and unit pairs in the toolbar keep their own classes for main.js */
+body.Gear3D .wb-views :is(.g3-vtab, .g3-uswitch) { background: var(--wb-bg2) !important; color: var(--wb-ink) !important; border: 1px solid var(--wb-line) !important; box-shadow: none; }
+body.Gear3D .wb-views :is(.g3-vtab, .g3-uswitch).is-active { background: var(--wb-accent-bg) !important; border-color: var(--wb-accent) !important; color: var(--wb-accent-ink) !important; }
+body.Gear3D .wb-views .is-on { background: var(--wb-accent-bg); border-color: var(--wb-accent); color: var(--wb-accent-ink) !important; }
+
+/* structure tree */
+.Gear3D .g3-tree-total { font: 500 11.5px/1.4 var(--wb-font); font-stretch: 100%; letter-spacing: 0; text-transform: none; color: var(--wb-ink2); }
+.Gear3D .g3-tree { overflow: visible; min-height: 0; max-height: none; padding: 0; margin: 0 -16px; }
+.Gear3D .g3-node { font-size: 12.5px; padding-block: 5px; padding-right: 16px; }
+.Gear3D .g3-node:not([data-depth]), .Gear3D .g3-node[data-depth='0'] { padding-left: 14px; }
+.Gear3D .g3-node .g3-node-tag { font-size: 11.5px; }
+.Gear3D .g3-node.is-selected { background: var(--wb-accent-bg); border-left-color: var(--wb-accent); }
+.Gear3D .g3-node.is-selected .g3-node-tag { color: var(--wb-accent-ink); }
+.Gear3D .g3-props { max-height: none; overflow: visible; margin: 12px -16px 0; padding: 14px 16px 0; border-top: 1px solid var(--wb-line2); }
+.Gear3D .g3-props h4 { font: 600 13px/1.4 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink); }
+
+/* footer: the status line, on one row */
+.Gear3D .g3-status { grid-area: auto; display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 16px; border: 0; border-top: 1px solid var(--wb-line); border-radius: 0; font-size: 11px; color: var(--wb-ink3); }
+.Gear3D .g3-status > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.Gear3D .g3-status .g3-hud { display: inline; position: static; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; color: inherit; font: inherit; letter-spacing: 0; }
+
+/* catalog */
+.Gear3D .g3-modal { font-family: var(--wb-font); }
+.Gear3D .g3-modal-head h2 { font: 750 18px/1.35 var(--wb-font); font-stretch: 112%; letter-spacing: .02em; }
+
+@media (max-width: 1180px) { .Gear3D .g3-status > span:last-child { display: none; } }
+@media (max-width: 719.98px), (max-width: 1180px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) {
+  .Gear3D .g3-status { display: none; }
 }

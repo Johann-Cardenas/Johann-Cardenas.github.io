@@ -28,9 +28,9 @@
             </style>
     <script>
         (function() {
-            var theme = localStorage.getItem('asphera-theme') || 'dark';
+            var theme = 'light';
+            try { theme = localStorage.getItem('theme-preference') || theme; } catch (e) { /* no storage */ }
             document.documentElement.setAttribute('data-theme', theme);
-            localStorage.setItem('theme-preference', theme);
         })();
     </script>
     <title>Asphera | Pavement Response Visualizer</title>
@@ -156,7 +156,7 @@
 
         /* ==================== BASE ==================== */
         body { margin:0; padding:0; background:var(--asp-bg); color:var(--asp-text);
-               font-family:'Source Sans Pro',-apple-system,sans-serif; -webkit-font-smoothing:antialiased; }
+               font-family:'Archivo, Segoe UI, sans-serif',-apple-system,sans-serif; -webkit-font-smoothing:antialiased; }
         .asphera-app { max-width:1480px; margin:0 auto; padding:0 1.5rem 3rem; min-height:100vh; }
 
         /* ==================== HEADER ==================== */
@@ -1942,9 +1942,11 @@
     }
 }
 </style>
+<link rel="stylesheet" href="../shared/workbench.css" />
 <link rel="stylesheet" href="fullwindow.css" />
+<link rel="preload" href="../road-bike/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
 </head>
-<body class="asphera">
+<body class="asphera wb">
     <!-- Accessibility: Skip Link -->
     <!-- Scroll Progress Indicator -->
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
@@ -2012,7 +2014,7 @@
                 <div class="shortcut-keys"><span class="kbd">?</span></div>
             </div>
             <div class="shortcut-row">
-                <span class="shortcut-label">Back to modules</span>
+                <span class="shortcut-label">Back to the sections</span>
                 <div class="shortcut-keys"><span class="kbd">Esc</span></div>
             </div>
         </div>
@@ -2069,341 +2071,117 @@
     </div>
 </div>
 
-<div id="page-wrapper">
-    <!-- APP SHELL -->
-    <div class="asphera-app" id="main-content" tabindex="-1">
-        <header class="app-header">
-            <nav class="header-nav">
-                <a href="../../E-Labs.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to E-Labs</a>
-                <div class="header-badges">
-                    <button type="button" class="about-btn" id="about-btn" aria-label="About Asphera"><i class="fas fa-info-circle"></i> About</button>
-                    <span class="header-badge"><i class="fas fa-layer-group"></i> <span id="hdr-struct-count">1</span> Structure</span>
-                    <span class="header-badge"><i class="fas fa-code-branch"></i> v1.0</span>
-                </div>
-            </nav>
-            <div class="header-content">
-                <h1><span class="asphera-icon"><i class="fas fa-road"></i></span><span>A<span class="highlight">spher</span>a</span></h1>
-                <p class="tagline">Interactive 3D Pavement Response Visualizer</p>
-            </div>
-        </header>
-
-        <!-- BREADCRUMB NAVIGATION -->
-        <nav class="breadcrumb-nav" id="breadcrumb-nav">
-            <span class="breadcrumb-item clickable" onclick="navigateTo('modules')"><i class="fas fa-th-large"></i> Modules</span>
+<div class="wb-app asphera-app" id="main-content" tabindex="-1">
+    <header class="wb-top">
+        <nav class="wb-tabs" aria-label="Views">
+            <button data-tab="structures" data-stage>Sections</button>
+            <button data-tab="section" data-stage disabled>Cross-section</button>
+            <button data-tab="field" data-stage disabled>3D field</button>
+            <button data-tab="profiles" data-stage disabled>Profiles</button>
         </nav>
-
-        <!-- MODULE SELECTOR — LANDING PAGE -->
-        <section id="module-section" class="module-section">
-
-            <!-- Animated mesh background -->
-            <div class="landing-mesh-bg" aria-hidden="true">
-                <canvas id="fem-mesh-canvas"></canvas>
-                <div class="landing-orb orb-1"></div>
-                <div class="landing-orb orb-2"></div>
-                <div class="landing-orb orb-3"></div>
-            </div>
-
-            <!-- Hero intro -->
-            <div class="landing-hero">
-                <div class="landing-hero-badge">
-                    <span class="badge-dot"></span>
-                    <span>New Release</span>
-                </div>
-                <h2><span class="hero-plain">Explore </span><span class="hero-gradient">Finite Element</span><span class="hero-plain"> Analysis</span></h2>
-                <p class="landing-hero-sub">Choose a module, then select a pavement to view responses, strain profiles and contours.</p>
-
-                <!-- Live stats -->
-                <div class="landing-stats">
-                    <div class="landing-stat">
-                        <span class="landing-stat-value">2</span>
-                        <span class="landing-stat-label">Modules</span>
-                    </div>
-                    <div class="landing-stat">
-                        <span class="landing-stat-value">4</span>
-                        <span class="landing-stat-label">Structures</span>
-                    </div>
-                    <div class="landing-stat">
-                        <span class="landing-stat-value">144k</span>
-                        <span class="landing-stat-label">FE Nodes</span>
-                    </div>
-                    <div class="landing-stat">
-                        <span class="landing-stat-value">6</span>
-                        <span class="landing-stat-label">Response Fields</span>
-                    </div>
-                    <div class="landing-stat">
-                        <span class="landing-stat-value">18</span>
-                        <span class="landing-stat-label">Timesteps</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section divider -->
-            <div class="landing-divider">
-                <span class="landing-divider-text"><i class="fas fa-cubes"></i> Available Modules</span>
-            </div>
-
-            <!-- Module cards -->
-            <div class="module-grid" id="module-grid">
-                <!-- Highway -->
-                <div class="module-card highway card-enter" onclick="openModule('highway')">
-                    <div class="module-card-mesh" aria-hidden="true">
-                        <svg viewBox="0 0 400 300" fill="none"><g stroke="currentColor" stroke-width="0.4" opacity="0.5">
-                            <path d="M0,0L50,25L0,50Z"/><path d="M0,0L50,25L100,0Z"/><path d="M100,0L50,25L100,50Z"/><path d="M100,0L150,25L100,50Z"/>
-                            <path d="M100,0L150,25L200,0Z"/><path d="M200,0L150,25L200,50Z"/><path d="M200,0L250,25L200,50Z"/><path d="M200,0L250,25L300,0Z"/>
-                            <path d="M300,0L250,25L300,50Z"/><path d="M300,0L350,25L300,50Z"/><path d="M300,0L350,25L400,0Z"/>
-                            <path d="M0,50L50,25L50,75Z"/><path d="M0,50L50,75L0,100Z"/><path d="M50,75L100,50L100,100Z"/><path d="M50,75L0,100L100,100Z"/>
-                            <path d="M100,50L150,25L150,75Z"/><path d="M100,50L150,75L100,100Z"/><path d="M150,75L200,50L200,100Z"/><path d="M150,75L100,100L200,100Z"/>
-                            <path d="M200,50L250,25L250,75Z"/><path d="M200,50L250,75L200,100Z"/><path d="M250,75L300,50L300,100Z"/><path d="M250,75L200,100L300,100Z"/>
-                            <path d="M300,50L350,25L350,75Z"/><path d="M300,50L350,75L300,100Z"/><path d="M350,75L400,50L400,100Z"/><path d="M350,75L300,100L400,100Z"/>
-                            <path d="M0,100L50,75L50,125Z"/><path d="M0,100L50,125L0,150Z"/><path d="M50,125L100,100L100,150Z"/><path d="M50,125L0,150L100,150Z"/>
-                            <path d="M100,100L150,75L150,125Z"/><path d="M100,100L150,125L100,150Z"/><path d="M150,125L200,100L200,150Z"/><path d="M150,125L100,150L200,150Z"/>
-                            <path d="M200,100L250,75L250,125Z"/><path d="M200,100L250,125L200,150Z"/><path d="M250,125L300,100L300,150Z"/><path d="M250,125L200,150L300,150Z"/>
-                            <path d="M300,100L350,75L350,125Z"/><path d="M300,100L350,125L300,150Z"/><path d="M350,125L400,100L400,150Z"/><path d="M350,125L300,150L400,150Z"/>
-                            <path d="M0,150L50,125L50,175Z"/><path d="M0,150L50,175L0,200Z"/><path d="M50,175L100,150L100,200Z"/><path d="M50,175L0,200L100,200Z"/>
-                            <path d="M100,150L150,125L150,175Z"/><path d="M100,150L150,175L100,200Z"/><path d="M150,175L200,150L200,200Z"/><path d="M150,175L100,200L200,200Z"/>
-                            <path d="M200,150L250,125L250,175Z"/><path d="M200,150L250,175L200,200Z"/><path d="M250,175L300,150L300,200Z"/><path d="M250,175L200,200L300,200Z"/>
-                            <path d="M300,150L350,125L350,175Z"/><path d="M300,150L350,175L300,200Z"/><path d="M350,175L400,150L400,200Z"/><path d="M350,175L300,200L400,200Z"/>
-                            <path d="M0,200L50,175L50,225Z"/><path d="M0,200L50,225L0,250Z"/><path d="M50,225L100,200L100,250Z"/><path d="M100,200L150,175L150,225Z"/>
-                            <path d="M100,200L150,225L100,250Z"/><path d="M150,225L200,200L200,250Z"/><path d="M200,200L250,175L250,225Z"/><path d="M200,200L250,225L200,250Z"/>
-                            <path d="M250,225L300,200L300,250Z"/><path d="M300,200L350,175L350,225Z"/><path d="M300,200L350,225L300,250Z"/><path d="M350,225L400,200L400,250Z"/>
-                        </g></svg>
-                    </div>
-                    <div class="module-card-accent"></div>
-                    <div class="module-card-body">
-                        <div class="module-icon-row">
-                            <div class="module-icon highway-icon"><i class="fas fa-road"></i></div>
-                            <div class="module-meta">
-                                <span class="module-name">Highway Pavements</span>
-                                <span class="module-subtitle">Flexible pavement structures</span>
-                            </div>
-                        </div>
-                        <p class="module-desc">Explore dynamic finite element analysis results for highway pavement structures under heavy commercial vehicle loading. Includes full 3D response fields, depth profiles, and cross-section contours.</p>
-                        <div class="module-features">
-                            <span class="module-feature-chip"><i class="fas fa-layer-group"></i> Multi-layer</span>
-                            <span class="module-feature-chip"><i class="fas fa-cube"></i> 3D Response</span>
-                            <span class="module-feature-chip"><i class="fas fa-chart-line"></i> Depth Profiles</span>
-                            <span class="module-feature-chip"><i class="fas fa-th"></i> Contour Maps</span>
-                        </div>
-                        <div class="module-footer">
-                            <div class="module-stats">
-                                <span class="module-stat"><i class="fas fa-folder-open"></i> 4 Structures</span>
-                                <span class="module-stat"><i class="fas fa-database"></i> 144k Nodes</span>
-                                <span class="module-stat"><i class="fas fa-clock"></i> 18 Timesteps</span>
-                            </div>
-                            <span class="module-arrow"><i class="fas fa-arrow-right"></i></span>
-                        </div>
-                    </div>
-                </div>
-                <!-- Airfield -->
-                <div class="module-card airfield card-enter">
-                    <div class="module-card-mesh" aria-hidden="true">
-                        <svg viewBox="0 0 400 300" fill="none"><g stroke="currentColor" stroke-width="0.4" opacity="0.5">
-                            <path d="M0,0L50,25L0,50Z"/><path d="M0,0L50,25L100,0Z"/><path d="M100,0L50,25L100,50Z"/><path d="M100,0L150,25L100,50Z"/>
-                            <path d="M100,0L150,25L200,0Z"/><path d="M200,0L150,25L200,50Z"/><path d="M200,0L250,25L200,50Z"/><path d="M200,0L250,25L300,0Z"/>
-                            <path d="M300,0L250,25L300,50Z"/><path d="M300,0L350,25L300,50Z"/><path d="M300,0L350,25L400,0Z"/>
-                            <path d="M0,50L50,25L50,75Z"/><path d="M0,50L50,75L0,100Z"/><path d="M50,75L100,50L100,100Z"/><path d="M50,75L0,100L100,100Z"/>
-                            <path d="M100,50L150,25L150,75Z"/><path d="M100,50L150,75L100,100Z"/><path d="M150,75L200,50L200,100Z"/><path d="M150,75L100,100L200,100Z"/>
-                            <path d="M200,50L250,25L250,75Z"/><path d="M200,50L250,75L200,100Z"/><path d="M250,75L300,50L300,100Z"/><path d="M250,75L200,100L300,100Z"/>
-                            <path d="M300,50L350,25L350,75Z"/><path d="M300,50L350,75L300,100Z"/><path d="M350,75L400,50L400,100Z"/><path d="M350,75L300,100L400,100Z"/>
-                            <path d="M0,100L50,75L50,125Z"/><path d="M0,100L50,125L0,150Z"/><path d="M50,125L100,100L100,150Z"/><path d="M50,125L0,150L100,150Z"/>
-                            <path d="M100,100L150,75L150,125Z"/><path d="M100,100L150,125L100,150Z"/><path d="M150,125L200,100L200,150Z"/><path d="M150,125L100,150L200,150Z"/>
-                            <path d="M200,100L250,75L250,125Z"/><path d="M200,100L250,125L200,150Z"/><path d="M250,125L300,100L300,150Z"/><path d="M250,125L200,150L300,150Z"/>
-                        </g></svg>
-                    </div>
-                    <div class="module-card-accent"></div>
-                    <div class="module-card-body">
-                        <div class="module-icon-row">
-                            <div class="module-icon airfield-icon"><i class="fas fa-plane"></i></div>
-                            <div class="module-meta">
-                                <span class="module-name">Airfield Pavements</span>
-                                <span class="module-subtitle">Airport runway &amp; taxiway structures</span>
-                            </div>
-                        </div>
-                        <p class="module-desc">Mechanistic analysis of airfield pavement responses under aircraft gear loading configurations. Supporting research on overload permitting and pavement preservation.</p>
-                        <div class="module-features">
-                            <span class="module-feature-chip"><i class="fas fa-plane-departure"></i> Aircraft Loads</span>
-                            <span class="module-feature-chip"><i class="fas fa-cube"></i> 3D Response</span>
-                            <span class="module-feature-chip"><i class="fas fa-chart-area"></i> Analysis</span>
-                        </div>
-                        <div class="module-footer">
-                            <div class="module-stats">
-                                <span class="module-coming-soon"><i class="fas fa-flask"></i> In Development</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- COLLAPSED SELECTOR BAR (shown when a structure is loaded) -->
-        <div class="selector-collapsed-bar" id="selector-collapsed-bar">
-            <div class="scb-icon"><i class="fas fa-road"></i></div>
-            <div class="scb-info">
-                <span class="scb-name" id="scb-name">—</span>
-                <div class="scb-tags">
-                    <span id="scb-load"><i class="fas fa-weight-hanging"></i> —</span>
-                    <span id="scb-accel"><i class="fas fa-tachometer-alt"></i> —</span>
-                    <span id="scb-nodes"><i class="fas fa-database"></i> —</span>
-                </div>
-            </div>
-            <button class="scb-change" onclick="expandSelector()"><i class="fas fa-exchange-alt"></i> Change Structure</button>
+        <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>Asphera</b></a>
+        <div class="wb-tools">
+            <button type="button" class="wb-ico" id="about-btn" title="About, credits and sources" aria-label="About Asphera"><i class="fas fa-info-circle"></i></button>
         </div>
+    </header>
 
-        <!-- STRUCTURE SELECTOR (hidden until module chosen) -->
-        <section id="selector-section" style="display:none;">
-            <div class="panel-title">
-                <i class="fas fa-folder-open"></i> Select Pavement Structure
-                <span class="info-icon" data-tip="Select a pavement section to load its results."><i class="fas fa-info"></i></span>
-            </div>
-            <div class="structure-selector" id="structure-selector"></div>
-        </section>
+    <main class="wb-main">
+        <div class="wb-stage dashboard" id="dashboard">
+            <div class="wb-title"><b id="stage-name"></b><span id="stage-sub"></span></div>
 
-        <!-- DASHBOARD -->
-        <section class="dashboard" id="dashboard">
-
-            <!-- Top row: Layer Diagram + Contour + Stats Sidebar -->
-            <div class="top-row">
-                <!-- Layer Diagram -->
-                <div class="panel">
-                    <div class="panel-title">
-                        <i class="fas fa-layer-group"></i> Layout
-                        <span class="info-icon" data-tip="Visual representation of the pavement cross-section. Click any layer to view its critical strain profiles below."><i class="fas fa-info"></i></span>
-                    </div>
-                    <div class="layer-diagram" id="layer-diagram"></div>
-                    <div class="layer-hint"><i class="fas fa-hand-pointer" style="margin-right:0.3rem;"></i> Click a layer to inspect its critical response profiles</div>
-                </div>
-
-                <!-- Contour + Animation (unified panel) -->
-                <div class="panel" style="overflow:hidden;">
-                    <div class="panel-title">
-                        <i class="fas fa-border-all"></i> Cross-Section Response
-                        <span class="info-icon" data-tip="Heatmap of the selected field variable through the pavement depth. Switch between longitudinal (traffic direction) and transverse views. Use the animation to watch the load passage."><i class="fas fa-info"></i></span>
-                    </div>
-                    <div class="contour-controls">
-                        <div class="control-group">
-                            <label><i class="fas fa-palette" style="margin-right:0.25rem;opacity:0.6;font-size:0.7rem;"></i>Field</label>
-                            <select id="contour-field">
-                                <option value="E11">&epsilon;&#x2081;&#x2081; (Longitudinal)</option>
-                                <option value="E22">&epsilon;&#x2082;&#x2082; (Vertical)</option>
-                                <option value="E33">&epsilon;&#x2083;&#x2083; (Transverse)</option>
-                                <option value="E23">&epsilon;&#x2082;&#x2083; (Shear YZ)</option>
-                                <option value="E13">&epsilon;&#x2081;&#x2083; (Shear XZ)</option>
-                                <option value="U2">U&#x2082; (Deflection)</option>
-                                <option value="SMises">Von Mises</option>
-                            </select>
-                        </div>
-                        <div class="view-tabs">
-                            <button class="view-tab active" data-view="longitudinal" data-tip="Slice along the traffic direction (XY plane at model centerline Z)">Longitudinal (XY)</button>
-                            <button class="view-tab" data-view="transverse" data-tip="Slice across the traffic direction (YZ plane at model center X)">Transverse (YZ)</button>
-                        </div>
-                        <span class="coord-badge" id="coord-badge"><i class="fas fa-crosshairs"></i> <span id="coord-badge-text">XY Plane</span></span>
-                    </div>
-                    <div class="contour-plot" id="contour-plot"></div>
-
-                    <!-- Animation controls -->
-                    <div class="animation-bar" data-tip="Play the load passage or drag the slider to select a timestep.">
-                        <button class="anim-btn" id="anim-play" title="Play / Pause animation" disabled>
-                            <i class="fas fa-play" id="anim-play-icon"></i>
-                        </button>
-                        <input type="range" class="anim-slider" id="anim-slider" min="0" max="12" value="0" title="Drag to scrub through timesteps">
-                        <div class="anim-label" id="anim-label">Step 4</div>
-                    </div>
-                </div>
-
-                <!-- Stats Sidebar -->
-                <div class="panel stats-sidebar">
-                    <div class="panel-title">
-                        <i class="fas fa-chart-bar"></i> Key Metrics
-                        <span class="info-icon" data-tip="Summary statistics for the loaded pavement structure including geometry, analysis parameters, and peak response values."><i class="fas fa-info"></i></span>
-                    </div>
-                    <div class="stats-list" id="stats-bar"></div>
-                </div>
-            </div>
-
-            <div class="section-divider"><i class="fas fa-cube" style="margin-right:0.25rem;"></i> Spatial Visualization</div>
-
-            <!-- 3D Visualization Row -->
-            <div class="viz3d-row">
-                <div class="panel viz3d-panel">
-                    <div class="panel-title">
-                        <i class="fas fa-cubes"></i> 3D Response Field
-                        <span class="info-icon" data-tip="Isometric view of the full FE mesh as a 3D grid of interpolated values. Rotate by dragging, zoom with scroll. Translucent planes mark layer interfaces."><i class="fas fa-info"></i></span>
-                    </div>
-                    <div class="contour-controls">
-                        <div class="control-group">
-                            <label><i class="fas fa-palette" style="margin-right:0.25rem;opacity:0.6;font-size:0.7rem;"></i>Field</label>
-                            <select id="viz3d-field">
-                                <option value="E11">&epsilon;&#x2081;&#x2081; (Longitudinal)</option>
-                                <option value="E22">&epsilon;&#x2082;&#x2082; (Vertical)</option>
-                                <option value="E33">&epsilon;&#x2083;&#x2083; (Transverse)</option>
-                                <option value="E23">&epsilon;&#x2082;&#x2083; (Shear YZ)</option>
-                                <option value="E13">&epsilon;&#x2081;&#x2083; (Shear XZ)</option>
-                                <option value="U2">U&#x2082; (Deflection)</option>
-                                <option value="SMises">Von Mises</option>
-                            </select>
-                        </div>
-                        <div class="control-group">
-                            <label><i class="fas fa-expand" style="margin-right:0.25rem;opacity:0.6;font-size:0.7rem;"></i>Point Size</label>
-                            <select id="viz3d-size">
-                                <option value="3">Small</option>
-                                <option value="5" selected>Medium</option>
-                                <option value="8">Large</option>
-                            </select>
-                        </div>
-                        <div class="control-group" id="viz3d-layer-filter-wrap">
-                            <label><i class="fas fa-layer-group" style="margin-right:0.25rem;opacity:0.6;font-size:0.7rem;"></i>Layers</label>
-                            <select id="viz3d-layer-filter">
-                                <option value="all">All layers</option>
-                            </select>
-                        </div>
-                        <div class="control-group viz3d-toggles">
-                            <label><i class="fas fa-sliders-h" style="margin-right:0.25rem;opacity:0.6;font-size:0.7rem;"></i>View</label>
-                            <label class="toggle-opt"><input type="checkbox" id="viz3d-show-grid" checked> Grid</label>
-                            <label class="toggle-opt"><input type="checkbox" id="viz3d-show-mesh" checked> Planes</label>
-                        </div>
-                        <span class="coord-badge"><i class="fas fa-cube"></i> X=Traffic, Y=Transverse, Z=Depth (0 at top) &middot; Drag to rotate</span>
-                    </div>
-                    <div class="viz3d-plot" id="viz3d-plot"></div>
-                </div>
-
-                <!-- Field Analysis Panel -->
-                <div class="panel viz3d-info" id="viz3d-info">
-                    <div class="panel-title">
-                        <i class="fas fa-chart-area"></i> Field Analysis
-                        <span class="info-icon" data-tip="Real-time statistics and depth envelope for the selected 3D field. The envelope shows the range (min/max) and mean value at every depth level across the full model domain."><i class="fas fa-info"></i></span>
-                    </div>
-                    <div id="viz3d-info-content">
-                        <div class="no-profiles-msg" style="padding:1rem;font-size:0.8rem;">Select a structure to view field analysis.</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="section-divider"><i class="fas fa-chart-line" style="margin-right:0.25rem;"></i> Detailed Analysis</div>
-
-            <!-- Critical Response Profiles (dynamic per layer) -->
-            <div class="panel profiles-section" id="profiles-panel">
-                <div class="panel-title">
-                    <i class="fas fa-chart-line"></i> Critical Response Profiles
-                    <span class="info-icon" data-tip="Vertical strain profiles at the location of the critical (maximum/minimum) response. The timestep shown is the one where the critical value occurs. Blue = tensile, Red = compressive."><i class="fas fa-info"></i></span>
-                    <span id="profiles-layer-badge" class="coord-badge" style="margin-left:auto;"></span>
-                </div>
+            <div class="as-pane" data-pane="section"><div class="contour-plot" id="contour-plot"></div></div>
+            <div class="as-pane" data-pane="field"><div class="viz3d-plot" id="viz3d-plot"></div></div>
+            <div class="as-pane as-pane--scroll" data-pane="profiles" id="profiles-panel">
                 <div class="color-legend">
                     <span class="legend-item"><span class="swatch" style="background:rgba(59,130,246,0.5);"></span> Tensile (+)</span>
                     <span class="legend-item"><span class="swatch" style="background:rgba(239,68,68,0.5);"></span> Compressive (&minus;)</span>
-                    <span class="legend-item"><span class="swatch" style="background:#ef4444; border-radius:50%;width:10px;height:10px;"></span> Critical Value</span>
+                    <span class="legend-item"><span class="swatch" style="background:#ef4444; border-radius:50%;width:10px;height:10px;"></span> Critical value</span>
                 </div>
                 <div id="profiles-container">
-                    <div class="no-profiles-msg"><i class="fas fa-arrow-up" style="margin-right:0.3rem;"></i> Select a layer from the configuration panel above to view its critical response profiles.</div>
+                    <div class="no-profiles-msg">Select a layer in the panel to see its critical response profiles.</div>
                 </div>
             </div>
 
-        </section>
-    </div>
+            <div class="wb-views" role="toolbar" aria-label="Field and view">
+                <span class="as-tools" data-wb="section">
+                    <select class="wb-select" id="contour-field" aria-label="Field">
+                        <option value="E11">&epsilon;&#x2081;&#x2081; (Longitudinal)</option>
+                                <option value="E22">&epsilon;&#x2082;&#x2082; (Vertical)</option>
+                                <option value="E33">&epsilon;&#x2083;&#x2083; (Transverse)</option>
+                                <option value="E23">&epsilon;&#x2082;&#x2083; (Shear YZ)</option>
+                                <option value="E13">&epsilon;&#x2081;&#x2083; (Shear XZ)</option>
+                                <option value="U2">U&#x2082; (Deflection)</option>
+                                <option value="SMises">Von Mises</option>
+                    </select>
+                    <span class="wb-seg view-tabs">
+                        <button type="button" class="wb-btn view-tab active" data-view="longitudinal" title="Slice along the traffic direction, at the model centerline">Longitudinal</button>
+                        <button type="button" class="wb-btn view-tab" data-view="transverse" title="Slice across the traffic direction, at the model center">Transverse</button>
+                    </span>
+                    <span class="wb-sep"></span>
+                    <button type="button" class="wb-ico" id="anim-play" title="Play or pause the load passage (Space)" aria-label="Play or pause" disabled><i class="fas fa-play" id="anim-play-icon"></i></button>
+                    <input type="range" class="anim-slider" id="anim-slider" min="0" max="12" value="0" aria-label="Timestep" title="Drag through the timesteps">
+                    <span class="anim-label" id="anim-label">Step 4</span>
+                </span>
+                <span class="as-tools" data-wb="field">
+                    <select class="wb-select" id="viz3d-field" aria-label="Field">
+                        <option value="E11">&epsilon;&#x2081;&#x2081; (Longitudinal)</option>
+                                <option value="E22">&epsilon;&#x2082;&#x2082; (Vertical)</option>
+                                <option value="E33">&epsilon;&#x2083;&#x2083; (Transverse)</option>
+                                <option value="E23">&epsilon;&#x2082;&#x2083; (Shear YZ)</option>
+                                <option value="E13">&epsilon;&#x2081;&#x2083; (Shear XZ)</option>
+                                <option value="U2">U&#x2082; (Deflection)</option>
+                                <option value="SMises">Von Mises</option>
+                    </select>
+                    <select class="wb-select" id="viz3d-size" aria-label="Point size">
+                        <option value="3">Small points</option>
+                        <option value="5" selected>Medium points</option>
+                        <option value="8">Large points</option>
+                    </select>
+                    <span id="viz3d-layer-filter-wrap"><select class="wb-select" id="viz3d-layer-filter" aria-label="Layers"><option value="all">All layers</option></select></span>
+                    <span class="wb-sep"></span>
+                    <label class="toggle-opt"><input type="checkbox" id="viz3d-show-grid" checked> Grid</label>
+                    <label class="toggle-opt"><input type="checkbox" id="viz3d-show-mesh" checked> Planes</label>
+                </span>
+            </div>
+        </div>
 
+        <aside class="wb-panel" aria-label="Section details">
+            <div class="wb-panelbody">
+                <section class="wb-sec" data-wb="section profiles">
+                    <h2>Layers</h2>
+                    <div class="layer-diagram" id="layer-diagram"></div>
+                    <p class="layer-hint" data-wb="section">Click a layer for its critical response profiles.</p>
+                </section>
+                <section class="wb-sec" data-wb="section">
+                    <h2>Key metrics</h2>
+                    <div class="stats-list" id="stats-bar"></div>
+                </section>
+                <section class="wb-sec" data-wb="field" id="viz3d-info">
+                    <h2>Field analysis</h2>
+                    <div id="viz3d-info-content"></div>
+                </section>
+            </div>
+        </aside>
+
+        <div class="wb-page as-sections" id="selector-section">
+            <h1 class="as-h1">Pavement sections</h1>
+            <p class="as-sub">Dynamic finite element results under heavy vehicle loading: strain, stress and deflection fields, frame by frame.</p>
+            <h2 class="wb-h">Highway</h2>
+            <div class="structure-selector" id="structure-selector"></div>
+            <h2 class="wb-h">Airfield</h2>
+            <p class="as-soon">Aircraft gear loading. In development.</p>
+        </div>
+    </main>
+
+    <footer class="wb-foot">
+        <span>Finite element results: ICT project R27-252</span>
+        <span id="coord-badge-text"></span>
+    </footer>
 </div>
 
 <!-- SCRIPTS -->
 <script src="../../assets/js/theme-toggle.js"></script>
+<script src="../shared/workbench.js"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 
 <script>
@@ -2732,169 +2510,43 @@ let structureData = null, profilesData = null, contoursData = null, pointcloudDa
 let currentView = 'longitudinal', currentField = 'E11', currentLayer = null;
 let animPlaying = false, animTimer = null;
 let lastViz3dNarrow = null;
-let currentModule = null;  // which module is open ('highway' or null)
 
 // ================================================================
 //  MODULE NAVIGATION
 // ================================================================
 function updateBreadcrumb() {
-    const nav = document.getElementById('breadcrumb-nav');
-    let html = '<span class="breadcrumb-item clickable" onclick="navigateTo(\'modules\')"><i class="fas fa-th-large"></i> Modules</span>';
-    if (currentModule === 'highway') {
-        html += '<span class="breadcrumb-sep"><i class="fas fa-chevron-right"></i></span>';
-        html += '<span class="breadcrumb-item ' + (structureData ? 'clickable" onclick="navigateTo(\'structures\')"' : 'active"') + '><i class="fas fa-road"></i> Highway Pavements</span>';
-    }
-    if (structureData) {
-        const name = STRUCTURES.find(s => s.id === structureData.id)?.name || '';
-        if (name) {
-            html += '<span class="breadcrumb-sep"><i class="fas fa-chevron-right"></i></span>';
-            html += '<span class="breadcrumb-item active"><i class="fas fa-layer-group"></i> ' + name + '</span>';
-        }
-    }
-    nav.innerHTML = html;
+    const st = structureData && STRUCTURES.find(s => s.id === structureData.id);
+    document.getElementById('stage-name').textContent = st ? st.name : '';
+    document.getElementById('stage-sub').textContent = st ? `${st.load} \u00b7 ${st.acceleration.toLowerCase()} \u00b7 ${(st.nodeCount / 1000).toFixed(0)}k nodes` : '';
 }
 
-function navigateTo(view) {
+/* The header tabs are the navigation: "Sections" is the list, the other three
+   open once a section is loaded (workbench.js switches panel and toolbar). */
+function navigateTo() {
     stopAnimation();
-    if (view === 'modules') {
-        currentModule = null;
-        structureData = null;
-        profilesData = null;
-        contoursData = null;
-        pointcloudData = null;
-        document.getElementById('dashboard').classList.remove('visible');
-        // Reset collapsed state
-        document.getElementById('selector-collapsed-bar').classList.remove('visible');
-        document.getElementById('selector-section').classList.remove('collapsed');
-        document.getElementById('selector-section').style.maxHeight = '';
-        transitionView('module-section', ['selector-section']);
-        updateBreadcrumb();
-        // Re-trigger landing page entrance animations
-        setTimeout(() => {
-            // Hero elements
-            const heroEls = document.querySelectorAll('.landing-hero-badge, .landing-hero h2, .landing-hero-sub, .landing-stats, .landing-divider');
-            heroEls.forEach(el => {
-                el.style.animation = 'none';
-                void el.offsetWidth;
-                el.style.animation = '';
-            });
-            // Module cards
-            document.querySelectorAll('.module-card').forEach((c) => {
-                c.classList.remove('card-enter');
-                void c.offsetWidth;
-                c.classList.add('card-enter');
-            });
-            setTimeout(() => {
-                document.querySelectorAll('.module-card.card-enter').forEach(c => c.classList.remove('card-enter'));
-            }, 900);
-        }, 320);
-    } else if (view === 'structures') {
-        structureData = null;
-        profilesData = null;
-        contoursData = null;
-        pointcloudData = null;
-        document.getElementById('dashboard').classList.remove('visible');
-        // Reset collapsed state
-        document.getElementById('selector-collapsed-bar').classList.remove('visible');
-        document.getElementById('selector-section').classList.remove('collapsed');
-        document.getElementById('selector-section').style.maxHeight = '';
-        transitionView('selector-section', ['module-section']);
-        renderStructureCards();
-        updateBreadcrumb();
-    }
+    Workbench.tab('structures');
 }
-
-function transitionView(showId, hideIds) {
-    // Hide others first
-    hideIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        if (id === 'dashboard') {
-            el.classList.remove('visible');
-        } else if (el.style.display !== 'none') {
-            el.classList.add('view-exit');
-            setTimeout(() => {
-                el.style.display = 'none';
-                el.classList.remove('view-exit');
-            }, 350);
-        }
-    });
-    // Show target
-    const showEl = document.getElementById(showId);
-    if (showEl) {
-        setTimeout(() => {
-            showEl.style.display = '';
-            showEl.classList.remove('view-exit');
-            showEl.classList.add('view-enter');
-            setTimeout(() => showEl.classList.remove('view-enter'), 500);
-        }, hideIds.some(id => {
-            const el = document.getElementById(id);
-            return el && el.style.display !== 'none';
-        }) ? 300 : 0);
-    }
+function unlockViews(on) {
+    document.querySelectorAll('.wb-tabs [data-tab]:not([data-tab="structures"])').forEach(t => { t.disabled = !on; });
 }
-
-function openModule(moduleId) {
-    if (moduleId === 'highway') {
-        currentModule = 'highway';
-        // Reset collapsed bar when entering module
-        document.getElementById('selector-collapsed-bar').classList.remove('visible');
-        document.getElementById('selector-section').classList.remove('collapsed');
-        renderStructureCards();
-        transitionView('selector-section', ['module-section']);
-        updateBreadcrumb();
-    }
-    // 'airfield' module is inactive — do nothing
-}
-
-// ── Selector collapse/expand ──────────────────
-function collapseSelector(structureId) {
-    const s = STRUCTURES.find(st => st.id === structureId);
-    if (!s) return;
-
-    const fmtNodes = (n) => n >= 1000 ? (n / 1000).toFixed(0) + 'k' : String(n);
-
-    // Populate collapsed bar
-    document.getElementById('scb-name').textContent = s.name;
-    document.getElementById('scb-load').innerHTML = '<i class="fas fa-weight-hanging"></i> ' + s.load;
-    document.getElementById('scb-accel').innerHTML = '<i class="fas fa-tachometer-alt"></i> ' + s.acceleration;
-    document.getElementById('scb-nodes').innerHTML = '<i class="fas fa-database"></i> ' + fmtNodes(s.nodeCount) + ' nodes';
-
-    // Collapse the card grid, show the bar
-    const section = document.getElementById('selector-section');
-    section.style.maxHeight = section.scrollHeight + 'px';
-    section.offsetHeight; // force reflow
-    section.classList.add('collapsed');
-
-    const bar = document.getElementById('selector-collapsed-bar');
-    bar.classList.add('visible');
-}
-
-function expandSelector() {
-    // Hide collapsed bar
-    document.getElementById('selector-collapsed-bar').classList.remove('visible');
-
-    // Expand the card grid
-    const section = document.getElementById('selector-section');
-    section.classList.remove('collapsed');
-    section.style.maxHeight = '';
-
-    // Scroll to selector for visibility
-    section.scrollIntoView({ behavior:'smooth', block:'nearest' });
-}
+document.addEventListener('wb:tab', (e) => {
+    if (e.detail.tab !== 'section') stopAnimation();
+    // a chart in the panel was hidden until its tab opened: measure it now
+    requestAnimationFrame(() => document.querySelectorAll('.wb-panel .js-plotly-plot').forEach(el => { if (el.offsetParent) Plotly.Plots.resize(el); }));
+});
 
 // ── Theme helpers ────────────────────────────
 const isDark  = () => document.documentElement.getAttribute('data-theme') === 'dark';
-const pBg     = () => isDark() ? '#1e293b' : '#f0f4f8';
-const pPaper  = () => isDark() ? '#1e293b' : '#ffffff';
-const pFont   = () => isDark() ? '#e2e8f0' : '#1e293b';
-const pGrid   = () => isDark() ? '#2d3f5a' : '#d4dbe6';
-const pLine   = () => isDark() ? '#3b4f6b' : '#b0bec5';
+const pBg     = () => 'rgba(0,0,0,0)';
+const pPaper  = () => 'rgba(0,0,0,0)';
+const pFont   = () => isDark() ? '#a9b4c0' : '#4d5b6a';
+const pGrid   = () => isDark() ? '#2a323c' : '#d3d9e0';
+const pLine   = () => isDark() ? '#3a4552' : '#b4bec9';
 
 function baseLayout(extra) {
     return Object.assign({
         paper_bgcolor: pPaper(), plot_bgcolor: pBg(),
-        font: { family: 'Source Sans Pro, sans-serif', color: pFont(), size: 12 },
+        font: { family: 'Archivo, Segoe UI, sans-serif', color: pFont(), size: 12 },
         margin: { l: 60, r: 20, t: 30, b: 50 },
         xaxis: { gridcolor: pGrid(), zerolinecolor: pLine() },
         yaxis: { gridcolor: pGrid(), zerolinecolor: pLine() },
@@ -3032,26 +2684,11 @@ function hideLoading() {
 //  STRUCTURE SELECTOR
 // ================================================================
 function renderStructureCards() {
-    // Update header badge with structure count
-    const countEl = document.getElementById('hdr-struct-count');
-    if (countEl) countEl.textContent = STRUCTURES.length;
-
-    const fmtNodes = (n) => n >= 1000 ? (n / 1000).toFixed(0) + 'k' : String(n);
     document.getElementById('structure-selector').innerHTML = STRUCTURES.map(s => `
-        <div class="structure-card panel card-enter" data-id="${s.id}" onclick="selectStructure('${s.id}')">
-            <span class="sc-badge"><i class="fas fa-check-circle"></i> Available</span>
-            <span class="sc-name"><i class="fas fa-road" style="margin-right:0.4rem;opacity:0.5;"></i>${s.name}</span>
-            <div class="sc-tags">
-                <span class="sc-tag sc-tag-load" title="Wheel load"><i class="fas fa-weight-hanging"></i>${s.load}</span>
-                <span class="sc-tag sc-tag-accel" title="Slope / acceleration"><i class="fas fa-tachometer-alt"></i>${s.acceleration}</span>
-            </div>
-            <span class="sc-detail"><i class="fas fa-database" style="margin-right:0.25rem;"></i> 3D dynamic FEM &middot; 18 timesteps &middot; ${fmtNodes(s.nodeCount)} nodes</span>
-        </div>`).join('');
-
-    // Remove animation class after animation completes to not interfere with hover
-    setTimeout(() => {
-        document.querySelectorAll('.structure-card.card-enter').forEach(c => c.classList.remove('card-enter'));
-    }, 800);
+        <button type="button" class="structure-card" data-id="${s.id}" onclick="selectStructure('${s.id}')">
+            <span class="sc-name">${s.name}</span>
+            <span class="sc-detail">Wheel load ${s.load} \u00b7 ${s.acceleration.toLowerCase()}</span>
+        </button>`).join('');
 }
 
 // ── Data-loading modal helpers ────────────────
@@ -3144,6 +2781,8 @@ async function selectStructure(id) {
         await new Promise(r => setTimeout(r, 40));
         const dash = document.getElementById('dashboard');
         dash.classList.add('visible');
+        unlockViews(true);
+        Workbench.tab('section');
         dash.offsetHeight;
         await new Promise(r => setTimeout(r, 20));
 
@@ -3158,9 +2797,6 @@ async function selectStructure(id) {
         await new Promise(r => setTimeout(r, 350));
         hideLoader();
 
-        // Collapse the structure cards into a compact bar
-        collapseSelector(id);
-        if (typeof AspheraToast === 'function') AspheraToast('success', 'Structure Loaded', 'Dashboard ready for ' + name + '.', 3500);
     } catch (e) {
         console.error('Load failed:', e);
         hideLoader();
@@ -3236,7 +2872,7 @@ function renderLayerDiagram() {
         return `<div class="layer-bar" data-layer="${layer.id}"
                      style="height:${h}px; background:${layer.color};"
                      title="${desc} \u2014 ${layer.thickness} mm (${inches} in)"
-                     onclick="selectLayer('${layer.id}')">
+                     onclick="selectLayer('${layer.id}'); Workbench.tab('profiles')">
                     <span class="layer-name"><i class="fas ${icon}" style="margin-right:0.35rem;opacity:0.7;font-size:0.75rem;"></i>${layer.label}</span>
                     <span class="layer-thick">${layer.thickness} mm (${inches}")</span>
                 </div>`;
@@ -3551,7 +3187,7 @@ function render3D() {
 
     const layout3d = {
         paper_bgcolor: pPaper(),
-        font: { family:'Source Sans Pro', color:pFont(), size:11 },
+        font: { family:'Archivo, Segoe UI, sans-serif', color:pFont(), size:11 },
         margin: { l:0, r:0, t:0, b:0 },
         autosize: true,
         scene: sceneConfig,
@@ -3559,7 +3195,7 @@ function render3D() {
     };
 
     Plotly.react('viz3d-plot', [scatter, ...meshTraces, ...lineTraces], layout3d,
-                 { responsive: true, displayModeBar: true, modeBarButtonsToRemove: ['toImage'] });
+                 { responsive: true, displayModeBar: false });
 
     if (isNarrow3d) {
         const el = document.getElementById('viz3d-plot');
@@ -3929,6 +3565,8 @@ new MutationObserver(() => {
     if (currentLayer) renderProfiles(LAYER_GROUP_MAP[currentLayer]);
 }).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
+renderStructureCards();
+updateBreadcrumb();
 </script>
 </body>
         <script>
@@ -4015,7 +3653,7 @@ new MutationObserver(() => {
         if (!container) return;
         var ICONS = {
             success: 'fa-check',
-            error: 'fa-xmark',
+            error: 'fa-times',
             info: 'fa-info',
             warning: 'fa-exclamation'
         };
@@ -4031,7 +3669,7 @@ new MutationObserver(() => {
                     '<div class="toast-title">' + title + '</div>' +
                     (message ? '<div class="toast-message">' + message + '</div>' : '') +
                 '</div>' +
-                '<button class="toast-close" aria-label="Dismiss"><i class="fas fa-xmark"></i></button>' +
+                '<button class="toast-close" aria-label="Dismiss"><i class="fas fa-times"></i></button>' +
                 '<div class="toast-progress"></div>';
             container.appendChild(toast);
             var closeBtn = toast.querySelector('.toast-close');
@@ -4078,6 +3716,7 @@ new MutationObserver(() => {
                 closeShortcuts();
                 return;
             }
+            if (e.key === 'Escape') { navigateTo(); return; }
             // L/T switch views
             if (e.key === 'l' || e.key === 'L') {
                 var longBtn = document.querySelector('.view-tab[data-view="longitudinal"]');

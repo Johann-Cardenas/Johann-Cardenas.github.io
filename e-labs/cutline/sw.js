@@ -4,7 +4,7 @@
    CDN model weights are left to the browser's HTTP cache and the
    libraries' own caches. Media never passes through here: it lives in
    IndexedDB. */
-const CACHE = 'cutline-v1.8';
+const CACHE = 'cutline-v1.9';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(req.url);
     if (url.origin !== location.origin) return;
     const scope = new URL(self.registration.scope);
-    const shared = /\/assets\/(css|js|webfonts)\//.test(url.pathname) || /\/e-labs\/stride-lab\/src\/engine\/decode\//.test(url.pathname);
+    const shared = /\/assets\/(css|js|webfonts)\//.test(url.pathname) || /\/e-labs\/(shared|stride-lab\/src\/engine\/decode|road-bike\/assets\/fonts)\//.test(url.pathname);
     if (!url.pathname.startsWith(scope.pathname) && !shared) return;
     e.respondWith(fetch(req).then((res) => {
         if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }

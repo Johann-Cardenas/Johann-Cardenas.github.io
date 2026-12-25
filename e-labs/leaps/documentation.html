@@ -3,14 +3,15 @@
 <head>
     <script>
         (function () {
-            var theme = localStorage.getItem('theme-preference') || 'dark';
+            var theme = 'light';
+            try { theme = localStorage.getItem('theme-preference') || theme; } catch (e) { /* no storage */ }
             document.documentElement.setAttribute('data-theme', theme);
-            localStorage.setItem('theme-preference', theme);
         })();
     </script>
     <title>LEAPS Documentation | Layered Elastic Analysis of Pavement Structures</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href="../road-bike/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     <meta property="og:type" content="article">
     <meta property="og:title" content="LEAPS Documentation">
@@ -19,29 +20,11 @@
     <meta property="og:url" content="https://www.johanncardenas.com/e-labs/leaps/documentation.html">
     <link rel="stylesheet" href="../../assets/css/main.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="../shared/workbench.css" />
+    <link rel="stylesheet" href="fullwindow.css" />
     <link rel="canonical" href="https://www.johanncardenas.com/e-labs/leaps/documentation.html">
     <style>
-        .lp-docs { max-width: 1180px; margin: 0 auto; padding: 2em 1.25em 4em; }
-        .lp-docs-top { display: flex; align-items: center; justify-content: space-between; gap: 1em; margin-bottom: 1.4em; flex-wrap: wrap; }
-        .lp-docs-top .back-btn { font-size: 0.9em; color: var(--lp-ink2); border-bottom: none; display: inline-flex; align-items: center; gap: 0.4em; }
-        .lp-docs-top .back-btn:hover { color: var(--lp-accent); }
-        .lp-docs-hero { border: 1px solid var(--lp-line); border-radius: 14px; background: var(--lp-bg1); box-shadow: var(--lp-shadow); padding: 1.6em 1.8em; margin-bottom: 1.6em; }
-        .lp-docs-hero h1 { display: flex; align-items: center; gap: 0.45em; font-size: 2em; margin: 0 0 0.25em; }
-        .lp-docs-hero h1 .highlight { color: var(--lp-accent); }
-        .lp-docs-hero p { color: var(--lp-ink2); margin: 0; max-width: 70ch; }
-        .lp-docs-hero .lp-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.4em; border-radius: 0.3em; font-size: 0.72em; background: linear-gradient(135deg, var(--lp-accent-deep), var(--lp-indigo)); color: #fff; }
-        .lp-docs-grid { display: grid; grid-template-columns: 220px 1fr; gap: 2em; align-items: start; }
-        .lp-toc { position: sticky; top: 1em; border: 1px solid var(--lp-line); border-radius: 12px; background: var(--lp-bg1); padding: 1em 1.1em; }
-        .lp-toc h4 { font-size: 0.7em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lp-ink3); margin: 0 0 0.6em; }
-        .lp-toc a { display: block; font-size: 0.85em; color: var(--lp-ink2); padding: 0.28em 0; border-bottom: none; }
-        .lp-toc a:hover { color: var(--lp-accent); }
         .lp-doc-body { min-width: 0; }
-        .lp-doc-sec { border-bottom: 1px solid var(--lp-line-soft); padding-bottom: 1.6em; margin-bottom: 1.6em; scroll-margin-top: 1em; }
-        .lp-doc-sec:last-child { border-bottom: none; }
-        .lp-doc-sec h2 { font-size: 1.3em; color: var(--lp-ink); display: flex; align-items: center; gap: 0.5em; margin: 0 0 0.6em; }
-        .lp-doc-sec h2 i { color: var(--lp-accent); font-size: 0.85em; }
-        .lp-doc-sec h3 { font-size: 1em; color: var(--lp-accent); margin: 1.3em 0 0.4em; }
-        .lp-doc-sec p, .lp-doc-sec li { color: var(--lp-ink2); line-height: 1.75; font-size: 0.94em; }
         .lp-doc-sec ul { margin: 0.4em 0 0.8em; padding-left: 1.3em; }
         .lp-doc-sec li { margin: 0.25em 0; }
         .lp-eq { display: block; background: var(--lp-bg2); border: 1px solid var(--lp-line); border-left: 3px solid var(--lp-accent); border-radius: 8px; padding: 0.7em 1em; margin: 0.9em 0; font-family: var(--lp-mono); font-size: 0.9em; color: var(--lp-ink); overflow-x: auto; }
@@ -56,71 +39,21 @@
         .lp-refs { list-style: none; padding-left: 0; counter-reset: ref; }
         .lp-refs li { padding-left: 2.2em; position: relative; }
         .lp-refs li::before { counter-increment: ref; content: "[" counter(ref) "]"; position: absolute; left: 0; color: var(--lp-accent); font-family: var(--lp-mono); font-size: 0.85em; }
-        @media (max-width: 900px) { .lp-docs-grid { grid-template-columns: 1fr; } .lp-toc { position: static; } }
     </style>
 </head>
-<body class="LeapsApp is-preload">
-    <div id="page-wrapper">
-
-        <section id="header">
-            <h1><a href="../../index.html">Johann Cardenas</a></h1>
-            <nav id="nav">
-                <ul>
-                    <li><a href="../../index.html">Home</a></li>
-                    <li>
-                        <a href="../../Projects.html">Projects</a>
-                        <ul>
-                            <li><a href="../../projects/IDOT_Traffic.html">Traffic Factors for ME Pavement Design</a></li>
-                            <li><a href="../../projects/CCAT_Hydroplaning.html">Quantification of Hydroplaning Risks</a></li>
-                            <li><a href="../../projects/ACRP_FEM.html">ME Overload Permitting for Airfields</a></li>
-                            <li><a href="../../projects/EV_Trucks.html">Impact of HDEVs on Flexible Pavements</a></li>
-                            <li><a href="../../projects/FAA_Data.html">ML-Based Models for Airfield Pavements</a></li>
-                            <li><a href="../../projects/MS_Thesis.html">Impact of DWL on Flexible Pavements</a></li>
-                        </ul>
-                    </li>
-                    <li><a href="../../Publications.html">Publications</a></li>
-                    <li><a href="../../Resume.html">Resume</a></li>
-                    <li><a href="../../Blog.html">Blog</a></li>
-                    <li><a href="../../News.html">News</a></li>
-                    <li class="current">
-                        <a href="../../E-Labs.html">E-Labs</a>
-                        <ul>
-                            <li><a href="../../e-labs/road-bike/index.html">Road Bike Project</a></li>
-                            <li><a href="../../e-labs/gear3d/index.html">Gear3D</a></li>
-                            <li><a href="../../e-labs/pdf-studio/index.html">PDF Studio</a></li>
-                            <li><a href="../../e-labs/cutline/index.html">Cutline</a></li>
-                            <li><a href="../../e-labs/qr-studio/index.html">QR Studio</a></li>
-                            <li><a href="../../e-labs/leaps/index.html">LEAPS</a></li>
-                            <li><a href="../../e-labs/stride-lab/index.html">Stride Lab</a></li>
-                            <li><a href="../../e-labs/cross-section-studio/index.html">Cross-Section Studio</a></li>
-                            <li><a href="../../e-labs/finite-elemented/index.html">Finite-Elemented</a></li>
-                            <li><a href="../../e-labs/frontier/index.html">Frontier</a></li>
-                            <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" target="_blank" rel="noopener">AirCrafter</a></li>
-                            <li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" target="_blank" rel="noopener">Asphera</a></li>
-                        </ul>
-                    </li>
-                </ul>
-            </nav>
-        </section>
-
-        <section id="main">
-            <div class="lp-docs">
-
-                <div class="lp-docs-top">
-                    <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to LEAPS workbench</a>
-                    <div class="header-badges">
-                        <span class="header-badge"><i class="fas fa-microchip"></i> LEAF-JS Engine</span>
-                        <span class="header-badge"><i class="fas fa-code-branch"></i> v2.6</span>
-                    </div>
-                </div>
-
-                <div class="lp-docs-hero">
-                    <h1><span class="lp-icon"><i class="fas fa-book-open"></i></span> LEA<span class="highlight">PS</span>, Documentation</h1>
-                    <p>Theory, engine internals, validation cases, sign conventions, distress models and a usage guide for the Linear Elastic Analysis of Pavement Structures workbench. Everything here runs client-side; the numerical engine (<strong>LEAF-JS</strong>) is a from-scratch multilayer elastic solver.</p>
-                </div>
-
-                <div class="lp-docs-grid">
-                    <nav class="lp-toc">
+<body class="LeapsApp wb wb-flow wb-docpage">
+    <header class="wb-top">
+        <nav class="wb-tabs" data-plain="Documentation" aria-label="LEAPS">
+            <a href="index.html">Workbench</a>
+            <a href="documentation.html" aria-current="page">Documentation</a>
+        </nav>
+        <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>LEAPS</b><span>Pavements</span></a>
+        <div class="wb-tools"></div>
+    </header>
+    <main id="main">
+            
+                <div class="wb-doc">
+                    <nav class="wb-toc" aria-label="On this page">
                         <h4>Contents</h4>
                         <a href="#overview">1 · Overview</a>
                         <a href="#theory">2 · Multilayer elastic theory</a>
@@ -135,10 +68,11 @@
                         <a href="#references">11 · References</a>
                     </nav>
 
-                    <div class="lp-doc-body">
+                    <div class="wb-docbody">
+                        <header class="wb-dochead"><h1>Theory and validation</h1><p>Theory, engine internals, validation cases, sign conventions, distress models and a usage guide for the Linear Elastic Analysis of Pavement Structures workbench. Everything here runs client-side; the numerical engine (<strong>LEAF-JS</strong>) is a from-scratch multilayer elastic solver.</p></header>
 
                         <section class="lp-doc-sec" id="overview">
-                            <h2><i class="fas fa-circle-info"></i> 1 · Overview</h2>
+                            <h2>1 · Overview</h2>
                             <p>LEAPS computes the stress, strain and displacement fields inside a pavement idealized as a stack of homogeneous, isotropic, linear-elastic layers resting on a semi-infinite elastic halfspace. Each layer is defined by a thickness <code>h</code>, an elastic modulus <code>E</code> and a Poisson's ratio <code>ν</code>; the bottom layer is infinitely deep. Surface loads are applied as a <strong>uniform circular contact pressure</strong> (a tire, the classical <em>layered elastic analysis</em> idealization used throughout mechanistic-empirical pavement design), as a <strong>concentrated point force</strong> (Boussinesq), or as a <strong>line load</strong> spread along a straight segment. All three carry the same total force, so the switch changes only how that force is spread.</p>
                             <p>The tool is meant for intuition, teaching and rapid mechanistic checks, not as a replacement for a validated design package. Its core assumptions are:</p>
                             <ul>
@@ -150,7 +84,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="theory">
-                            <h2><i class="fas fa-square-root-alt"></i> 2 · Multilayer elastic theory</h2>
+                            <h2>2 · Multilayer elastic theory</h2>
                             <p>For an axisymmetric vertical load, the elasticity equations admit a solution through a single biharmonic <strong>Love stress function</strong> <code>φ(r, z)</code> that satisfies <code>∇⁴φ = 0</code>. Taking the zeroth-order Hankel transform in the radial coordinate maps the biharmonic equation to an ordinary differential equation in the transform variable <code>m</code>, whose general solution in layer <code>i</code> is</p>
                             <span class="lp-eq">φ̄ᵢ(m, z) = (Aᵢ + Bᵢ·m·z)·e^(−m z) + (Cᵢ + Dᵢ·m·z)·e^(+m z)</span>
                             <p>The four constants <code>Aᵢ … Dᵢ</code> per layer are fixed by boundary and interface conditions. Stresses and displacements are recovered from <code>φ̄</code> by differentiation in Hankel space and an inverse Hankel transform (an integral over <code>m</code> weighted by Bessel functions <code>J₀</code>, <code>J₁</code>).</p>
@@ -165,7 +99,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="numerics">
-                            <h2><i class="fas fa-wave-square"></i> 3 · Numerical method</h2>
+                            <h2>3 · Numerical method</h2>
                             <p>Each response is an infinite integral of an oscillatory, slowly-decaying integrand. LEAF-JS evaluates it with:</p>
                             <ul>
                                 <li><strong>Panel-wise Gauss-Legendre quadrature</strong> between consecutive zeros of the relevant Bessel function, so each panel integrates a smooth half-wave.</li>
@@ -187,7 +121,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="interfaces">
-                            <h2><i class="fas fa-grip-lines"></i> 4 · Interfaces</h2>
+                            <h2>4 · Interfaces</h2>
                             <p>Between adjacent layers, vertical stress and vertical displacement are always continuous. The shear behavior is set by a dimensionless <strong>slip</strong> value, the same input WinJULEA takes, where <code>0</code> is fully bonded and <code>1</code> is frictionless. Both endpoints are exact. Anything between is Goodman's shear spring:</p>
                             <div class="lp-doc-table-wrap">
                                 <table class="lp-doc-table">
@@ -204,7 +138,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="loads">
-                            <h2><i class="fas fa-truck"></i> 5 · Loads & gears</h2>
+                            <h2>5 · Loads & gears</h2>
                             <p>The <strong>load model</strong> selector in the toolbar chooses how each load is applied. Every model carries the same total force <code>F</code>, so switching between them is a direct experiment in Saint-Venant's principle: near the contact the three answers differ by a factor of two or more, and by a couple of contact radii down they agree to a fraction of a per cent.</p>
                             <div class="lp-doc-table-wrap">
                                 <table class="lp-doc-table">
@@ -235,7 +169,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="conventions">
-                            <h2><i class="fas fa-drafting-compass"></i> 6 · Conventions & units</h2>
+                            <h2>6 · Conventions & units</h2>
                             <ul>
                                 <li><strong>Stresses are tension-positive.</strong> Compression under a wheel is therefore negative.</li>
                                 <li><strong>z is measured downward</strong> from the surface; <strong>deflection w is positive downward.</strong></li>
@@ -259,7 +193,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="responses">
-                            <h2><i class="fas fa-bullseye"></i> 7 · Response quantities</h2>
+                            <h2>7 · Response quantities</h2>
                             <p>At every evaluation point LEAPS reports the full state:</p>
                             <ul>
                                 <li><strong>Stress tensor</strong>: σx, σy, σz and the shear components τxy, τxz, τyz.</li>
@@ -275,7 +209,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="performance">
-                            <h2><i class="fas fa-gauge-high"></i> 8 · Distress models</h2>
+                            <h2>8 · Distress models</h2>
                             <p>The Performance tab converts the two critical mechanistic strains into allowable load repetitions using the <strong>Asphalt Institute</strong> transfer functions. Fatigue cracking is driven by the horizontal tensile strain <code>εt</code> at the bottom of the asphalt and the asphalt modulus <code>E</code> (in psi):</p>
                             <span class="lp-eq">N_f = 0.0796 · εt^(−3.291) · E^(−0.854)</span>
                             <p>Subgrade rutting is driven by the vertical compressive strain <code>εv</code> at the top of the subgrade:</p>
@@ -285,7 +219,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="validation">
-                            <h2><i class="fas fa-vial"></i> 9 · Validation suite</h2>
+                            <h2>9 · Validation suite</h2>
                             <p>LEAF-JS ships with a 112-check regression suite (run under Node during development; a subset runs in your browser at every startup and drives the status-bar badge). The checks cover:</p>
                             <div class="lp-doc-table-wrap">
                                 <table class="lp-doc-table">
@@ -307,7 +241,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="usage">
-                            <h2><i class="fas fa-hand-pointer"></i> 10 · Using LEAPS</h2>
+                            <h2>10 · Using LEAPS</h2>
                             <ol>
                                 <li><strong>Start:</strong> Choose units and a template. Set layer thicknesses, moduli and interfaces. The bottom layer is a half-space.</li>
                                 <li><strong>Loads:</strong> Choose a load model. For circular contacts, enter two of force, pressure and area. Press Build after editing gear settings.</li>
@@ -340,7 +274,7 @@
                         </section>
 
                         <section class="lp-doc-sec" id="references">
-                            <h2><i class="fas fa-book"></i> 11 · References</h2>
+                            <h2>11 · References</h2>
                             <ul class="lp-refs">
                                 <li>Burmister, D. M. (1945). <em>The general theory of stresses and displacements in layered soil systems.</em> Journal of Applied Physics, 16.</li>
                                 <li>Huang, Y. H. (2004). <em>Pavement Analysis and Design</em> (2nd ed.). Pearson.</li>
@@ -349,24 +283,13 @@
                                 <li>FAA (2021). <em>Airport Pavement Design and Evaluation</em>, AC 150/5320-6G, and the LEAF layered elastic engine used in FAARFIELD.</li>
                                 <li>Watson, G. N. (1944). <em>A Treatise on the Theory of Bessel Functions.</em> Cambridge University Press (Weber-Schafheitlin integrals).</li>
                             </ul>
-                            <p style="margin-top:1.4em;"><a href="index.html" class="lp-doc-link" style="display:inline-flex;"><i class="fas fa-arrow-left"></i> Return to the LEAPS workbench</a></p>
                         </section>
 
                     </div>
                 </div>
-            </div>
-        </section>
+        </main>
 
-        <div id="footer-placeholder"></div>
-    </div>
-
-    <script src="../../assets/js/components.js"></script>
-    <script src="../../assets/js/jquery.min.js"></script>
-    <script src="../../assets/js/jquery.dropotron.min.js"></script>
-    <script src="../../assets/js/breakpoints.min.js"></script>
-    <script src="../../assets/js/util.js"></script>
-    <script src="../../assets/js/main.js"></script>
     <script src="../../assets/js/theme-toggle.js"></script>
-    <script src="../../assets/js/back-to-top.js"></script>
+    <script src="../shared/workbench.js"></script>
 </body>
 </html>

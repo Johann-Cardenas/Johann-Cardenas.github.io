@@ -19,7 +19,7 @@
    point of it.
    ============================================================ */
 
-const SHELL = 'stride-lab-shell-v8';
+const SHELL = 'stride-lab-shell-v10';
 const MODELS = 'stride-lab-models-v1';
 
 const SHELL_FILES = [
@@ -70,7 +70,12 @@ const SHELL_FILES = [
     './src/ui/propose.js',
     './src/synth/gait.js',
     './workers/pose.worker.js',
-    '../../assets/css/main.css'
+    './fullwindow.css',
+    '../../assets/css/main.css',
+    '../../assets/js/theme-toggle.js',
+    '../shared/workbench.css',
+    '../shared/workbench.js',
+    '../road-bike/assets/fonts/archivo.woff2'
 ];
 
 /** Hosts whose responses are versioned and immutable, so cache-first is safe. */

@@ -1,72 +1,88 @@
 /* ============================================================
-   LEAPS — full window
-   ------------------------------------------------------------
-   The workbench is the page, as in Cutline (its DECISIONS D41):
-   no site header, nav or footer. One slim bar carries the way
-   back, the name and the badges, and the site's theme button sits
-   at its right end instead of floating over the panels.
-
-   On a desktop-sized window (wider than 1080px, the app's own
-   desktop band, and at least 620px tall) the workspace fills what
-   is left of the window and every panel scrolls inside itself, so
-   the page never scrolls. Tablets and phones keep the responsive
-   ladder in styles.css, where scrolling the page is the point.
-
-   This file is separate from styles.css because the CEE 406 port reads styles.css (and the block
-   between the LEAPS:APP markers) and must not see page-layout rules.
+   LEAPS on the E-Labs workbench standard (../shared/workbench.css).
+   shell.js places the parts; this file gives them the standard's
+   values. It is separate from styles.css because the CEE 406 port
+   reads styles.css and must not see page-layout rules.
    ============================================================ */
-
-/* ---------- the page frame ---------- */
-.LeapsApp #page-wrapper, .LeapsApp #main { padding: 0; margin: 0; }
-.LeapsApp #main { position: relative; }
-.LeapsApp .lp-page { max-width: none; margin: 0; padding: 0 .75rem .75rem; }
-
-/* ---------- one slim bar ---------- */
-.LeapsApp .lp-page .app-header {
-    display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
-    margin: 0; padding: .5rem 3.1rem .5rem .1rem; min-height: 50px;
+.LeapsApp.wb, .LeapsApp.wb .lp-app {
+  --lp-bg0: #e9ebee; --lp-bg1: var(--wb-bg2); --lp-bg2: var(--wb-bg3); --lp-bg3: var(--wb-bg3);
+  --lp-line: var(--wb-line); --lp-line-soft: var(--wb-line2); --lp-ink: var(--wb-ink); --lp-ink2: var(--wb-ink2); --lp-ink3: var(--wb-ink3);
+  --lp-accent: var(--wb-accent-ink); --lp-accent-deep: var(--wb-accent-ink);
+  --lp-font: var(--wb-font); --lp-mono: var(--wb-font); --lp-radius: 7px; --lp-shadow: var(--wb-shadow);
+  --lp-key-bg: var(--wb-bg3); --lp-key-bg-lead: var(--wb-accent-bg); --lp-key-line: var(--wb-line2);
 }
-.LeapsApp .lp-page .header-nav { display: contents; }
-.LeapsApp .lp-page .back-btn { order: 0; white-space: nowrap; font-size: .85rem; }
-.LeapsApp .lp-page :is(.back-btn, a.header-badge), .LeapsApp .lp-page :is(.back-btn, a.header-badge):hover { text-decoration: none; }
-.LeapsApp .lp-page .back-btn { border: 0; border-bottom: 0; padding: 0; background: none; box-shadow: none; color: var(--lp-ink2); }
-.LeapsApp .lp-page .back-btn:hover, .LeapsApp .lp-page .back-btn:focus-visible { color: var(--lp-accent); background: none; }
-.LeapsApp .lp-page .header-content h1 .lp-icon { width: 28px; height: 28px; border-radius: 7px; font-size: .8rem; flex: none; }
-.LeapsApp .lp-page .header-content h1 { display: flex; align-items: center; gap: .45em; }
-.LeapsApp .lp-page .header-content { order: 1; min-width: 0; }
-.LeapsApp .lp-page .header-content h1 { font-size: 1.12rem; line-height: 1.2; margin: 0; white-space: nowrap; }
-.LeapsApp .lp-page .header-content p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.LeapsApp .lp-page .header-badges { order: 2; margin-left: auto; }
-.LeapsApp .lp-page .header-badge { font-size: .68rem; }
+[data-theme='dark'] .LeapsApp.wb, [data-theme='dark'] .LeapsApp.wb .lp-app { --lp-bg0: #161b21; }
+.LeapsApp #page-wrapper, .LeapsApp #main, .LeapsApp .lp-page { max-width: none; margin: 0; padding: 0; }
+.LeapsApp .lp-app { border: 0; border-radius: 0; box-shadow: none; overflow: visible; font-size: inherit; background: none; }
+#lp-root:not(.wb-app) { visibility: hidden; }
 
-/* the site's floating theme button would sit on a panel; park it in the bar */
-.LeapsApp .theme-toggle {
-    position: absolute; top: 9px; right: .75rem; bottom: auto;
-    width: 32px; height: 32px; border-width: 1px; box-shadow: none;
-}
-.LeapsApp .theme-toggle:hover { transform: none; }
+/* header */
+.LeapsApp .wb-tools .lp-check { font-size: 12.5px; color: var(--wb-ink2); }
+.LeapsApp .lp-checks-btn { font: 400 12.5px/1.3 var(--wb-font) !important; padding: 5px 10px !important; min-height: 0; border-radius: 6px !important; }
+.LeapsApp .lp-checks-pop { top: calc(100% + 10px); z-index: 60; font-size: 12.5px; }
+body.LeapsApp.wb .lp-run { padding: 6px 14px; }
+body.LeapsApp.wb .lp-run i { font-size: 9px; }
+body.LeapsApp.wb .lp-run.is-dirty { box-shadow: 0 0 0 3px var(--wb-accent-bg); }
+.LeapsApp .wb-top .lp-progress { position: absolute; left: 0; right: 0; bottom: -2px; width: auto; height: 2px; border: 0; border-radius: 0; background: none; }
 
-/* phones: the bar keeps one row of links; version and standard chips go */
-@media (max-width: 719px) {
-    .LeapsApp .lp-page .header-badge:not(a) { display: none; }
-    .LeapsApp .lp-page .app-header { gap: .5rem .8rem; }
-    .LeapsApp .lp-page .header-badges { flex: 1 1 100%; margin-left: 0; flex-wrap: wrap; }
-    .LeapsApp .lp-page .header-badges:not(:has(a)) { display: none; }
-}
+/* stage: the app draws depth on the left edge and x along the bottom, so nothing floats there */
+.LeapsApp .lp-viewport { height: auto; min-height: 0; max-height: none; border: 0; }
+.LeapsApp .wb-title { left: 62px; }
+.LeapsApp .wb-title .lp-status-item { font: 400 12px/1.5 var(--wb-font); }
+@media (min-width: 720px) and (min-height: 501px) { .LeapsApp .wb-views { bottom: 34px; } }
+body.LeapsApp.wb .wb-app :is(.lp-fp-btn, .lp-layer-del, .lp-checks-btn, .lp-layer-more, .lp-wdel) { background: none !important; box-shadow: none; }
+body.LeapsApp.wb .wb-app .lp-fp-btn { color: var(--wb-ink) !important; border: 1px solid var(--wb-line); border-radius: 6px; font-weight: 400; min-width: 11em; }
+body.LeapsApp.wb .wb-app .lp-fp-opt { background: none !important; color: var(--wb-ink) !important; font-weight: 400; }
+body.LeapsApp.wb .wb-app .lp-fp-opt:is(:hover, .is-active) { background: var(--wb-accent-bg) !important; }
+body.LeapsApp.wb .wb-app .lp-layer-del { color: var(--wb-ink3) !important; }
+body.LeapsApp.wb .wb-app .lp-layer-del:hover { color: var(--wb-err) !important; }
+body.LeapsApp.wb .wb-app .lp-checks-btn.is-ok { color: var(--wb-ok) !important; }
+body.LeapsApp.wb .wb-app .lp-checks-btn.is-bad { color: var(--wb-warn) !important; }
+body.LeapsApp.wb .wb-app .lp-btn-primary { background: var(--wb-accent) !important; border-color: var(--wb-accent); color: var(--wb-on-accent) !important; margin-bottom: 8px; }
+.LeapsApp .wb-views .wb-seg { flex: none; gap: 0; padding: 0; border: 0; background: none; }
+body.LeapsApp.wb .wb-app .lp-seg:not(.wb-seg) .lp-seg-btn.is-active { background: var(--wb-accent-bg) !important; color: var(--wb-accent-ink) !important; box-shadow: inset 0 0 0 1px var(--wb-accent); }
+.LeapsApp .wb-views .lp-check { font-size: 12px; color: var(--wb-ink); white-space: nowrap; }
+.LeapsApp .wb-views .lp-fieldpick { min-width: 0; }
+.LeapsApp .wb-views .lp-fieldpick > button { font-size: 12px; min-height: 0; padding: 4px 8px; }
+.LeapsApp .wb-views .lp-fieldpick > :not(button) { top: auto; bottom: calc(100% + 10px); }
+.LeapsApp .lp-vp-toolbar, .LeapsApp .lp-vp-field { display: none; }
+.LeapsApp .lp-scale-controls { left: auto; right: 12px; top: 12px; bottom: auto; background: none; border: 0; padding: 0; box-shadow: none; }
+.LeapsApp #lp-scale-status { font-size: 11px; color: var(--wb-ink3); }
 
-/* ---------- desktop: the workspace fills the window ---------- */
-@media (min-width: 1081px) and (min-height: 620px) {
-    .LeapsApp .lp-page {
-        display: flex; flex-direction: column;
-        height: 100vh;
-        height: 100dvh;
-    }
-    .LeapsApp .lp-page > .app-header { flex: none; }
+/* panel */
+.LeapsApp .lp-section-body { padding: 0; }
+.LeapsApp .lp-plan-panel { position: static; width: auto; border: 0; border-bottom: 1px solid var(--wb-line2); border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; overflow: visible; }
+.LeapsApp .lp-plan-head { padding: 0; margin: 0 0 8px; border: 0; background: none; font: 600 10.5px/1.4 var(--wb-font); font-stretch: 118%; letter-spacing: .14em; color: var(--wb-ink3); }
+.LeapsApp .lp-count { margin: 0; font: 500 11.5px/1.4 var(--wb-font); font-stretch: 100%; letter-spacing: 0; text-transform: none; color: var(--wb-ink2); background: none; border: 0; padding: 0; }
+.LeapsApp .lp-analysis :is(input, select) { width: 100%; font: 400 13px/1.4 var(--wb-font); padding: 6px 9px; border: 1px solid var(--wb-line); border-radius: 6px; background-color: var(--wb-bg2); color: var(--wb-ink); }
+.LeapsApp .lp-analysis select { margin-top: 7px; padding-right: 26px; }
+.LeapsApp .wb-panel :is(.lp-btn, .lp-linkbtn) { font-family: var(--wb-font); font-size: 12.5px; }
+.LeapsApp .wb-panel .lp-btn { padding: 6px 10px; border-radius: 6px; }
+.LeapsApp .wb-panel .lp-btn > i, .LeapsApp .wb-panel .lp-subhead i { display: none; }
+.LeapsApp .wb-panel .lp-subhead { font: 600 13px/1.4 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink); margin: 14px 0 8px; }
+.LeapsApp .wb-panel :is(.lp-hint, .lp-kind-blurb) { font-size: 12px; color: var(--wb-ink3); }
+.LeapsApp #lp-kind { margin-bottom: 10px; }
+.LeapsApp .lp-right-block { margin: 0; }
+.LeapsApp .lp-card { border-radius: 7px; }
+.LeapsApp .lp-card-value { font-family: var(--wb-font); font-weight: 600; }
 
-    .LeapsApp .lp-app { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-    .LeapsApp .lp-topbar, .LeapsApp .lp-dock, .LeapsApp .lp-statusbar { flex: none; }
-    .LeapsApp .lp-body { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-    .LeapsApp .lp-left, .LeapsApp .lp-right { max-height: none; min-height: 0; }
-    .LeapsApp .lp-viewport { min-height: 0; }
-    .LeapsApp .lp-dock-body { max-height: 30vh; max-height: 30dvh; overflow: auto; }
+/* results */
+.LeapsApp .lp-dock { border: 0; background: none; border-bottom: 1px solid var(--wb-line2); }
+.LeapsApp .lp-dock-body { padding: 14px 16px 18px; max-height: none; overflow: visible; }
+.LeapsApp .lp-dpane + .lp-dpane .wb-h { margin-top: 18px; }
+.LeapsApp .lp-chart-title { font: 600 13px/1.4 var(--wb-font); letter-spacing: 0; text-transform: none; color: var(--wb-ink); }
+.LeapsApp .lp-prof-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+/* first visit: which units */
+.LeapsApp .lp-unitgate { z-index: 50; }
+.LeapsApp .lp-unitgate-card h3 { font: 750 18px/1.35 var(--wb-font); font-stretch: 112%; letter-spacing: .02em; }
+.LeapsApp .wb-foot > span { display: flex; gap: 14px; align-items: center; white-space: nowrap; overflow: hidden; }
+.LeapsApp .wb-foot :is(.lp-status-item, .lp-status-badge) { font: 400 11px/1.5 var(--wb-font); background: none; border: 0; padding: 0; }
+.LeapsApp .wb-foot .lp-status-badge { color: var(--wb-ok); }
+@media (max-width: 719.98px), (max-width: 1180px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) {
+  .LeapsApp .lp-scale-controls { display: none; }
+  .LeapsApp #lp-colorbar { top: auto; bottom: 34px; right: 10px; transform: scale(.62); transform-origin: 100% 100%; }
+  .LeapsApp .wb-views .wb-seg { flex: 1 1 100%; }
+  body.LeapsApp.wb .lp-run i { display: none; }
+  body.LeapsApp.wb .wb-tools .lp-checks-btn, body.LeapsApp.wb .lp-run { min-height: 34px; padding: 5px 8px !important; }
 }

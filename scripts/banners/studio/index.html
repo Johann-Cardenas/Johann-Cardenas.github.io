@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- E-Labs card miniatures: one studio, one scene per app, after Road Bike's banner.
+     index.html?scene=<name>[&text=1]  1310x790. See render.mjs and README.md. -->
+<html lang="en"><head><meta charset="utf-8"><title>E-Labs studio</title>
+<style>
+@font-face { font-family: Archivo; src: url('../../../e-labs/road-bike/assets/fonts/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
+html, body { margin: 0; width: 1310px; height: 790px; overflow: hidden; background: linear-gradient(#dbdcde 0%, #dbdcde 45%, #e2e2e2 100%); font-family: Archivo, sans-serif; }
+canvas { position: absolute; inset: 0; width: 1310px; height: 790px; }
+.t { position: absolute; left: 56px; top: 50px; color: #17212b; }
+.t small { display: block; font: 650 15px Archivo, sans-serif; font-stretch: 120%; letter-spacing: .2em; color: #0b7675; margin-bottom: 10px; text-transform: uppercase; }
+.t b { display: block; font-size: 58px; font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; line-height: 1; }
+.t span { display: block; font-size: 19px; color: #4d5b6a; margin-top: 10px; }
+.specs { position: absolute; left: 56px; top: 222px; flex-direction: column; gap: 14px; display: flex; font: 500 14px Archivo, sans-serif; color: #4d5b6a; }
+.specs div { padding: 0 0 0 12px; border-left: 2px solid #18a9a8; }
+.specs b { display: block; font: 600 22px Archivo, sans-serif; color: #17212b; margin-top: 3px; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body><canvas id="c"></canvas><div id="text"></div>
+<script type="module">
+import { run } from './studio.js';
+run().catch((e) => { window.FAIL = String(e.stack || e); console.error(e); });
+</script></body></html>

@@ -1,0 +1,238 @@
+{
+  "road-bike": {
+    "app": "Road Bike Project",
+    "eyebrow": "Digital twin",
+    "title": "Synapse Carbon",
+    "sub": "SolidWorks · CFD · Abaqus",
+    "specs": [
+      [
+        "CAD PARTS",
+        "53"
+      ],
+      [
+        "CdA · BIKE",
+        "0.10 m²"
+      ],
+      [
+        "FIRST MODE",
+        "29 Hz"
+      ],
+      [
+        "STACK / REACH",
+        "548 / 363"
+      ]
+    ]
+  },
+  "gear3d": {
+    "app": "Gear3D",
+    "eyebrow": "True to scale",
+    "title": "Class 9 Truck",
+    "sub": "Axles · Tires · Contact patches",
+    "specs": [
+      [
+        "AXLES",
+        5
+      ],
+      [
+        "TIRES",
+        18
+      ],
+      [
+        "WHEELBASE",
+        "17.5 m"
+      ],
+      [
+        "VEHICLES",
+        66
+      ]
+    ]
+  },
+  "leaps": {
+    "app": "LEAPS",
+    "eyebrow": "Layered elastic",
+    "title": "Dual Wheel",
+    "sub": "Vertical stress in four layers",
+    "specs": [
+      [
+        "WHEEL LOAD",
+        "2 × 20 kN"
+      ],
+      [
+        "PRESSURE",
+        "0.70 MPa"
+      ],
+      [
+        "SURFACE",
+        "100 mm HMA"
+      ],
+      [
+        "ENGINE CHECKS",
+        "112"
+      ]
+    ]
+  },
+  "cross-section-studio": {
+    "app": "Cross-Section Studio",
+    "eyebrow": "Pavement figures",
+    "title": "Flexible Section",
+    "sub": "P-401 · P-209 · P-154",
+    "specs": [
+      [
+        "SURFACE",
+        "125 mm"
+      ],
+      [
+        "BASE",
+        "200 mm"
+      ],
+      [
+        "SUBBASE",
+        "300 mm"
+      ],
+      [
+        "MATERIALS",
+        "18"
+      ]
+    ]
+  },
+  "aircrafter": {
+    "app": "AirCrafter",
+    "eyebrow": "Contact stress",
+    "title": "B777-300ER",
+    "sub": "One main-gear tire, seven ribs",
+    "specs": [
+      [
+        "WHEEL LOAD",
+        "266 kN"
+      ],
+      [
+        "TIRE PRESSURE",
+        "1.52 MPa"
+      ],
+      [
+        "PEAK STRESS",
+        "2.74 MPa"
+      ],
+      [
+        "AIRCRAFT",
+        "284"
+      ]
+    ]
+  },
+  "asphera": {
+    "app": "Asphera",
+    "eyebrow": "Finite elements",
+    "title": "Arterial Section",
+    "sub": "Strain under a moving wheel",
+    "specs": [
+      [
+        "PEAK STRAIN",
+        "115 µε"
+      ],
+      [
+        "LOAD STEPS",
+        "16"
+      ],
+      [
+        "ASPHALT",
+        "155 mm"
+      ],
+      [
+        "DEPTH",
+        "700 mm"
+      ]
+    ]
+  },
+  "pdf-studio": {
+    "app": "PDF Studio",
+    "eyebrow": "Documents",
+    "title": "35 PDF Tools",
+    "sub": "Merge · Sign · Redact",
+    "specs": [
+      [
+        "UPLOADS",
+        "None"
+      ],
+      [
+        "ACCOUNT",
+        "None"
+      ],
+      [
+        "RUNS",
+        "In the browser"
+      ]
+    ]
+  },
+  "cutline": {
+    "app": "Cutline",
+    "eyebrow": "Cut on the beat",
+    "title": "Vertical Video",
+    "sub": "Clips · Captions",
+    "specs": [
+      [
+        "EXPORT",
+        "4K · 60 fps"
+      ],
+      [
+        "TITLE FONTS",
+        "33"
+      ],
+      [
+        "UPLOADS",
+        "None"
+      ],
+      [
+        "ENGINE CHECKS",
+        "789"
+      ]
+    ]
+  },
+  "qr-studio": {
+    "app": "QR Studio",
+    "eyebrow": "Code generator",
+    "title": "Designed Codes",
+    "sub": "Shapes · Frames · Logos",
+    "specs": [
+      [
+        "MODULE SHAPES",
+        "8"
+      ],
+      [
+        "FRAMES",
+        "9"
+      ],
+      [
+        "CONTENT TYPES",
+        "6"
+      ],
+      [
+        "EXPORT",
+        "SVG · PNG"
+      ]
+    ]
+  },
+  "stride-lab": {
+    "app": "Stride Lab",
+    "eyebrow": "Gait analysis",
+    "title": "Running Form",
+    "sub": "One phone clip, 55 measurements",
+    "specs": [
+      [
+        "CADENCE",
+        "170 spm"
+      ],
+      [
+        "CONTACT",
+        "226 ms"
+      ],
+      [
+        "BOUNCE",
+        "7.4 cm"
+      ],
+      [
+        "STIFFNESS",
+        "28 kN/m"
+      ]
+    ]
+  }
+}
