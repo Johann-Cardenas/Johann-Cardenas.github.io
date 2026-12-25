@@ -55,6 +55,9 @@
 
 	</head>
 	<body class="E-Labs is-preload">
+		<!-- Contents: apps by group (filled by page-menu.js) -->
+		<nav class="pub-toc" id="elabsToc" aria-label="App navigation"><ul></ul></nav>
+
 		<div id="page-wrapper">
 
 			<!-- Header -->
@@ -104,7 +107,7 @@
 			<!-- Main -->
 				<section id="main">
 					<div class="container">
-						<div class="col-12">
+						<div class="col-12 page-rail">
 
 							<!-- Section Intro -->
 							<div class="section-intro">
@@ -117,8 +120,11 @@
 								</p>
 							</div>
 
-							<!-- Apps Grid -->
+							<article class="apps-list">
+							<!-- Apps Grid: page-menu.js builds the side menu from these headings and cards -->
 							<div class="apps-grid">
+
+								<div class="blog-year-marker" id="apps-engineering"><span>Engineering</span></div>
 
 								<!-- Road Bike Project App Card -->
 								<div class="app-card" data-animation="road-bike">
@@ -180,6 +186,132 @@
 										</a>
 									</div>
 								</div>
+
+								<!-- LEAPS App Card -->
+								<div class="app-card" data-animation="leaps">
+									<div class="app-card__animated-bg">
+										<canvas class="app-card__canvas"></canvas>
+										<img class="app-card__banner" src="images/e-labs/E-Labs_LEAPS.webp" alt="LEAPS Preview" decoding="async" width="1310" height="790" />
+										<span class="status-badge public">Public</span>
+										<div class="app-card__hover-text">
+											<span class="verb">Analyze</span>
+											<span class="gradient-noun" data-app="leaps">Layered Elastic Pavements</span>
+										</div>
+									</div>
+									<div class="content">
+										<h3>LEAPS</h3>
+										<p class="description">
+											Linear Elastic Analysis of Pavement Structures — a mechanistic
+											analysis workbench with a validated multilayer elastic engine,
+											bonded, frictionless and spring interfaces, multi-wheel gears,
+											live stress bulbs, depth profiles, and full CSV/JSON/report export.
+										</p>
+										<div class="tags">
+											<span class="tag">Mechanistic</span>
+											<span class="tag">Burmister</span>
+											<span class="tag">Stress Bulbs</span>
+											<span class="tag">Validated</span>
+										</div>
+										<a href="e-labs/leaps/index.html" class="launch-btn">
+											<i class="fas fa-rocket"></i> Launch App
+										</a>
+									</div>
+								</div>
+
+								<!-- Cross-Section Studio App Card -->
+								<div class="app-card" data-animation="cross-section-studio">
+									<div class="app-card__animated-bg">
+										<canvas class="app-card__canvas"></canvas>
+										<img class="app-card__banner" src="images/e-labs/E-Labs_Cross-Section-Studio.webp" alt="Cross-Section Studio Preview" decoding="async" width="1310" height="790" />
+										<span class="status-badge public">Public</span>
+										<div class="app-card__hover-text">
+											<span class="verb">Render</span>
+											<span class="gradient-noun" data-app="cross-section-studio">Pavement Cross Sections</span>
+										</div>
+									</div>
+									<div class="content">
+										<h3>Cross-Section Studio</h3>
+										<p class="description">
+											Procedural 3D renderer for publication-quality pavement cross sections.
+											Build layered airfield and highway structures with true-to-scale
+											thicknesses, 18 physically based materials, studio lighting, and
+											deterministic, reproducible high-resolution exports.
+										</p>
+										<div class="tags">
+											<span class="tag">Pavement</span>
+											<span class="tag">18 Materials</span>
+											<span class="tag">3D Rendering</span>
+											<span class="tag">Publication</span>
+										</div>
+										<a href="e-labs/cross-section-studio/index.html" class="launch-btn">
+											<i class="fas fa-rocket"></i> Launch App
+										</a>
+									</div>
+								</div>
+
+								<!-- AirCrafter App Card -->
+								<div class="app-card" data-animation="aircrafter">
+									<div class="app-card__animated-bg">
+										<canvas class="app-card__canvas"></canvas>
+										<img class="app-card__banner" src="images/e-labs/E-Labs_Aircrafter.png" alt="AirCrafter Preview" loading="lazy" decoding="async" width="1310" height="790" />
+										<span class="status-badge private">Private</span>
+										<div class="app-card__hover-text">
+											<span class="verb">Explore</span>
+											<span class="gradient-noun" data-app="aircrafter">Contact Stresses</span>
+										</div>
+									</div>
+									<div class="content">
+										<h3>AirCrafter</h3>
+										<p class="description">
+											Interactive platform to analyze the influence of aircraft tire
+											loading parameters on its contact stress distribution. Explore how different
+											tire types, gear configurations, inflation pressures, and load conditions
+                                            affect the three-dimensional components of the contact stress tensor.
+										</p>
+										<div class="tags">
+											<span class="tag">Aircraft</span>
+											<span class="tag">Tire Loading</span>
+											<span class="tag">Stress Analysis</span>
+											<span class="tag">Interactive</span>
+										</div>
+										<a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" class="launch-btn" target="_blank" rel="noopener">
+											<i class="fas fa-rocket"></i> Launch App
+										</a>
+									</div>
+								</div>
+
+								<!-- Asphera App Card -->
+								<div class="app-card" data-animation="asphera">
+									<div class="app-card__animated-bg">
+										<canvas class="app-card__canvas"></canvas>
+										<img class="app-card__banner" src="images/e-labs/E-Labs_Asphera.png" alt="Asphera Preview" loading="lazy" decoding="async" width="1310" height="790" />
+										<span class="status-badge private">Private</span>
+										<div class="app-card__hover-text">
+											<span class="verb">Visualize</span>
+											<span class="gradient-noun" data-app="asphera">3D Pavement Responses</span>
+										</div>
+									</div>
+									<div class="content">
+										<h3>Asphera</h3>
+										<p class="description">
+											Interactive flexible pavement analysis tool for exploring the
+											richness of finite element modeling results.
+											Visualize three-dimensional, spatial, and time-dependent stress, strain,
+											and deflection distributions across pavement structures.
+										</p>
+										<div class="tags">
+											<span class="tag">Pavement</span>
+											<span class="tag">Finite Element</span>
+											<span class="tag">Stress-Strain</span>
+											<span class="tag">Interactive</span>
+										</div>
+										<a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" class="launch-btn" target="_blank" rel="noopener">
+											<i class="fas fa-rocket"></i> Launch App
+										</a>
+									</div>
+								</div>
+
+								<div class="blog-year-marker" id="apps-tools"><span>Tools</span></div>
 
 								<!-- PDF Studio App Card -->
 								<div class="app-card" data-animation="pdf-studio">
@@ -262,37 +394,6 @@
 									</div>
 								</div>
 
-								<!-- LEAPS App Card -->
-								<div class="app-card" data-animation="leaps">
-									<div class="app-card__animated-bg">
-										<canvas class="app-card__canvas"></canvas>
-										<img class="app-card__banner" src="images/e-labs/E-Labs_LEAPS.webp" alt="LEAPS Preview" decoding="async" width="1310" height="790" />
-										<span class="status-badge public">Public</span>
-										<div class="app-card__hover-text">
-											<span class="verb">Analyze</span>
-											<span class="gradient-noun" data-app="leaps">Layered Elastic Pavements</span>
-										</div>
-									</div>
-									<div class="content">
-										<h3>LEAPS</h3>
-										<p class="description">
-											Linear Elastic Analysis of Pavement Structures — a mechanistic
-											analysis workbench with a validated multilayer elastic engine,
-											bonded, frictionless and spring interfaces, multi-wheel gears,
-											live stress bulbs, depth profiles, and full CSV/JSON/report export.
-										</p>
-										<div class="tags">
-											<span class="tag">Mechanistic</span>
-											<span class="tag">Burmister</span>
-											<span class="tag">Stress Bulbs</span>
-											<span class="tag">Validated</span>
-										</div>
-										<a href="e-labs/leaps/index.html" class="launch-btn">
-											<i class="fas fa-rocket"></i> Launch App
-										</a>
-									</div>
-								</div>
-
 								<!-- Stride Lab App Card -->
 								<div class="app-card" data-animation="stride-lab">
 									<div class="app-card__animated-bg">
@@ -325,39 +426,10 @@
 									</div>
 								</div>
 
-								<!-- Cross-Section Studio App Card -->
-								<div class="app-card" data-animation="cross-section-studio">
-									<div class="app-card__animated-bg">
-										<canvas class="app-card__canvas"></canvas>
-										<img class="app-card__banner" src="images/e-labs/E-Labs_Cross-Section-Studio.webp" alt="Cross-Section Studio Preview" decoding="async" width="1310" height="790" />
-										<span class="status-badge public">Public</span>
-										<div class="app-card__hover-text">
-											<span class="verb">Render</span>
-											<span class="gradient-noun" data-app="cross-section-studio">Pavement Cross Sections</span>
-										</div>
-									</div>
-									<div class="content">
-										<h3>Cross-Section Studio</h3>
-										<p class="description">
-											Procedural 3D renderer for publication-quality pavement cross sections.
-											Build layered airfield and highway structures with true-to-scale
-											thicknesses, 18 physically based materials, studio lighting, and
-											deterministic, reproducible high-resolution exports.
-										</p>
-										<div class="tags">
-											<span class="tag">Pavement</span>
-											<span class="tag">18 Materials</span>
-											<span class="tag">3D Rendering</span>
-											<span class="tag">Publication</span>
-										</div>
-										<a href="e-labs/cross-section-studio/index.html" class="launch-btn">
-											<i class="fas fa-rocket"></i> Launch App
-										</a>
-									</div>
-								</div>
-
 								<!-- TEMPORARILY HIDDEN (2026-11-17): Finite-Elemented and Frontier cards.
 								     Remove this comment wrapper to restore them.
+								<div class="blog-year-marker" id="apps-courses"><span>Courses</span></div>
+
 								[Finite-Elemented App Card]
 								<div class="app-card" data-animation="finite-elemented">
 									<div class="app-card__animated-bg">
@@ -420,72 +492,11 @@
 								</div>
 								-->
 
-								<!-- AirCrafter App Card -->
-								<div class="app-card" data-animation="aircrafter">
-									<div class="app-card__animated-bg">
-										<canvas class="app-card__canvas"></canvas>
-										<img class="app-card__banner" src="images/e-labs/E-Labs_Aircrafter.png" alt="AirCrafter Preview" loading="lazy" decoding="async" width="1310" height="790" />
-										<span class="status-badge private">Private</span>
-										<div class="app-card__hover-text">
-											<span class="verb">Explore</span>
-											<span class="gradient-noun" data-app="aircrafter">Contact Stresses</span>
-										</div>
-									</div>
-									<div class="content">
-										<h3>AirCrafter</h3>
-										<p class="description">
-											Interactive platform to analyze the influence of aircraft tire
-											loading parameters on its contact stress distribution. Explore how different
-											tire types, gear configurations, inflation pressures, and load conditions
-                                            affect the three-dimensional components of the contact stress tensor.
-										</p>
-										<div class="tags">
-											<span class="tag">Aircraft</span>
-											<span class="tag">Tire Loading</span>
-											<span class="tag">Stress Analysis</span>
-											<span class="tag">Interactive</span>
-										</div>
-										<a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" class="launch-btn" target="_blank" rel="noopener">
-											<i class="fas fa-rocket"></i> Launch App
-										</a>
-									</div>
-								</div>
-
-								<!-- Asphera App Card -->
-								<div class="app-card" data-animation="asphera">
-									<div class="app-card__animated-bg">
-										<canvas class="app-card__canvas"></canvas>
-										<img class="app-card__banner" src="images/e-labs/E-Labs_Asphera.png" alt="Asphera Preview" loading="lazy" decoding="async" width="1310" height="790" />
-										<span class="status-badge private">Private</span>
-										<div class="app-card__hover-text">
-											<span class="verb">Visualize</span>
-											<span class="gradient-noun" data-app="asphera">3D Pavement Responses</span>
-										</div>
-									</div>
-									<div class="content">
-										<h3>Asphera</h3>
-										<p class="description">
-											Interactive flexible pavement analysis tool for exploring the
-											richness of finite element modeling results.
-											Visualize three-dimensional, spatial, and time-dependent stress, strain,
-											and deflection distributions across pavement structures.
-										</p>
-										<div class="tags">
-											<span class="tag">Pavement</span>
-											<span class="tag">Finite Element</span>
-											<span class="tag">Stress-Strain</span>
-											<span class="tag">Interactive</span>
-										</div>
-										<a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" class="launch-btn" target="_blank" rel="noopener">
-											<i class="fas fa-rocket"></i> Launch App
-										</a>
-									</div>
-								</div>
-
 							</div>
 
 							<!-- GitHub Developer Dashboard -->
 							<div id="github-dashboard"></div>
+							</article>
 
 						</div>
 					</div>
@@ -498,6 +509,7 @@
 
 		<!-- Scripts -->
 			<script src="assets/js/components.js" defer></script>
+			<script src="assets/js/page-menu.js" defer></script>
 			<script src="assets/js/jquery.min.js" defer></script>
 			<script src="assets/js/jquery.dropotron.min.js" defer></script>
 			<script src="assets/js/breakpoints.min.js" defer></script>

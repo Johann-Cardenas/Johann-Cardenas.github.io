@@ -10,7 +10,7 @@
    row; only running text gets a measure. Width that is left over becomes a
    column with a job (contents rail, "More" rail), never blank margin.
 
-   Bands: >=1536 four-up grids · >=1440 post rail · >=1281 contents rail and
+   Bands: >=1600 project cards in a row · >=1440 post rail · >=1281 contents rail and
    two-column sections · >=981 one-row header · below 981 as before.
 */
 
@@ -22,6 +22,22 @@
 	--page-edge: max(var(--page-gutter), (100% - var(--page-max)) / 2);
 	--measure: 68ch;
 	--rail-gap: clamp(1.5rem, 2.4vw, 3rem);
+}
+
+/* Display serif for the greeting on Home (SIL OFL, newsreader-OFL.txt) */
+@font-face {
+	font-family: 'Newsreader Display';
+	font-style: normal;
+	font-weight: 300;
+	font-display: swap;
+	src: url('../fonts/newsreader-display-light.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Newsreader Display';
+	font-style: italic;
+	font-weight: 300;
+	font-display: swap;
+	src: url('../fonts/newsreader-display-light-italic.woff2') format('woff2');
 }
 
 /* ===== Page grid ===== */
@@ -137,7 +153,7 @@ header.major h2,
 	display: none;
 }
 
-/* ===== Blog and Projects listings ===== */
+/* ===== Listings: Blog, Projects, News, E-Labs ===== */
 
 /* Room for the picture before it loads; without it, a jump to a year ended in
    the wrong place because late pictures pushed the page down. */
@@ -161,7 +177,9 @@ header.major h2,
 	content: none;
 }
 .page-rail > .blog-article,
-.page-rail > .projects-list {
+.page-rail > .projects-list,
+.page-rail > .news-list,
+.page-rail > .apps-list {
 	min-width: 0;
 	margin: 0;
 }
@@ -169,19 +187,37 @@ header.major h2,
 	grid-column: 1 / -1;
 }
 .blog-grid > .blog-year-marker,
-.project-grid > .blog-year-marker {
+.project-grid > .blog-year-marker,
+.news-grid > .blog-year-marker,
+.apps-grid > .blog-year-marker {
 	margin: 0;
 }
 .page-rail .blog-excerpt,
 .page-rail .blog-featured-excerpt,
-.page-rail .project-excerpt {
+.page-rail .project-excerpt,
+.page-rail .news-excerpt,
+.page-rail .app-card .description {
 	text-align: left;
 }
-.page-rail > .sponsors-section {
+.page-rail > .sponsors-section,
+.page-rail .news-grid,
+.page-rail .apps-grid {
 	margin-top: 0;
+}
+.news-date {
+	white-space: nowrap;
+}
+@media screen and (max-width: 736px) {
+	.page-rail .news-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 .page-rail .blog-hidden {
 	display: none;
+}
+.toc-item .fa-lock {
+	font-size: 0.7em;
+	opacity: 0.6;
 }
 .toc-count {
 	margin-left: 0.3em;
@@ -402,6 +438,46 @@ body.entry-page article.box.post a.button {
 		font-size: 0.8rem;
 	}
 
+	/* A card alone on its row (page-menu.js): picture in the first column,
+	   text across the other two */
+	.news-grid > .is-wide,
+	.apps-grid > .is-wide {
+		grid-column: 1 / -1;
+		flex-direction: row;
+	}
+	.is-wide > .news-card-image,
+	.is-wide > .app-card__animated-bg {
+		flex: 0 0 calc((100% - 3rem) / 3);
+		width: auto;
+		height: auto;
+		min-height: 230px;
+		aspect-ratio: 8 / 5;
+	}
+	.is-wide > .app-card__animated-bg {
+		flex-basis: 45%;
+	}
+	.is-wide > .news-card-image :is(a, picture, img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	.is-wide > .news-card-image img {
+		object-fit: cover;
+	}
+	.is-wide > .news-card-content,
+	.is-wide > .content {
+		justify-content: center;
+		padding: 1.25rem 2rem;
+	}
+	.is-wide :is(.news-excerpt, .description) {
+		flex: 0 1 auto;
+		max-width: var(--measure);
+	}
+	.is-wide :is(.news-read-btn, .launch-btn) {
+		align-self: flex-start;
+		min-width: 14rem;
+	}
+
 	/* Two active and four completed projects: pairs leave no holes. */
 	.projects-list .project-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -459,16 +535,28 @@ body.entry-page article.box.post a.button {
 		max-width: none;
 		padding: 0;
 	}
+	/* The greeting: a small italic line over the name in large light type.
+	   The name fills the column beside the portrait at every width. */
 	#banner .hero-intro h2 {
 		margin: 0;
 		color: #fff;
-		font-size: clamp(2.4rem, 0.6rem + 3.2vw, 4.6rem);
-		line-height: 1.1;
-		letter-spacing: -0.03em;
+		font-family: 'Newsreader Display', var(--font-serif);
+		font-weight: 300;
+		font-size: min(10.2vw - 2.5rem, 7.4vw, 8rem);
+		line-height: 1;
+		letter-spacing: -0.035em;
 	}
-	.hero-intro h2 span {
+	.hero-hello,
+	.hero-name {
 		display: block;
 		white-space: nowrap;
+	}
+	.hero-hello {
+		margin: 0 0 0.12em 0.06em;
+		color: #8fe5de;
+		font-size: 0.42em;
+		font-style: italic;
+		letter-spacing: -0.01em;
 	}
 	.hero-about {
 		grid-column: 3;
@@ -598,7 +686,7 @@ body.entry-page article.box.post a.button {
 		white-space: nowrap;
 	}
 
-	/* --- Contents rail (Resume, Publications, Blog, Projects). main.js moves the floating
+	/* --- Contents rail (every listing page, Resume, Publications). main.js moves the floating
 	       contents list into the grid at this width. --- */
 	.page-rail {
 		display: grid;
@@ -613,6 +701,7 @@ body.entry-page article.box.post a.button {
 	.page-rail > .publications-banner,
 	.page-rail > .blog-banner,
 	.page-rail > .project-banner,
+	.page-rail > .section-intro,
 	.page-rail > .sponsors-section {
 		grid-column: 1 / -1;
 	}
@@ -644,7 +733,7 @@ body.entry-page article.box.post a.button {
 	.page-rail > .blog-year-nav li.active a {
 		border-left-color: var(--accent-primary);
 	}
-	/* Blog and Projects: a group heading, then the pages in it */
+	/* Listings: a group heading, then the pages in it */
 	.page-rail > nav .toc-group a {
 		font-weight: 600;
 		color: var(--text-primary);
@@ -845,17 +934,6 @@ body.entry-page article.box.post a.button {
 	.other-projects .project-status-tag,
 	.other-projects .project-info-icon {
 		display: none;
-	}
-}
-
-/* ==========================================================================
-   >= 1536px — four-up grids where the counts suit them
-   ========================================================================== */
-
-@media screen and (min-width: 1536px) {
-	.news-grid,
-	.apps-grid {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
 

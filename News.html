@@ -54,6 +54,9 @@
 
 	</head>
 	<body class="News is-preload">
+		<!-- Contents: news by subject (filled by page-menu.js) -->
+		<nav class="pub-toc" id="newsToc" aria-label="News navigation"><ul></ul></nav>
+
 		<div id="page-wrapper">
 
 			<!-- Header -->
@@ -101,7 +104,7 @@
 			<!-- Main -->
 				<section id="main">
 					<div class="container">
-						<div class="col-12">
+						<div class="col-12 page-rail">
 
 							<!-- Section Intro (E-Labs style) -->
 							<div class="section-intro">
@@ -114,7 +117,9 @@
 							</div>
 
 							<!-- News Grid (populated by components.js) -->
-							<div id="all-news-placeholder"></div>
+							<article class="news-list">
+								<div id="all-news-placeholder"></div>
+							</article>
 
 						</div>
 					</div>
@@ -127,6 +132,7 @@
 
 		<!-- Scripts -->
 			<script src="assets/js/components.js" defer></script>
+			<script src="assets/js/page-menu.js" defer></script>
 			<script src="assets/js/jquery.min.js" defer></script>
 			<script src="assets/js/jquery.dropotron.min.js" defer></script>
 			<script src="assets/js/breakpoints.min.js" defer></script>

@@ -2,6 +2,8 @@
   "items": [
     {
       "id": "global-scholarships-2026",
+      "shortTitle": "Fulbright Master's at UIUC",
+      "group": "Awards",
       "title": "How Johann Cardenas, a Peruvian Scholar, Secured a Fully Funded Master's in Civil Engineering at UIUC Through the Fulbright Scholarship",
       "date": "2026-11-16",
       "dateDisplay": "Nov 16, 2026",
@@ -13,6 +15,8 @@
     },
        {
       "id": "faa-2026",
+      "shortTitle": "AI for Airfield Pavements",
+      "group": "Research",
       "title": "AI prediction models take flight for airfield pavement",
       "date": "2026-02-02",
       "dateDisplay": "Feb 2, 2026",
@@ -24,6 +28,8 @@
     },   
       {
       "id": "trb-2026",
+      "shortTitle": "TRB 2026",
+      "group": "Presentations",
       "title": "Illinois research takes center stage at TRB Annual Meeting",
       "date": "2026-01-21",
       "dateDisplay": "Jan 21, 2026",
@@ -35,6 +41,8 @@
     },
     {
       "id": "trb-acrp-award",
+      "shortTitle": "ACRP Research Award",
+      "group": "Awards",
       "title": "Eight Winners Selected for the TRB Airport Cooperative Research Program Graduate Research Awards",
       "date": "2025-10-31",
       "dateDisplay": "Oct 31, 2025",
@@ -46,6 +54,8 @@
     },
   {
       "id": "idot-showcase-2025",
+      "shortTitle": "IDOT-ICT Showcase 2025",
+      "group": "Presentations",
       "title": "2025 IDOT-ICT Research Showcase highlights innovation and collaborations",
       "date": "2025-10-16",
       "dateDisplay": "Oct 16, 2025",
@@ -57,6 +67,8 @@
     },
   {
       "id": "etrucks-2025",
+      "shortTitle": "Electric Trucks",
+      "group": "Research",
       "title": "Leading the charge: Preparing pavements for commercial electric trucks",
       "date": "2025-06-16",
       "dateDisplay": "Jun 16, 2025",
@@ -68,6 +80,8 @@
     },
     {
       "id": "fulbright-scholarship",
+      "shortTitle": "Fulbright Association Profile",
+      "group": "Awards",
       "title": "A Peruvian's Journey of Growth and Discovery - Johann Cardenas - Peru 2021",
       "date": "2025-03-26",
       "dateDisplay": "Mar 26, 2025",
@@ -79,6 +93,8 @@
     },
     {
       "id": "ict-faa-ai",
+      "shortTitle": "TRB 2025",
+      "group": "Presentations",
       "title": "Showcasing Illinois innovation at Transportation Research Board's annual meeting",
       "date": "2025-01-21",
       "dateDisplay": "Jan 21, 2025",
@@ -90,6 +106,8 @@
     },
     {
       "id": "trb-presentation-list",
+      "shortTitle": "TRB 2024",
+      "group": "Presentations",
       "title": "TRB 2024 Presentation List",
       "date": "2024-01-22",
       "dateDisplay": "Jan 22, 2024",
@@ -101,6 +119,8 @@
     },
     {
       "id": "ict-faa-ai-old",
+      "shortTitle": "ICT and FAA on AI",
+      "group": "Research",
       "title": "ICT, FAA harness AI to take airport pavements to new heights",
       "date": "2022-07-29",
       "dateDisplay": "Jul 29, 2022",

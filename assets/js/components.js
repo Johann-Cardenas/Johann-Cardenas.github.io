@@ -335,7 +335,7 @@
                 <div class="news-card-content">
                     ${highlightTags ? `<div class="news-tags">${highlightTags}</div>` : ''}
                     <h3><a href="${newsItem.url}" target="_blank" rel="noopener noreferrer">${newsItem.title}</a></h3>
-                    <p class="news-meta">${newsItem.source} • ${newsItem.dateDisplay}</p>
+                    <p class="news-meta">${newsItem.source} • <span class="news-date">${newsItem.dateDisplay}</span></p>
                     <p class="news-excerpt">${newsItem.excerpt}</p>
                     <a href="${newsItem.url}" target="_blank" rel="noopener noreferrer" class="news-read-btn">
                         <i class="fas fa-external-link-alt"></i> Read Article
