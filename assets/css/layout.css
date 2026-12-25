@@ -571,13 +571,14 @@ body.entry-page article.box.post a.button {
 		--name-sweep: 0%;
 		position: relative;
 		display: block;
+		width: 70%;
 		aspect-ratio: 3732 / 739;
 		cursor: default;
 		transition: --name-r var(--dur-4, 0.4s) var(--ease-out-quart);
 		animation: name-settle 1.5s cubic-bezier(0.65, 0, 0.2, 1) 0.7s backwards;
 	}
 	.hero-name.is-scanned {
-		--name-r: clamp(80px, 8vw, 150px);
+		--name-r: clamp(56px, 5.6vw, 105px);
 	}
 	.hero-name > span {
 		position: absolute;
