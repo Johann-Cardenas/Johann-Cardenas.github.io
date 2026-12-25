@@ -118,6 +118,7 @@ ones that take a file never upload it.
 | **Frontier** | HPC intuition engine | Canvas 2D |
 | **AirCrafter** | Contact-stress calculator | Plotly · password-protected |
 | **Asphera** | FEM pavement visualizer | Plotly · password-protected |
+| **First Ranger** | Running routes for 16 US cities, 81 in all, 5 to 21 km | MapLibre GL on OpenFreeMap tiles; stops, height profile, GPX for Strava and Garmin Connect |
 
 ### Provenance and refusal
 

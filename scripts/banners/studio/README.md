@@ -1,6 +1,6 @@
 # E-Labs card miniatures
 
-One studio, one scene per app, after the Road Bike Project's banner: its lights, grey stage and Archivo lettering. Every picture is built from the app's own code or data (Gear3D's axle layouts, LEAPS's solver, Asphera's strain frames, Stride Lab's synthetic runner, Cross-Section Studio's textures, QR Studio's encoder).
+One studio, one scene per app, after the Road Bike Project's banner: its lights, grey stage and Archivo lettering. Every picture is built from the app's own code or data (Gear3D's axle layouts, LEAPS's solver, Asphera's strain frames, Stride Lab's synthetic runner, Cross-Section Studio's textures, QR Studio's encoder, First Ranger's routes from `first-ranger/data/`).
 
 ```bash
 FFMPEG=/path/to/ffmpeg node scripts/banners/studio/render.mjs            # everything, about 20 min

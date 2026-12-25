@@ -1,0 +1,137 @@
+/* First Ranger: what the workbench standard does not cover (../shared/workbench.css). */
+#fr-map { position: absolute; inset: 0; }
+.FirstRanger .wb-stage { background: var(--wb-bg3); }
+.FirstRanger svg path[stroke] { fill: none; }
+
+/* title over the map, on its own card so it reads over streets */
+.fr-title { left: 14px; top: 14px; padding: 9px 14px 10px; border: 1px solid var(--wb-line); border-radius: 10px; background: color-mix(in srgb, var(--wb-bg2) 90%, transparent); backdrop-filter: blur(8px); box-shadow: var(--wb-shadow); max-width: min(56%, 460px); }
+.fr-title span { font-size: 12.5px; }
+
+/* map library controls in the workbench's clothes */
+.FirstRanger .maplibregl-ctrl-top-left { top: 78px; left: 4px; }
+.FirstRanger .maplibregl-ctrl-group { background: var(--wb-bg2); border: 1px solid var(--wb-line); border-radius: 8px; box-shadow: none; overflow: hidden; }
+.FirstRanger .maplibregl-ctrl-group button { width: 30px; height: 30px; }
+.FirstRanger .maplibregl-ctrl-group button + button { border-top: 1px solid var(--wb-line); }
+[data-theme='dark'] .FirstRanger .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1) hue-rotate(180deg); }
+.FirstRanger .maplibregl-ctrl-scale { background: color-mix(in srgb, var(--wb-bg2) 80%, transparent); border-color: var(--wb-ink3); color: var(--wb-ink2); font: 500 10.5px/1.4 var(--wb-font); }
+.FirstRanger .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--wb-bg2) 86%, transparent); color: var(--wb-ink2); font: 400 10.5px/1.6 var(--wb-font); }
+.FirstRanger .maplibregl-ctrl-attrib a { color: inherit; }
+[data-theme='dark'] .FirstRanger .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.FirstRanger .maplibregl-canvas:focus-visible { outline-offset: -3px; }
+
+/* markers */
+.fr-pin { width: 23px; height: 23px; margin: 0; padding: 0; min-width: 0; display: grid; place-items: center; border: 2px solid var(--wb-bg2); border-radius: 50%; background: var(--wb-ink); color: var(--wb-bg2); font: 700 11px/1 var(--wb-font); cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.fr-pin::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+.fr-pin.is-start { background: var(--c); color: var(--wb-bg2); }
+.fr-pin:is(:hover, .is-on) { background: var(--c); z-index: 3; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent); }
+.fr-start { display: flex; align-items: center; gap: 6px; pointer-events: none; }
+.fr-start i { width: 14px; height: 14px; border-radius: 50%; background: var(--wb-bg2); border: 4px solid var(--wb-ink); }
+.fr-start span { padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--wb-bg2) 92%, transparent); color: var(--wb-ink); font: 650 11.5px/1.4 var(--wb-font); white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.fr-run { width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 4px solid #fff; box-shadow: 0 0 0 2px var(--c), 0 2px 8px rgba(0, 0, 0, .4); pointer-events: none; z-index: 4; }
+.fr-tip { position: absolute; z-index: 5; left: 0; top: 0; pointer-events: none; display: flex; gap: 8px; padding: 5px 10px; border-radius: 7px; border: 1px solid var(--wb-line); background: var(--wb-bg2); box-shadow: var(--wb-shadow); font-size: 12.5px; white-space: nowrap; }
+.fr-fail { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 320px; margin: 0; padding: 12px 16px; border: 1px solid var(--wb-line); border-radius: 8px; background: var(--wb-bg2); text-align: center; }
+
+/* panel */
+body.FirstRanger #fr-q { width: 100%; height: 36px; margin: 0 0 8px; padding: 0 12px; border: 1px solid var(--wb-line); border-radius: 7px; background: var(--wb-bg3); color: var(--wb-ink); font: 400 14px/1 var(--wb-font); box-shadow: none; }
+.fr-shape { flex: none; width: 34px; height: 26px; }
+.fr-shape path { fill: none; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
+.fr-city { border-top: 1px solid var(--wb-line2); }
+.fr-city:first-child { border-top: 0; }
+body.FirstRanger .fr-city button { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 9px 8px; border: 0; border-radius: 8px; background: none; color: var(--wb-ink); text-align: left; cursor: pointer; }
+body.FirstRanger .fr-city button:hover { background: var(--wb-bg3); }
+.fr-city b { font-size: 14.5px; font-weight: 650; line-height: 1.35; }
+.fr-city small { color: var(--wb-ink3); font-size: 12px; }
+.fr-shapes { grid-column: 2; grid-row: 1 / 3; display: flex; }
+.fr-shapes .fr-shape { width: 27px; height: 21px; }
+.fr-city.is-on b { color: var(--wb-accent-ink); }
+body.FirstRanger .fr-city .fr-hit { display: block; padding: 6px 8px 6px 20px; font-size: 13px; }
+.fr-none { margin: 4px 0 12px; color: var(--wb-ink2); }
+
+.fr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+body.FirstRanger .fr-head h2 { margin: 0; font: 750 17px/1.3 var(--wb-font); font-stretch: 108%; color: var(--wb-ink); }
+.fr-pace { display: flex; align-items: center; gap: 7px; color: var(--wb-ink3); font-size: 12px; }
+.fr-bands { display: flex; margin-bottom: 8px; }
+.fr-bands .wb-btn { flex: 1; }
+.fr-card { border-top: 1px solid var(--wb-line2); }
+.fr-bands + .fr-card { border-top: 0; }
+body.FirstRanger .fr-main { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 11px 8px; border: 0; border-radius: 8px; background: none; color: var(--wb-ink); text-align: left; cursor: pointer; }
+body.FirstRanger .fr-main:hover { background: var(--wb-bg3); }
+.fr-main b { display: block; font-size: 14.5px; font-weight: 650; line-height: 1.3; }
+.fr-main small { display: block; margin-top: 2px; color: var(--wb-ink2); font-size: 12.5px; line-height: 1.4; }
+.fr-main strong { font-size: 19px; font-weight: 700; color: var(--c); }
+.fr-main strong i { margin-left: 3px; font: 500 11px/1 var(--wb-font); color: var(--wb-ink3); }
+.fr-card.is-on .fr-main b { color: var(--c); }
+.fr-more { padding: 2px 0 16px; }
+.fr-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fr-kpis .wb-kpi { padding: 7px 9px; }
+.fr-kpis .wb-kpi span { font-size: 11px; letter-spacing: 0; text-transform: none; line-height: 1.3; }
+.fr-kpis .wb-kpi b { font-size: 15px; }
+.fr-more dl { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 6px 10px; margin: 12px 0; line-height: 1.45; }
+.fr-more dt { color: var(--wb-ink3); }
+.fr-more dd { margin: 0; }
+.fr-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+body.FirstRanger a.wb-btn { text-decoration: none; }
+.FirstRanger .wb-btn svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.7; fill: none; }
+
+.fr-pick, body.FirstRanger .fr-pick select { display: block; width: 100%; }
+body.FirstRanger .fr-pick select { text-align: left; font-size: 13.5px; padding: 8px 12px; text-overflow: ellipsis; }
+.fr-prof { margin: 12px 0 6px; }
+.fr-prof svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; }
+.fr-prof .a { opacity: .14; }
+.fr-prof .l { fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+.fr-prof .s circle { fill: var(--wb-bg2); stroke-width: 1.5; }
+.fr-prof .t line { stroke: var(--wb-ink3); stroke-width: .8; }
+.fr-prof .t text { fill: var(--wb-ink3); font: 500 11px var(--wb-font); text-anchor: middle; }
+.fr-prof .x line { stroke: var(--wb-ink); stroke-width: 1; }
+.fr-prof .x circle { stroke: var(--wb-bg2); stroke-width: 1.5; }
+.fr-prof p { display: flex; justify-content: space-between; margin: 4px 0 0; min-height: 20px; color: var(--wb-ink3); font-size: 12px; }
+.fr-prof p b { color: var(--wb-ink); font-weight: 600; }
+.fr-stoplist { margin: 0; padding: 0; list-style: none; }
+.fr-stop { position: relative; margin: 0; padding: 0; }
+.fr-stop + .fr-stop::before { content: ''; position: absolute; left: 11px; top: -8px; height: 18px; width: 2px; background: var(--c); opacity: .5; }
+body.FirstRanger .fr-stop button { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: calc(100% + 8px); margin: 0 -8px 0 0; padding: 9px 8px 9px 0; border: 0; border-radius: 8px; background: none; color: var(--wb-ink); text-align: left; cursor: pointer; }
+body.FirstRanger .fr-stop button:hover b, .fr-stop.is-on b { color: var(--c); }
+.fr-stop i { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--wb-bg2); border: 2px solid var(--c); font: 700 11px/1 var(--wb-font); color: var(--c); }
+.fr-stop.is-on i { background: var(--c); color: var(--wb-bg2); }
+.fr-stop b { display: block; font-size: 14px; font-weight: 600; line-height: 1.7; }
+.fr-stop small { display: block; color: var(--wb-ink2); font-size: 12.5px; line-height: 1.4; }
+.fr-stop em { font-style: normal; color: var(--wb-ink3); line-height: 24px; }
+
+.fr-files { margin: 0 0 20px; padding: 0; list-style: none; }
+.fr-files li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 0; padding: 6px 0; border-top: 1px solid var(--wb-line2); }
+.fr-files li:first-child { border-top: 0; }
+.fr-files i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.fr-files small { margin-left: 7px; color: var(--wb-ink3); }
+.fr-files .is-on span { font-weight: 650; }
+.fr-how { margin: 0 0 8px; padding-left: 18px; line-height: 1.5; }
+.fr-how li { margin: 0 0 5px; padding: 0; }
+.fr-note { margin: 0; color: var(--wb-ink3); font-size: 12.5px; }
+body.FirstRanger #fr-export h2 { margin: 20px 0 8px; font: 750 16px/1.3 var(--wb-font); font-stretch: 108%; }
+body.FirstRanger #fr-export h2:first-child { margin-top: 0; }
+.fr-send { display: flex; gap: 14px; align-items: center; }
+.fr-send p { margin: 0 0 10px; }
+.fr-qr { flex: none; width: 116px; height: 116px; border-radius: 6px; }
+
+/* handhelds: the route chips take the place of the title */
+.fr-strip { display: none; }
+@media (max-width: 719.98px), (max-width: 1180px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) {
+  .fr-strip { position: absolute; z-index: 5; left: 0; right: 0; bottom: 34px; display: flex; gap: 8px; padding: 6px 12px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .fr-strip::-webkit-scrollbar { display: none; }
+  .fr-chip { flex: none; display: flex; border: 1px solid var(--wb-line); border-radius: 10px; background: var(--wb-bg2); box-shadow: var(--wb-shadow); }
+  .fr-chip.is-on { border-color: var(--c); }
+  body.FirstRanger button.fr-chip, body.FirstRanger .fr-chip button { margin: 0; min-height: 52px; min-width: 48px; color: var(--wb-ink); cursor: pointer; }
+  body.FirstRanger .fr-chip button { display: grid; grid-template-columns: 12px auto; column-gap: 9px; align-content: center; align-items: center; padding: 6px 14px 6px 12px; border: 0; background: none; text-align: left; }
+  body.FirstRanger button.fr-chip { align-items: center; padding: 0 16px; font: 600 13px/1 var(--wb-font); }
+  .fr-chip i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+  .fr-chip b { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 13px/1.3 var(--wb-font); }
+  .fr-chip small { grid-column: 2; color: var(--wb-ink3); font-size: 12px; line-height: 1.3; }
+  .fr-chip a { display: grid; place-items: center; width: 48px; border-left: 1px solid var(--wb-line); color: var(--c); }
+  .fr-chip a svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.7; }
+  .FirstRanger .maplibregl-ctrl-top-left { top: 0; left: 0; }
+  .fr-title { display: flex; left: 52px; top: 10px; max-width: calc(100% - 128px); padding: 6px 12px 7px; }
+  .fr-title b { font-size: 15px; line-height: 1.25; }
+  .fr-title span { font-size: 12px; }
+  body.FirstRanger #fr-q { height: 44px; font-size: 16px; }
+  .FirstRanger .maplibregl-ctrl-scale { display: none; }
+}
+@media (pointer: coarse) { .fr-pin { width: 27px; height: 27px; } body.FirstRanger .fr-city button { min-height: 52px; } .FirstRanger .maplibregl-ctrl-group button { width: 40px; height: 40px; } .fr-title { left: 62px; } }

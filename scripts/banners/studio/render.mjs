@@ -19,7 +19,7 @@ const FF = process.env.FFMPEG || 'ffmpeg';
 const SCENES = {
   'road-bike': [null, 75], gear3d: ['E-Labs_Gear3D.webp', 120], leaps: ['E-Labs_LEAPS.webp', 120], 'cross-section-studio': ['E-Labs_Cross-Section-Studio.webp', 120],
   aircrafter: ['E-Labs_Aircrafter.png', 120], asphera: ['E-Labs_Asphera.png', 120], 'pdf-studio': ['E-Labs_PDF-Studio.webp', 120], cutline: ['E-Labs_Cutline.png', 120],
-  'qr-studio': ['E-Labs_QR-Studio.webp', 120], 'stride-lab': ['E-Labs_Stride-Lab.png', 60],
+  'qr-studio': ['E-Labs_QR-Studio.webp', 120], 'stride-lab': ['E-Labs_Stride-Lab.png', 60], 'first-ranger': ['E-Labs_First-Ranger.webp', 120],
 };
 const args = process.argv.slice(2), stills = args.includes('--stills'), want = args.filter((a) => !a.startsWith('--')), list = want.length ? want : Object.keys(SCENES);
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2' };

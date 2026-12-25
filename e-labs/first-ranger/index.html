@@ -1,0 +1,98 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+    <script>
+        (function() {
+            var theme = 'light';
+            try { theme = localStorage.getItem('theme-preference') || theme; } catch (e) { /* no storage */ }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <title>First Ranger | Running routes for US cities</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Scenic running routes for US cities, 5 to 21 km. Compare them on one map, see every landmark, and download the GPX for Strava or Garmin.">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+
+    <!-- Social Sharing: Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="First Ranger | Running routes for US cities">
+    <meta property="og:description" content="Scenic running routes for US cities, 5 to 21 km, with landmarks, elevation and GPX downloads for Strava and Garmin.">
+    <meta property="og:image" content="https://www.johanncardenas.com/images/e-labs/E-Labs_First-Ranger.webp">
+    <meta property="og:url" content="https://www.johanncardenas.com/e-labs/first-ranger/index.html">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="First Ranger | Running routes for US cities">
+    <meta name="twitter:description" content="Scenic running routes for US cities, with GPX downloads for Strava and Garmin.">
+    <meta name="twitter:image" content="https://www.johanncardenas.com/images/e-labs/E-Labs_First-Ranger.webp">
+
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="preload" href="../road-bike/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="data/cities.json" as="fetch" crossorigin>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous" />
+    <link rel="stylesheet" href="../shared/workbench.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="canonical" href="https://www.johanncardenas.com/e-labs/first-ranger/">
+</head>
+<body class="FirstRanger wb">
+<div class="wb-app" id="main-content">
+    <h1 class="wb-sr">First Ranger: running routes for US cities</h1>
+    <header class="wb-top">
+        <nav class="wb-tabs" aria-label="Panel">
+            <button data-tab="cities" aria-selected="true">Cities</button>
+            <button data-tab="routes">Routes</button>
+            <button data-tab="stops">Stops</button>
+            <button data-tab="export">Export</button>
+        </nav>
+        <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>First</b><span>Ranger</span></a>
+        <div class="wb-tools">
+            <button type="button" id="fr-home" class="wb-ico" title="All cities (0)" aria-label="Show all cities"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none"/><path d="M2.400 8h11.200M8 2.400c2 1.700 2.800 3.500 2.800 5.600S10 11.900 8 13.600C6 11.900 5.200 10.100 5.200 8S6 4.100 8 2.400z" fill="none"/></svg></button>
+        </div>
+    </header>
+
+    <main class="wb-main">
+        <section class="wb-stage" aria-label="Map">
+            <div id="fr-map"></div>
+            <div class="wb-title fr-title" aria-live="polite"><b id="fr-ttl">First Ranger</b><span id="fr-sub">Loading routes</span></div>
+            <div class="fr-tip" id="fr-tip" hidden></div>
+            <div class="wb-views" role="toolbar" aria-label="Map view">
+                <button type="button" id="fr-fit" class="wb-btn" title="Fit the routes to the window (F)">Fit</button>
+                <button type="button" id="fr-3d" class="wb-btn" aria-pressed="false" title="Tilted view with buildings (D)">3D</button>
+                <button type="button" id="fr-wc" class="wb-btn" aria-pressed="false" title="Drinking water and restrooms near the routes (W)">Water</button>
+                <button type="button" id="fr-fly" class="wb-btn" aria-pressed="false" title="Follow the selected route from start to finish (Space)">Fly</button>
+                <span class="wb-sep"></span>
+                <span class="wb-seg" id="fr-unit" role="group" aria-label="Units"><button type="button" class="wb-btn" data-unit="km">km</button><button type="button" class="wb-btn" data-unit="mi">mi</button></span>
+            </div>
+            <div class="fr-strip" id="fr-strip" aria-label="Routes"></div>
+            <p class="fr-fail" id="fr-fail" hidden></p>
+        </section>
+
+        <aside class="wb-panel" aria-label="Routes and stops">
+            <div class="wb-panelbody">
+                <section class="wb-sec" data-wb="cities">
+                    <label class="fr-find"><span class="wb-sr">Find a city or landmark</span><input id="fr-q" type="search" placeholder="City or landmark" autocomplete="off" spellcheck="false"></label>
+                    <div id="fr-cities"></div>
+                </section>
+                <section class="wb-sec" data-wb="routes"><div id="fr-routes"></div></section>
+                <section class="wb-sec" data-wb="stops"><div id="fr-stops"></div></section>
+                <section class="wb-sec" data-wb="export"><div id="fr-export"></div></section>
+            </div>
+        </aside>
+    </main>
+
+    <footer class="wb-foot">
+        <span id="fr-checked">Checked on maps, not on foot. Follow local signs and closures.</span>
+        <span id="fr-status" role="status"></span>
+    </footer>
+</div>
+<noscript><p style="padding:2rem">This map needs JavaScript. The GPX files are in the gpx folder.</p></noscript>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous" defer></script>
+<script src="../qr-studio/qrcode.js" defer></script>
+<script src="js/geo.js" defer></script>
+<script src="js/style.js" defer></script>
+<script src="../../assets/js/theme-toggle.js" defer></script>
+<script src="../shared/workbench.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>

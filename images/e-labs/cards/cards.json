@@ -234,5 +234,29 @@
         "28 kN/m"
       ]
     ]
+  },
+  "first-ranger": {
+    "app": "First Ranger",
+    "eyebrow": "City running routes",
+    "title": "National Mall",
+    "sub": "Washington, D.C. · 10.2 km · 12 stops",
+    "specs": [
+      [
+        "CITIES",
+        16
+      ],
+      [
+        "ROUTES",
+        81
+      ],
+      [
+        "SHORTEST",
+        "5.6 km"
+      ],
+      [
+        "LONGEST",
+        "20.9 km"
+      ]
+    ]
   }
 }
