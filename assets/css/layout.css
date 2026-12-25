@@ -1,0 +1,743 @@
+/*
+   layout.css — how the site's own pages use the width of the window.
+
+   Linked last, after main.css (and homepage.css), and only from the site
+   pages: root *.html, blog/*.html, projects/*.html. The E-Labs apps load
+   main.css too and must not pick these rules up.
+
+   The idea: a gutter decides the page width, not a fixed column. Everything
+   hangs from the same left edge (--page-edge); cards and data use the whole
+   row; only running text gets a measure. Width that is left over becomes a
+   column with a job (contents rail, "More" rail), never blank margin.
+
+   Bands: >=1536 four-up grids · >=1440 post rail · >=1281 contents rail and
+   two-column sections · >=981 one-row header · below 981 as before.
+*/
+
+:root {
+	--page-max: clamp(1760px, 78vw, 2200px);
+	--page-gutter: clamp(20px, 4.2vw, 80px);
+	/* Distance from the window edge to the content. The % resolves where it is
+	   used, so only use it in margins/paddings of full-width blocks. */
+	--page-edge: max(var(--page-gutter), (100% - var(--page-max)) / 2);
+	--measure: 68ch;
+	--rail-gap: clamp(1.5rem, 2.4vw, 3rem);
+}
+
+/* ===== Page grid ===== */
+
+.container {
+	width: min(100% - 2 * var(--page-gutter), var(--page-max));
+	max-width: none;
+}
+
+.container .container {
+	width: 100%;
+}
+
+/* A flex/grid child may be narrower than its longest unbreakable run. Without
+   this the CV was laid out 600px wide on a phone and cut off on both sides. */
+.resume-article > *,
+.page-rail > * {
+	min-width: 0;
+	max-width: 100%;
+}
+.resume-cv-section {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+/* ===== Section headings: from the left edge, rule runs out to the right ===== */
+
+header.major {
+	display: flex;
+	align-items: center;
+	gap: 1.25rem;
+	top: 0;
+	margin: 0 0 1.75rem 0;
+	border-top: 0;
+	text-align: left;
+}
+
+header.major::after {
+	content: '';
+	flex: 1;
+	height: 1px;
+	background: var(--border-medium);
+}
+
+header.major h2,
+#main .major h2 {
+	position: static;
+	padding: 0;
+	background: none;
+	font-size: var(--fs-xl);
+	letter-spacing: var(--tracking-tight);
+}
+
+/* Page intro (News, E-Labs): title left, text beside it */
+.section-intro {
+	max-width: none;
+	margin: 0 0 2rem 0;
+	text-align: left;
+}
+
+.section-intro h2 {
+	font-size: var(--fs-2xl);
+	line-height: var(--lh-tight);
+	letter-spacing: var(--tracking-tight);
+}
+
+.section-intro p {
+	max-width: var(--measure);
+	margin-bottom: 0;
+}
+
+/* The grid gap is the spacing; the site-wide 2.5em article margin doubled it
+   between rows and made the last card taller than its neighbours. */
+.blog-grid > *,
+.project-grid > *,
+.news-grid > *,
+.apps-grid > * {
+	margin-bottom: 0;
+}
+
+.gh-dashboard-header {
+	text-align: left;
+}
+
+/* ===== Home ===== */
+
+.metrics-band,
+.stack-container {
+	max-width: none;
+}
+
+.metrics-footer,
+.stack-footer {
+	text-align: left;
+}
+
+.stack-legend {
+	justify-content: flex-start;
+}
+
+.stack-description-box {
+	justify-content: flex-start;
+	text-align: left;
+}
+
+.visit-counter-wrap {
+	padding: 0 var(--page-edge);
+	text-align: left;
+}
+
+/* The portrait fills the banner on small screens; the text needs the room
+   beside it. */
+#banner .hero-intro {
+	display: none;
+}
+
+/* ===== Stat strips and bios ===== */
+
+.pub-stats,
+.resume-stats {
+	max-width: none;
+}
+
+.resume-social-row,
+.resume-social,
+.resume-contact-bar {
+	justify-content: flex-start;
+}
+
+.resume-social-row ul.social {
+	margin-bottom: 1rem;
+	padding: 0;
+}
+
+.resume-social-row ul.social li {
+	margin: 0;
+}
+
+.resume-contact-bar a {
+	padding-left: 0;
+}
+
+.resume-bio {
+	max-width: none;
+	margin: 0;
+}
+
+.resume-bio p {
+	max-width: 80ch;
+	text-align: left;
+}
+
+/* ===== Posts and project pages: titles from the left ===== */
+
+body.entry-page article.box.post header.entry-header-center,
+body.entry-page article.box.post header.entry-header-center h2,
+body.entry-page article.box.post header.entry-header-center p {
+	text-align: left;
+}
+
+body.entry-page article.box.post header.entry-header-center h2 {
+	max-width: none;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+
+.other-more {
+	display: none;
+}
+
+/* A long DOI breaks rather than running off a phone screen. */
+body.entry-page article.box.post a {
+	overflow-wrap: anywhere;
+}
+body.entry-page article.box.post a.button {
+	overflow-wrap: normal;
+}
+
+/* ===== Footer ===== */
+
+#footer .footer-copyright {
+	text-align: left;
+}
+
+/* ==========================================================================
+   >= 981px — one-row header, multi-column grids
+   ========================================================================== */
+
+@media screen and (min-width: 981px) {
+
+	#header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		column-gap: 1.5rem;
+		padding: 0;
+	}
+
+	#header h1 {
+		margin: 0 0 0 var(--page-edge);
+		font-size: 1.6rem;
+		line-height: 76px;
+		white-space: nowrap;
+	}
+
+	#nav {
+		margin: 0 var(--page-edge) 0 0;
+	}
+
+	#nav > ul {
+		display: flex;
+		align-items: center;
+		gap: clamp(0rem, 0.35vw, 0.5rem);
+		padding: 0;
+	}
+
+	#nav > ul > li {
+		margin: 0;
+	}
+
+	#nav > ul > li > a {
+		display: block;
+		padding: 0.4em clamp(0.65em, 0.9vw, 1.1em);
+	}
+
+	.dropotron.level-0 {
+		margin-top: 1.4em;
+	}
+
+	#main {
+		padding-top: 2.5rem;
+	}
+
+	/* The floating buttons live in the gutter, clear of the content. */
+	.site-search-btn,
+	.theme-toggle,
+	.back-to-top {
+		width: 40px;
+		height: 40px;
+	}
+	.site-search-btn {
+		top: 18px;
+	}
+	.site-search-btn,
+	.theme-toggle {
+		right: max(2px, (var(--page-gutter) - 40px) / 2);
+	}
+	.back-to-top {
+		left: max(2px, (var(--page-gutter) - 40px) / 2);
+	}
+
+	/* --- Banners: full width, but not taller than before --- */
+	.blog-banner-image,
+	.project-banner-image,
+	.publications-banner-image,
+	.resume-banner-image {
+		aspect-ratio: auto;
+		height: clamp(240px, 21vw, 360px);
+	}
+	.resume-banner-image img {
+		object-position: center 20%;
+	}
+
+	/* --- Page intro in two columns --- */
+	.section-intro {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		column-gap: var(--rail-gap);
+		align-items: end;
+	}
+	.section-intro h2 {
+		margin: 0;
+	}
+
+	/* --- Card grids --- */
+	.blog-grid,
+	.project-grid,
+	.news-grid,
+	.apps-grid,
+	body.entry-page #main .project-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	/* --- Sponsors: label and logos on one row --- */
+	.sponsors-section {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--rail-gap);
+		align-items: center;
+		text-align: left;
+	}
+	.sponsors-heading {
+		margin: 0;
+		max-width: 8em;
+		line-height: 1.5;
+	}
+	.sponsors-grid {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 1.25rem;
+	}
+	.sponsor-card {
+		width: auto;
+	}
+	.sponsors-divider {
+		grid-column: 1 / -1;
+		width: 100%;
+	}
+
+	/* --- Home hero: statement on the left edge, portrait to the right --- */
+	body.homepage #header #banner {
+		flex: 0 0 100%;
+		display: flex;
+		align-items: center;
+		box-sizing: border-box;
+		min-height: clamp(360px, 25vw, 500px);
+		margin: 0;
+		padding: 2rem var(--page-edge);
+		text-align: left;
+	}
+	body.homepage #intro {
+		display: none;
+	}
+	.hero-image-layer {
+		background-position: calc(50% + 23vw) center;
+	}
+	#banner .hero-intro {
+		position: relative;
+		z-index: 2;
+		display: block;
+		max-width: min(46rem, 50vw);
+	}
+	.hero-intro h2 {
+		margin: 0 0 1rem 0;
+		color: #fff;
+		font-size: clamp(2rem, 1rem + 2.1vw, 3.4rem);
+		line-height: 1.1;
+		letter-spacing: -0.03em;
+		text-wrap: balance;
+	}
+	.hero-intro p {
+		max-width: 52ch;
+		margin: 0 0 1.5rem 0;
+		color: rgba(255, 255, 255, 0.82);
+		font-style: normal;
+		font-size: var(--fs-md);
+		line-height: var(--lh-normal);
+	}
+	.hero-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+	.hero-links a {
+		padding: 0.6rem 1.15rem;
+		border: 1px solid rgba(255, 255, 255, 0.35);
+		border-radius: var(--radius-md);
+		background: rgba(15, 23, 42, 0.45);
+		color: #fff;
+		font-weight: 600;
+		line-height: 1.4;
+		text-decoration: none;
+		transition:
+			background   var(--dur-3) var(--ease-out-quart),
+			border-color var(--dur-3) var(--ease-out-quart);
+	}
+	.hero-links a:first-child,
+	.hero-links a:hover {
+		border-color: var(--accent-primary);
+		background: #0f7f7f;
+	}
+
+	/* --- Footer: copyright on the content edge --- */
+	#footer .footer-copyright-wrap::before {
+		background: rgba(255, 255, 255, 0.1);
+	}
+}
+
+/* ==========================================================================
+   >= 1025px — About Me (homepage.css stacks it up to 1024px)
+   ========================================================================== */
+
+@media screen and (min-width: 1025px) {
+	#about-me {
+		padding-bottom: 0.5rem;
+	}
+	#about-me .row {
+		gap: var(--rail-gap);
+		align-items: stretch;
+		margin: 0;
+	}
+	#about-me .row > .col-6.col-12-medium {
+		width: auto !important;
+		max-width: none !important;
+		padding: 0;
+	}
+	#about-me .row > .col-6.col-12-medium:first-child {
+		flex: 7 1 0 !important;
+	}
+	#about-me .row > .col-6.col-12-medium:last-child {
+		flex: 5 1 0 !important;
+	}
+	#about-me #about-me-map {
+		flex: 1 1 auto;
+		max-width: none;
+		min-height: 400px;
+		aspect-ratio: auto;
+	}
+}
+
+/* ==========================================================================
+   >= 1281px — contents rail, two-column sections, dated CV
+   ========================================================================== */
+
+@media screen and (min-width: 1281px) {
+
+	/* --- Home: quote across, the two cards side by side under it --- */
+	#about-me .col-6.col-12-medium:first-child {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: auto 1fr;
+		gap: 1rem;
+		align-items: stretch;
+	}
+	#about-me .about-quote-card {
+		grid-column: 1 / -1;
+		margin: 0;
+	}
+	#about-me .about-card {
+		margin: 0;
+		padding: 1.4rem 1.5rem;
+	}
+	#about-me .about-card p {
+		font-size: var(--fs-base);
+		text-align: left;
+	}
+
+	/* Four metrics in half the row: equal cards, labels on one line */
+	.metrics-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: clamp(0.6rem, 1vw, 1.2rem);
+	}
+	.metric-card {
+		padding: 1.2em 0.5em;
+	}
+	.metric-label {
+		font-size: 0.75rem;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+	}
+
+	/* --- Contents rail (Resume, Publications). main.js moves the floating
+	       contents list into the grid at this width. --- */
+	.page-rail {
+		display: grid;
+		grid-template-columns: 12.5rem minmax(0, 1fr);
+		column-gap: var(--rail-gap);
+		align-items: start;
+	}
+	.page-rail > * {
+		grid-column: 2;
+	}
+	.page-rail > .resume-banner,
+	.page-rail > .publications-banner {
+		grid-column: 1 / -1;
+	}
+	.page-rail > .resume-toc,
+	.page-rail > .pub-toc {
+		grid-column: 1;
+		position: sticky;
+		top: 24px;
+		right: auto;
+		transform: none;
+		max-height: calc(100vh - 48px);
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+	}
+	.page-rail > .resume-toc a,
+	.page-rail > .pub-toc a {
+		border-left-color: var(--border-light);
+		font-size: 0.875rem;
+	}
+	.page-rail > .resume-toc li.active a,
+	.page-rail > .pub-toc li.active a {
+		border-left-color: var(--accent-primary);
+	}
+
+	/* The year list on Blog is short enough to sit in the gutter itself. */
+	.blog-year-nav {
+		right: 3px;
+		padding: 0.4rem 0;
+		border-radius: var(--radius-md);
+	}
+	.blog-year-nav a {
+		padding: 0.35rem 0.3rem;
+		border-left-width: 2px;
+		font-size: 0.75rem;
+	}
+	.blog-year-nav a i {
+		display: none;
+	}
+
+	/* --- Resume: bio beside contact, stats across --- */
+	.resume-article {
+		justify-content: flex-start;
+	}
+	.resume-intro {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: auto 1fr;
+		column-gap: calc(1.5 * var(--rail-gap));
+		padding: 2.25rem 2.25rem 2rem;
+	}
+	.resume-bio {
+		grid-area: 1 / 1 / span 2 / auto;
+	}
+	.resume-social-row {
+		grid-area: 1 / 2;
+	}
+	.resume-contact-bar {
+		grid-area: 2 / 2;
+		flex-direction: column;
+		flex-wrap: nowrap;
+		gap: 0.25rem;
+		margin: 0;
+	}
+	.resume-stats {
+		grid-area: 3 / 1 / auto / -1;
+		width: 100%;
+		margin: 1.75rem 0 0;
+	}
+	.resume-stat-card,
+	.pub-stat-card {
+		max-width: none;
+	}
+
+	/* --- CV entries: what and when on the left, details on the right --- */
+	.resume-cv-section {
+		padding: 2.25rem;
+	}
+	.cv-block .cv-entry {
+		display: grid;
+		grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+		grid-template-rows: auto 1fr;
+		column-gap: var(--rail-gap);
+	}
+	.cv-entry > * {
+		grid-column: 2;
+	}
+	.cv-entry > .cv-entry-header {
+		grid-area: 1 / 1;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.4rem;
+		margin-bottom: 0.5rem;
+		line-height: 1.4;
+	}
+	.cv-entry > .cv-entry-org {
+		grid-area: 2 / 1;
+		line-height: 1.5;
+	}
+	.cv-entry > .cv-entry-header ~ ul:first-of-type {
+		grid-area: 1 / 2 / span 2 / auto;
+		margin-top: 0;
+	}
+	.cv-entry > .cv-entry-type {
+		margin-top: 0.9rem;
+	}
+	.cv-list-compact {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 1.5rem;
+	}
+
+	/* --- Publications: badges in their own column --- */
+	.pub-article .pub-list li[data-type] {
+		padding-right: 17.5rem;
+	}
+	.pub-item-badges {
+		position: absolute;
+		top: 0.2rem;
+		right: 0;
+		width: 16rem;
+		margin: 0;
+		justify-content: flex-end;
+	}
+}
+
+/* ==========================================================================
+   >= 1440px — posts and projects: the "More" list becomes a side rail
+   ========================================================================== */
+
+@media screen and (min-width: 1440px) {
+	body.entry-page #main > .container > .col-8 {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) clamp(300px, 21vw, 400px);
+		column-gap: var(--rail-gap);
+		align-items: start;
+	}
+	body.entry-page article.box.post {
+		min-width: 0;
+		padding: clamp(2.5rem, 2.8vw, 3.5rem) clamp(2.75rem, 4vw, 5.5rem);
+	}
+
+	.other-posts,
+	.other-projects {
+		position: sticky;
+		top: 24px;
+		margin: 0;
+	}
+	.other-posts h3,
+	.other-projects h3 {
+		margin: 0 0 0.5rem 0;
+		font-size: 1.05rem;
+	}
+	.other-more {
+		display: inline-block;
+		margin-top: 1rem;
+		color: var(--accent-primary);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.other-more:hover {
+		text-decoration: underline;
+	}
+
+	body.entry-page #main .other-posts .blog-grid,
+	body.entry-page #main .other-projects .project-grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+		margin: 0;
+	}
+
+	/* Cards shrink to a row: picture, title, date */
+	.other-posts .blog-card-modern,
+	.other-projects .project-card-modern {
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr);
+		gap: 1rem;
+		align-items: center;
+		padding: 0.85rem 0;
+		border: 0;
+		border-top: 1px solid var(--border-light);
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+		transform: none;
+	}
+	.other-posts .blog-card-modern:nth-child(n + 7) {
+		display: none;
+	}
+	.other-posts .blog-card-image,
+	.other-projects .project-card-image {
+		border-radius: var(--radius-sm);
+	}
+	.other-posts .blog-card-image img,
+	.other-projects .project-card-image img {
+		width: 100%;
+		height: 4.5rem;
+		aspect-ratio: auto;
+		object-fit: cover;
+	}
+	.other-posts .blog-card-content,
+	.other-projects .project-card-content {
+		padding: 0;
+	}
+	.other-posts .blog-card-content h3,
+	.other-projects .project-card-content h3 {
+		margin: 0;
+		font-size: 0.95rem;
+		line-height: 1.35;
+	}
+	.other-posts .blog-card-content .blog-meta {
+		margin: 0.25rem 0 0;
+		font-size: 0.75rem;
+	}
+	.other-posts .blog-excerpt,
+	.other-posts .blog-read-btn,
+	.other-projects .project-excerpt,
+	.other-projects .project-read-btn,
+	.other-projects .project-status-tag,
+	.other-projects .project-info-icon {
+		display: none;
+	}
+}
+
+/* ==========================================================================
+   >= 1536px — four-up grids where the counts suit them
+   ========================================================================== */
+
+@media screen and (min-width: 1536px) {
+	.news-grid,
+	.apps-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	/* The bio in two columns keeps the line short and fills the row. */
+	.resume-bio p {
+		max-width: none;
+		columns: 2;
+		column-gap: var(--rail-gap);
+	}
+}
+
+@media print {
+	.page-rail,
+	body.entry-page #main > .container > .col-8 {
+		display: block;
+	}
+	.other-posts,
+	.other-projects {
+		display: none;
+	}
+}

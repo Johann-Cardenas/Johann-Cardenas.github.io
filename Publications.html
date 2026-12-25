@@ -24,6 +24,7 @@
 		<link rel="preload" as="image" href="images/Publications_Banner.webp" type="image/webp" fetchpriority="high" />
 
 		<link rel="stylesheet" href="assets/css/main.css" />
+		<link rel="stylesheet" href="assets/css/layout.css" />
 		<link rel="canonical" href="https://www.johanncardenas.com/Publications.html">
 		<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 		<link rel="preload" href="/assets/fonts/source-serif-4-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -119,7 +120,7 @@
 				<section id="main">
 					<div class="container">
 						<div class="row">
-							<div class="col-12">
+							<div class="col-12 page-rail">
 
 								<!-- Banner -->
 								<div class="publications-banner">
@@ -531,7 +532,7 @@
 							var activeScrollPos = scrollPos + 120;
 							var active = null;
 							for (var i = tocSections.length - 1; i >= 0; i--) {
-								if (tocSections[i].el.offsetTop <= activeScrollPos) {
+								if (tocSections[i].el.getBoundingClientRect().top + scrollPos <= activeScrollPos) {
 									active = tocSections[i];
 									break;
 								}

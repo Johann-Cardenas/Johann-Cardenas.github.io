@@ -143,7 +143,10 @@ All commits MUST follow the [Conventional Commits](https://www.conventionalcommi
 ## Styles & Theming Reference
 - **Sass pipeline**: `assets/sass/main.scss` → imports 6 partials from `libs/` → compiles to `assets/css/main.css`
 - **Sass libs**: `_vars.scss` (z-index, nav sizes), `_functions.scss` (map getters), `_mixins.scss` (icon, padding), `_vendor.scss` (prefixes), `_breakpoints.scss` (responsive), `_html-grid.scss` (12-col flexbox)
-- **CSS files**: `main.css` (global, all pages) + `homepage.css` (index.html only)
+- **CSS files**: `main.css` (global, all pages) + `homepage.css` (index.html only) + `layout.css` (every site page, linked last; plain CSS, no Sass source)
+- **Page layout (`layout.css`, 2026-12-24)**: owner request, after openai.com and anthropic.com: no narrow centered column. A gutter sets the page width (`--page-gutter` 20-80px, `--page-max` 1760px and up), everything starts at the same left edge (`--page-edge`), and spare width becomes a column with a job, not margin. One-row header from 981px; Resume/Publications contents list is a sticky left rail from 1281px (`.page-rail`; `main.js` moves the list into the grid, because it is `position: fixed` outside `#page-wrapper` below that); posts and project pages get a "More" side rail from 1440px; News and E-Labs run four-up from 1536px. Floating buttons sit in the gutter.
+  - **Never link `layout.css` from an E-Labs app**: they load `main.css` and reuse `#header`/`#main`. New site pages must link it after `main.css`/`homepage.css`.
+  - Scripts that decorate card grids must wait for `:not(.is-skeleton)` cards; the loading placeholders use the same grid classes.
 - **Breakpoints**: xlarge 1281-1680px, large 981-1280px, medium 737-980px, small ≤736px
 - **CSS custom properties** (on `:root`/`[data-theme]`): page backgrounds, text colors, borders, accents, card shadows — defined for both light and dark themes in `main.css`
 - **Typography**: Source Sans Pro (300,400,700,900), 14pt base, 1.75em line-height

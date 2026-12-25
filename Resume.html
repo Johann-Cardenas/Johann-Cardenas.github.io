@@ -24,6 +24,7 @@
 		<link rel="preload" as="image" href="images/Resume_Banner.webp" type="image/webp" fetchpriority="high" />
 
 		<link rel="stylesheet" href="assets/css/main.css" />
+		<link rel="stylesheet" href="assets/css/layout.css" />
 		<link rel="canonical" href="https://www.johanncardenas.com/Resume.html">
 		<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 		<link rel="preload" href="/assets/fonts/source-serif-4-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -125,7 +126,7 @@
 			<!-- Main -->
 				<section id="main" class="resume-main">
 					<div class="container">
-						<div class="col-12">
+						<div class="col-12 page-rail">
 														<!-- Banner (separate block, same pattern as Projects/Publications) -->
 							<div class="resume-banner">
 								<div class="resume-banner-image">
@@ -729,7 +730,7 @@
 							var activeScrollPos = scrollPos + 120;
 							var active = null;
 							for (var i = sections.length - 1; i >= 0; i--) {
-								if (sections[i].el.offsetTop <= activeScrollPos) {
+								if (sections[i].el.getBoundingClientRect().top + scrollPos <= activeScrollPos) {
 									active = sections[i];
 									break;
 								}

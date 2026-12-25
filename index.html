@@ -39,6 +39,7 @@
 		<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 		<link rel="preload" href="/assets/fonts/source-serif-4-var.woff2" as="font" type="font/woff2" crossorigin>
 		<link rel="stylesheet" href="assets/css/homepage.css" />
+		<link rel="stylesheet" href="assets/css/layout.css" />
 		<link rel="preload" as="image" href="images/Hero_Section.webp" fetchpriority="high">
 
 		<!-- Theme color for mobile browser chrome -->
@@ -162,9 +163,13 @@
 								<div class="hero-orb orb-3"></div>
 							</div>
 							<div class="hero-image-layer" aria-hidden="true"></div>
-							<header>
-								<!--<h2>Johann J Cárdenas</h2>
-								<p>Civil/Transportation Engineer, Science Enthusiast</p>-->
+							<header class="hero-intro">
+								<h2>Computational mechanics for highway and airfield pavements</h2>
+								<p>PhD candidate in Civil Engineering at the University of Illinois Urbana-Champaign and research assistant at the Illinois Center for Transportation.</p>
+								<div class="hero-links">
+									<a href="Projects.html">Research projects</a>
+									<a href="Publications.html">Publications</a>
+								</div>
 							</header>
 						</section>
 
@@ -243,7 +248,7 @@
 				</div>
 
 				<!-- Research Metrics Section -->
-				<div class="col-12">
+				<div class="col-6 col-12-large">
 					<section class="section-spaced">
 						<header class="major">
 							<h2>Research Metrics</h2>
@@ -281,7 +286,7 @@
 				</div>
 
 				<!-- Software Stack Section -->
-				<div class="col-12">
+				<div class="col-6 col-12-large">
 					<section class="section-spaced">
 						<header class="major">
 							<h2>Software Stack</h2>
@@ -1488,7 +1493,7 @@
 			}
 
 			var obs = new MutationObserver(function () {
-				if (document.querySelector('.project-grid')) {
+				if (document.querySelector('.project-card-modern:not(.is-skeleton)')) {
 					obs.disconnect();
 					initCollapse();
 				}
@@ -1539,7 +1544,7 @@
 
 			// Wait for components.js to replace the placeholder
 			var obs = new MutationObserver(function () {
-				if (document.querySelector('.blog-grid')) {
+				if (document.querySelector('.blog-card-modern:not(.is-skeleton)')) {
 					obs.disconnect();
 					initCollapse();
 				}

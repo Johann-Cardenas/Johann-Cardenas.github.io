@@ -103,7 +103,7 @@
                         <div class="col-4 col-6-medium col-12-small footer-block footer-block-2">
                             <section class="footer-section">
                                 <header>
-                                    <h2>Afilliations</h2>
+                                    <h2>Affiliations</h2>
                                 </header>
                                 <ul class="divided">`;
 
@@ -250,7 +250,9 @@
             html += generateBlogCard(post, imageBasePath);
         });
 
-        html += `</div></section>`;
+        html += `</div>
+            <a class="other-more" href="${basePath}Blog.html">All posts</a>
+        </section>`;
 
         return html;
     }
@@ -291,7 +293,9 @@
             html += generateProjectCard(project, imageBasePath);
         });
 
-        html += `</div></section>`;
+        html += `</div>
+            <a class="other-more" href="${basePath}Projects.html">All projects</a>
+        </section>`;
 
         return html;
     }

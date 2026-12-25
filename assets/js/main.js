@@ -109,7 +109,9 @@
 		// bottom edge before reveal fires. Pairs with the slower --dur-5
 		// reveal timing (Phase 7) for a deliberate scroll feel.
 		const observerOptions = {
-			threshold: 0.15,
+			// Any part past the bottom margin counts. A share of the height (0.15)
+			// can never be reached by an entry several phone screens tall.
+			threshold: 0,
 			rootMargin: '0px 0px -80px 0px'
 		};
 
@@ -264,5 +266,32 @@
 			}, 200);
 		});
 	}
+
+	// Contents rail (Resume, Publications). The list is authored outside
+	// #page-wrapper because it is position:fixed on small screens and the
+	// wrapper's transform would trap it. From 1281px layout.css makes it a
+	// sticky grid column instead, so it has to sit inside the page grid.
+	(function() {
+		var rail = document.querySelector('.page-rail'),
+			toc = document.getElementById('resumeToc') || document.getElementById('pubToc');
+
+		if (!rail || !toc)
+			return;
+
+		var home = document.createComment('contents list'),
+			wide = window.matchMedia('(min-width: 1281px)');
+
+		toc.parentNode.insertBefore(home, toc);
+
+		function place() {
+			if (wide.matches)
+				rail.insertBefore(toc, rail.querySelector('article'));
+			else
+				home.parentNode.insertBefore(toc, home);
+		}
+
+		place();
+		wide.addEventListener('change', place);
+	})();
 
 })(jQuery);

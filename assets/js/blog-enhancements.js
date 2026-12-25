@@ -5,12 +5,17 @@
 	'use strict';
 
 	/* ── 0. Wait for components.js to populate the grid ── */
+	// The loading placeholders use the same grid class: wait for real cards.
+	function findGrid() {
+		var card = document.querySelector('.blog-grid .blog-card-modern:not(.is-skeleton)');
+		return card && card.closest('.blog-grid');
+	}
 	function waitForGrid(cb) {
-		var grid = document.querySelector('.blog-grid');
+		var grid = findGrid();
 		if (grid) return cb(grid);
 		var target = document.querySelector('.blog-article') || document.body;
 		var obs = new MutationObserver(function () {
-			grid = document.querySelector('.blog-grid');
+			grid = findGrid();
 			if (grid) { obs.disconnect(); cb(grid); }
 		});
 		obs.observe(target, { childList: true, subtree: true });
