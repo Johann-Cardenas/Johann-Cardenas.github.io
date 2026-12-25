@@ -58,6 +58,9 @@
 
 	</head>
 	<body class="Projects is-preload">
+		<!-- Contents: projects by status (filled by projects-page.js) -->
+		<nav class="pub-toc" id="projectsToc" aria-label="Project navigation"><ul></ul></nav>
+
 		<div id="page-wrapper">
 
 			<!-- Header -->
@@ -105,7 +108,7 @@
 			<!-- Main -->
 				<section id="main">
 					<div class="container">
-						<div class="col-12">
+						<div class="col-12 page-rail">
 
 							<!-- Projects Banner Hero -->
 							<div class="project-banner">
@@ -149,7 +152,9 @@
 							</div>
 
 							<!-- Projects Grid (populated by components.js) -->
-							<div id="all-projects-placeholder"></div>
+							<article class="projects-list">
+								<div id="all-projects-placeholder"></div>
+							</article>
 
 						</div>
 					</div>
@@ -162,6 +167,7 @@
 
 		<!-- Scripts -->
 			<script src="assets/js/components.js" defer></script>
+			<script src="assets/js/projects-page.js" defer></script>
 			<script src="assets/js/jquery.min.js" defer></script>
 			<script src="assets/js/jquery.dropotron.min.js" defer></script>
 			<script src="assets/js/breakpoints.min.js" defer></script>

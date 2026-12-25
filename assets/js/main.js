@@ -267,13 +267,13 @@
 		});
 	}
 
-	// Contents rail (Resume, Publications). The list is authored outside
+	// Contents rail (Resume, Publications, Blog, Projects). The list is authored outside
 	// #page-wrapper because it is position:fixed on small screens and the
 	// wrapper's transform would trap it. From 1281px layout.css makes it a
 	// sticky grid column instead, so it has to sit inside the page grid.
 	(function() {
 		var rail = document.querySelector('.page-rail'),
-			toc = document.getElementById('resumeToc') || document.getElementById('pubToc');
+			toc = document.querySelector('#resumeToc, #pubToc, #blogYearNav, #projectsToc');
 
 		if (!rail || !toc)
 			return;

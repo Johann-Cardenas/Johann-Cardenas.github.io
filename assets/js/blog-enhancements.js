@@ -1,5 +1,5 @@
 /**
- * Blog Enhancements — featured post, year grouping, filters, sort, scroll progress
+ * Blog Enhancements — latest post, year groups, contents list, topic filter, sort, scroll progress
  */
 (function () {
 	'use strict';
@@ -25,132 +25,139 @@
 		window.ComponentLoader.loadJSON('data/blog-posts.json').then(function (data) {
 			var posts = data.posts || [];
 
-			/* ── 1. Featured Post ── */
-			var firstCard = grid.querySelector('.blog-card-modern');
-			if (firstCard && posts.length > 0) {
-				var fp = posts[0];
-				var featuredEl = document.getElementById('blogFeatured');
-				featuredEl.innerHTML =
+			/* ── 1. Cards by year; the latest post gets the wide card ── */
+			var postByUrl = {};
+			posts.forEach(function (p) { postByUrl[p.url] = p; });
+
+			function wideCard(p) {
+				var el = document.createElement('div');
+				el.className = 'blog-featured';
+				el.innerHTML =
 					'<div class="blog-featured-card">' +
 						'<div class="blog-featured-image">' +
-							'<a href="' + fp.url + '"><img src="' + fp.image + '" alt="" loading="lazy" /></a>' +
+							'<a href="' + p.url + '"><img src="' + p.image + '" alt="" /></a>' +
 							'<span class="blog-featured-badge"><i class="fas fa-fire"></i> Latest Post</span>' +
 						'</div>' +
 						'<div class="blog-featured-content">' +
-							'<h3><a href="' + fp.url + '">' + fp.title + '</a></h3>' +
-							'<p class="blog-meta">Posted on ' + fp.dateDisplay +
-								(fp.readTime ? ' &middot; <i class="fas fa-clock"></i> ' + fp.readTime + ' min read' : '') +
+							'<h3><a href="' + p.url + '">' + p.title + '</a></h3>' +
+							'<p class="blog-meta">Posted on ' + p.dateDisplay +
+								(p.readTime ? ' &middot; <i class="fas fa-clock"></i> ' + p.readTime + ' min read' : '') +
 							'</p>' +
-							'<p class="blog-featured-excerpt">' + fp.excerpt + '</p>' +
-							'<a href="' + fp.url + '" class="blog-read-btn"><i class="fas fa-arrow-right"></i> Continue Reading</a>' +
+							'<p class="blog-featured-excerpt">' + p.excerpt + '</p>' +
+							'<a href="' + p.url + '" class="blog-read-btn"><i class="fas fa-arrow-right"></i> Continue Reading</a>' +
 						'</div>' +
 					'</div>';
-				firstCard.remove();
+				return el;
 			}
 
-			/* ── 3. Year Grouping ── */
-			var cards = Array.from(grid.querySelectorAll('.blog-card-modern'));
-			var urlToPost = {};
-			posts.forEach(function (p) { urlToPost[p.url] = p; });
-
-			var yearGroups = {};
-			var yearOrder = [];
-			cards.forEach(function (card) {
+			// items: every post on the page, newest first
+			var items = [];
+			Array.from(grid.querySelectorAll('.blog-card-modern')).forEach(function (card) {
 				var link = card.querySelector('a[href]');
-				if (!link) return;
-				var href = link.getAttribute('href');
-				var post = null;
-				for (var key in urlToPost) {
-					if (href.indexOf(key) !== -1 || key.indexOf(href) !== -1) {
-						post = urlToPost[key]; break;
-					}
+				var post = link && postByUrl[link.getAttribute('href')];
+				if (!post) return;
+				var el = card;
+				if (post === posts[0]) {
+					el = wideCard(post);
+					card.replaceWith(el);
 				}
-				var year = post ? post.date.substring(0, 4) : 'Unknown';
-				card.setAttribute('data-year', year);
-				if (!yearGroups[year]) { yearGroups[year] = []; yearOrder.push(year); }
-				yearGroups[year].push(card);
+				items.push({ post: post, el: el, year: post.date.substring(0, 4) });
 			});
 
-			yearOrder.sort(function (a, b) { return b - a; });
+			var years = [];
+			items.forEach(function (item) {
+				if (years.indexOf(item.year) === -1) years.push(item.year);
+			});
 
-			yearOrder.forEach(function (year) {
+			var markers = {};
+			years.forEach(function (year) {
 				var marker = document.createElement('div');
 				marker.className = 'blog-year-marker';
 				marker.id = 'blog-year-' + year;
-				marker.setAttribute('data-year', year);
 				marker.innerHTML = '<span>' + year + '</span>';
-				var firstCardInYear = yearGroups[year][0];
-				grid.insertBefore(marker, firstCardInYear);
+				markers[year] = marker;
 			});
 
-			/* ── 4. Filter Bar ── */
+			/* ── 2. Contents list: years scroll the page, names open the post ── */
+			var yearNav = document.getElementById('blogYearNav');
+			var navUl = yearNav.querySelector('ul');
+			var yearLinks = {};
+			years.forEach(function (year) {
+				var li = document.createElement('li');
+				li.className = 'toc-group';
+				li.innerHTML = '<a href="#blog-year-' + year + '">' + year + ' <span class="toc-count"></span></a>';
+				yearLinks[year] = li;
+			});
+			items.forEach(function (item) {
+				item.nav = document.createElement('li');
+				item.nav.className = 'toc-item';
+				item.nav.innerHTML = '<a href="' + item.post.url + '">' + (item.post.shortTitle || item.post.title) + '</a>';
+			});
+
+			/* ── 3. Topic filter and sort order ── */
 			var filterBar = document.getElementById('blogFilterBar');
-			var allCount = cards.length + 1; // +1 for featured
-			var filterHTML = '<button class="pub-filter-pill active" data-filter="all">All <span class="pill-count">(' + allCount + ')</span></button>';
-			yearOrder.forEach(function (year) {
-				var count = yearGroups[year].length;
-				if (year === posts[0].date.substring(0, 4)) count++; // include featured
-				filterHTML += '<button class="pub-filter-pill" data-filter="' + year + '"><i class="fas fa-calendar"></i> ' + year + ' <span class="pill-count">(' + count + ')</span></button>';
+			var topics = [];
+			items.forEach(function (item) {
+				if (item.post.topic && topics.indexOf(item.post.topic) === -1) topics.push(item.post.topic);
 			});
-			filterHTML += '<button class="pub-sort-toggle" id="blogSortBtn" title="Toggle sort order"><i class="fas fa-sort-amount-down"></i> Newest</button>';
-			filterBar.innerHTML = filterHTML;
+			topics.sort();
 
-			var activeFilter = 'all';
-			var ascending = false;
+			function pill(topic, label, count) {
+				return '<button type="button" class="pub-filter-pill" data-filter="' + topic + '">' + label +
+					' <span class="pill-count">(' + count + ')</span></button>';
+			}
+			filterBar.innerHTML = pill('all', 'All', items.length) +
+				topics.map(function (topic) {
+					return pill(topic, topic, items.filter(function (i) { return i.post.topic === topic; }).length);
+				}).join('') +
+				'<button type="button" class="pub-sort-toggle" id="blogSortBtn" title="Toggle sort order"></button>';
+
 			var sortBtn = document.getElementById('blogSortBtn');
-			var allMarkers = Array.from(grid.querySelectorAll('.blog-year-marker'));
-			var featuredCard = document.querySelector('.blog-featured-card');
+			var activeTopic = 'all';
+			var ascending = false;
 
-			filterBar.addEventListener('click', function (e) {
-				var pill = e.target.closest('.pub-filter-pill');
-				if (!pill) return;
-				activeFilter = pill.getAttribute('data-filter');
+			function render() {
+				var yearOrder = ascending ? years.slice().reverse() : years;
+				yearOrder.forEach(function (year) {
+					var group = items.filter(function (i) { return i.year === year; });
+					if (ascending) group.reverse();
+					var shown = 0;
+					grid.appendChild(markers[year]);
+					navUl.appendChild(yearLinks[year]);
+					group.forEach(function (item) {
+						var show = activeTopic === 'all' || item.post.topic === activeTopic;
+						if (show) shown++;
+						item.el.classList.toggle('blog-hidden', !show);
+						item.nav.classList.toggle('blog-hidden', !show);
+						grid.appendChild(item.el);
+						navUl.appendChild(item.nav);
+					});
+					markers[year].classList.toggle('blog-hidden', !shown);
+					yearLinks[year].classList.toggle('blog-hidden', !shown);
+					yearLinks[year].querySelector('.toc-count').textContent = shown;
+				});
 				filterBar.querySelectorAll('.pub-filter-pill').forEach(function (b) {
-					b.classList.toggle('active', b.getAttribute('data-filter') === activeFilter);
-				});
-				// Filter cards
-				cards.forEach(function (card) {
-					var show = activeFilter === 'all' || card.getAttribute('data-year') === activeFilter;
-					card.classList.toggle('blog-hidden', !show);
-				});
-				// Filter year markers
-				allMarkers.forEach(function (m) {
-					var show = activeFilter === 'all' || m.getAttribute('data-year') === activeFilter;
-					m.classList.toggle('blog-hidden', !show);
-				});
-				// Show/hide featured
-				if (featuredCard) {
-					var featYear = posts[0].date.substring(0, 4);
-					var showFeat = activeFilter === 'all' || activeFilter === featYear;
-					featuredCard.parentElement.classList.toggle('blog-hidden', !showFeat);
-				}
-			});
-
-			sortBtn.addEventListener('click', function () {
-				ascending = !ascending;
-				var sorted = yearOrder.slice().sort(function (a, b) { return ascending ? a - b : b - a; });
-				sorted.forEach(function (year) {
-					var marker = document.getElementById('blog-year-' + year);
-					grid.appendChild(marker);
-					yearGroups[year].forEach(function (card) { grid.appendChild(card); });
+					var on = b.getAttribute('data-filter') === activeTopic;
+					b.classList.toggle('active', on);
+					b.setAttribute('aria-pressed', on);
 				});
 				sortBtn.innerHTML = ascending
 					? '<i class="fas fa-sort-amount-up"></i> Oldest'
 					: '<i class="fas fa-sort-amount-down"></i> Newest';
 				sortBtn.classList.toggle('asc', ascending);
+			}
+			render();
+
+			filterBar.addEventListener('click', function (e) {
+				var b = e.target.closest('.pub-filter-pill');
+				if (b) activeTopic = b.getAttribute('data-filter');
+				else if (e.target.closest('#blogSortBtn')) ascending = !ascending;
+				else return;
+				render();
+				updateNav();
 			});
 
-			/* ── 5. Year Navigation ── */
-			var yearNav = document.getElementById('blogYearNav');
-			var navUl = yearNav.querySelector('ul');
-			yearOrder.forEach(function (year) {
-				var li = document.createElement('li');
-				li.innerHTML = '<a href="#blog-year-' + year + '"><i class="fas fa-calendar"></i> ' + year + '</a>';
-				navUl.appendChild(li);
-			});
-
-			var navLinks = Array.from(navUl.querySelectorAll('a'));
-
+			/* ── 4. Contents list behaviour ── */
 			function smoothScrollTo(targetY) {
 				var start = window.pageYOffset;
 				var distance = targetY - start;
@@ -166,61 +173,49 @@
 				requestAnimationFrame(step);
 			}
 
-			navLinks.forEach(function (link) {
-				link.addEventListener('click', function (e) {
+			years.forEach(function (year) {
+				yearLinks[year].firstChild.addEventListener('click', function (e) {
 					e.preventDefault();
-					var id = link.getAttribute('href').substring(1);
-					var target = document.getElementById(id);
-					if (!target) return;
-					var offset = 80;
+					var offset = 24;
 					if (window.innerWidth <= 1280 && yearNav.offsetHeight) {
 						offset = yearNav.offsetHeight + 16;
 					}
-					var y = target.getBoundingClientRect().top + window.pageYOffset - offset;
-					smoothScrollTo(y);
+					smoothScrollTo(markers[year].getBoundingClientRect().top + window.pageYOffset - offset);
 				});
 			});
 
-			// Track active year + show/hide nav on scroll
+			// Active year; on small screens the list is a bar that shows once
+			// the banner has scrolled away.
 			var banner = document.querySelector('.blog-banner');
 			var navTicking = false;
+			function updateNav() {
+				var small = window.innerWidth <= 1280;
+				if (banner) yearNav.classList.toggle('visible', small && banner.getBoundingClientRect().bottom <= 0);
+
+				var order = (ascending ? years.slice().reverse() : years).filter(function (year) {
+					return !markers[year].classList.contains('blog-hidden');
+				});
+				var active = order[0];
+				order.forEach(function (year) {
+					if (markers[year].getBoundingClientRect().top <= 120) active = year;
+				});
+				var doc = document.documentElement;
+				if (window.pageYOffset + window.innerHeight >= doc.scrollHeight - 2) active = order[order.length - 1];
+				years.forEach(function (year) {
+					var was = yearLinks[year].classList.contains('active');
+					yearLinks[year].classList.toggle('active', year === active);
+					if (small && year === active && !was && yearNav.offsetHeight) {
+						yearLinks[year].firstChild.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+					}
+				});
+				navTicking = false;
+			}
 			window.addEventListener('scroll', function () {
-				if (!navTicking) {
-					requestAnimationFrame(function () {
-						var scrollPos = window.pageYOffset;
-
-						// Show/hide on tablet/mobile
-						if (window.innerWidth <= 1280 && banner) {
-							var showAt = banner.getBoundingClientRect().bottom + scrollPos;
-							yearNav.classList.toggle('visible', scrollPos >= showAt);
-						}
-
-						// Active year
-						var active = null;
-						for (var i = allMarkers.length - 1; i >= 0; i--) {
-							if (allMarkers[i].offsetTop <= scrollPos + 120) {
-								active = allMarkers[i]; break;
-							}
-						}
-						navLinks.forEach(function (l) { l.parentElement.classList.remove('active'); });
-						if (active) {
-							var activeYear = active.getAttribute('data-year');
-							navLinks.forEach(function (l) {
-								if (l.getAttribute('href') === '#blog-year-' + activeYear) {
-									l.parentElement.classList.add('active');
-									if (window.innerWidth <= 1280) {
-										l.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-									}
-								}
-							});
-						}
-						navTicking = false;
-					});
-					navTicking = true;
-				}
+				if (!navTicking) { requestAnimationFrame(updateNav); navTicking = true; }
 			}, { passive: true });
+			updateNav();
 
-			/* ── 6. Scroll Progress Bar (JS fallback for browsers without scroll-driven animations) ── */
+			/* ── 5. Scroll Progress Bar (JS fallback for browsers without scroll-driven animations) ── */
 			if (!CSS.supports('animation-timeline', 'scroll()')) {
 				var progressBar = document.getElementById('blogScrollProgress');
 				var progTicking = false;
@@ -237,7 +232,7 @@
 				updateProgress();
 			}
 
-			/* ── 7. Scroll Reveal ── */
+			/* ── 6. Scroll Reveal ── */
 			var revealEls = document.querySelectorAll('.blog-featured, .blog-filter-bar');
 			if ('IntersectionObserver' in window) {
 				var revealObs = new IntersectionObserver(function (entries) {

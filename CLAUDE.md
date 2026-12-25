@@ -144,9 +144,10 @@ All commits MUST follow the [Conventional Commits](https://www.conventionalcommi
 - **Sass pipeline**: `assets/sass/main.scss` → imports 6 partials from `libs/` → compiles to `assets/css/main.css`
 - **Sass libs**: `_vars.scss` (z-index, nav sizes), `_functions.scss` (map getters), `_mixins.scss` (icon, padding), `_vendor.scss` (prefixes), `_breakpoints.scss` (responsive), `_html-grid.scss` (12-col flexbox)
 - **CSS files**: `main.css` (global, all pages) + `homepage.css` (index.html only) + `layout.css` (every site page, linked last; plain CSS, no Sass source)
-- **Page layout (`layout.css`, 2026-12-24)**: owner request, after openai.com and anthropic.com: no narrow centered column. A gutter sets the page width (`--page-gutter` 20-80px, `--page-max` 1760px and up), everything starts at the same left edge (`--page-edge`), and spare width becomes a column with a job, not margin. One-row header from 981px; Resume/Publications contents list is a sticky left rail from 1281px (`.page-rail`; `main.js` moves the list into the grid, because it is `position: fixed` outside `#page-wrapper` below that); posts and project pages get a "More" side rail from 1440px; News and E-Labs run four-up from 1536px. Floating buttons sit in the gutter.
+- **Page layout (`layout.css`, 2026-12-24)**: owner request, after openai.com and anthropic.com: no narrow centered column. A gutter sets the page width (`--page-gutter` 20-80px, `--page-max` 1760px and up), everything starts at the same left edge (`--page-edge`), and spare width becomes a column with a job, not margin. One-row header from 981px; Resume/Publications/Blog/Projects contents list is a sticky left rail from 1281px (`.page-rail`; `main.js` moves the list into the grid, because it is `position: fixed` outside `#page-wrapper` below that); posts and project pages get a "More" side rail from 1440px; News and E-Labs run four-up from 1536px. Floating buttons sit in the gutter.
   - **Never link `layout.css` from an E-Labs app**: they load `main.css` and reuse `#header`/`#main`. New site pages must link it after `main.css`/`homepage.css`.
   - Scripts that decorate card grids must wait for `:not(.is-skeleton)` cards; the loading placeholders use the same grid classes.
+  - **Blog and Projects menus (2026-12-24)**: group headings (years; Active/Completed) scroll the page, names under them open the post or project. Built by `blog-enhancements.js` and `projects-page.js`. Every blog post needs `shortTitle` (menu name) and `topic` (Conferences, Facilities, Milestones: the filter buttons) in `blog-posts.json`; projects use `shortTitle` and `status`.
 - **Breakpoints**: xlarge 1281-1680px, large 981-1280px, medium 737-980px, small ≤736px
 - **CSS custom properties** (on `:root`/`[data-theme]`): page backgrounds, text colors, borders, accents, card shadows — defined for both light and dark themes in `main.css`
 - **Typography**: Source Sans Pro (300,400,700,900), 14pt base, 1.75em line-height
@@ -159,7 +160,9 @@ All commits MUST follow the [Conventional Commits](https://www.conventionalcommi
 |---|---|---|
 | `components.js` | Dynamic nav, footer, blog/project/news cards from JSON; cached parallel fetches | `window.ComponentLoader`: `loadJSON(url)`, `getBasePath()`, `generateBlogCard()`, `generateProjectCard()`, `generateNewsCard()` |
 | `search.js` | Fuse.js client-side search overlay (Ctrl/Cmd+K) | Lazy-loads index on first open; searches blog, news, projects, publications via `data/publications.json` |
-| `blog-enhancements.js` | Blog.html-only: featured post, year grouping, filter bar, sort, year nav, scroll progress, card animations | Uses `ComponentLoader.loadJSON` for cache hits on `blog-posts.json` |
+| `blog-enhancements.js` | Blog.html-only: latest post, year groups, left menu, topic filter, sort, scroll progress, card animations | Uses `ComponentLoader.loadJSON` for cache hits on `blog-posts.json` |
+| `hero-xray.js` | Home-only: X-ray lens over the hero portrait (finite element mesh shaded from the photo) | Reads the portrait's place from the `.hero-image-layer` background, so it follows any `background-position`; draws only while visible |
+| `projects-page.js` | Projects.html-only: groups cards by status, fills the left menu | Uses `ComponentLoader.loadJSON` for `projects.json` |
 | `theme-toggle.js` | Light/dark mode toggle | `localStorage('theme-preference')`, applies `data-theme` on `<html>` |
 | `back-to-top.js` | Floating scroll-to-top button | Appears at 80% viewport scroll height |
 | `main.js` | Breakpoint config, dropotron dropdowns, mobile nav panel, scroll animations (IntersectionObserver), page transitions (80ms delay, line ~233), ripple effects, lazy images | jQuery-based, uses `$.fn.panel()` from util.js |
@@ -182,7 +185,7 @@ Every page `<head>` also carries a `<script type="speculationrules">` block (hov
 | File | Root key | Shape |
 |---|---|---|
 | `navigation.json` | — | `{ logo: {text, url}, menu[]: {name, url, type, children[]?} }` |
-| `blog-posts.json` | `posts` | `{ id, title, date, dateDisplay, image, url, excerpt, readTime, comments, buttonText }` — 12 entries |
+| `blog-posts.json` | `posts` | `{ id, shortTitle, topic, title, date, dateDisplay, image, url, excerpt, readTime, comments, buttonText }` — 12 entries |
 | `projects.json` | `projects` | `{ id, title, shortTitle, image, url, excerpt, pis[], advisor, status }` — 6 entries. `pis` = other principal investigators; `advisor` = faculty advisor. Variation across entries is intentional (some projects solo under advisor, others have multiple PIs). |
 | `news.json` | `items` | `{ id, title, date, dateDisplay, source, url, excerpt, image, tags[] }` |
 | `footer.json` | — | `{ importantDates[], gradStudent, contentLinks[], affiliations[], socialLinks[], contact, copyright }` |

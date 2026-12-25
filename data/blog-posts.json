@@ -2,6 +2,8 @@
   "posts": [
         {
       "id": "trb2026",
+      "shortTitle": "TRB 2026",
+      "topic": "Conferences",
       "title": "The Transportation Research Board Annual Meeting 2026 (D.C)",
       "date": "2026-01-17",
       "dateDisplay": "January 17th, 2026",
@@ -14,6 +16,8 @@
     },
       {
       "id": "asce2025",
+      "shortTitle": "ASCE ICTD 2025",
+      "topic": "Conferences",
       "title": "The ASCE International Conference on Transportation and Development (Arizona)",
       "date": "2025-06-15",
       "dateDisplay": "June 15th, 2025",
@@ -26,6 +30,8 @@
     },
     {
       "id": "trb2025",
+      "shortTitle": "TRB 2025",
+      "topic": "Conferences",
       "title": "The Transportation Research Board Annual Meeting 2025 (D.C)",
       "date": "2025-01-20",
       "dateDisplay": "January 20th, 2025",
@@ -38,6 +44,8 @@
     },
     {
       "id": "isap2024",
+      "shortTitle": "ISAP 2024",
+      "topic": "Conferences",
       "title": "The International Conference on Asphalt Pavement ISAP 2024 (Montreal)",
       "date": "2024-06-15",
       "dateDisplay": "June 15th, 2024",
@@ -50,6 +58,8 @@
     },
     {
       "id": "datathon2024",
+      "shortTitle": "Illinois Datathon",
+      "topic": "Milestones",
       "title": "The Illinois Statistics Datathon 2024",
       "date": "2024-04-01",
       "dateDisplay": "April 1st, 2024",
@@ -62,6 +72,8 @@
     },
     {
       "id": "trb2024",
+      "shortTitle": "TRB 2024",
+      "topic": "Conferences",
       "title": "The Transportation Research Board Annual Meeting 2024 (D.C)",
       "date": "2024-01-28",
       "dateDisplay": "January 28th, 2024",
@@ -74,6 +86,8 @@
     },
     {
       "id": "atlas",
+      "shortTitle": "The Reborn of ATLAS",
+      "topic": "Facilities",
       "title": "The Reborn of ATLAS (Illinois)",
       "date": "2023-08-06",
       "dateDisplay": "August 6th, 2023",
@@ -86,6 +100,8 @@
     },
     {
       "id": "graduation",
+      "shortTitle": "MS Graduation",
+      "topic": "Milestones",
       "title": "A Chapter Closes: My MS Graduation",
       "date": "2023-05-15",
       "dateDisplay": "May 15th, 2023",
@@ -98,6 +114,8 @@
     },
     {
       "id": "trb2023",
+      "shortTitle": "TRB 2023",
+      "topic": "Conferences",
       "title": "The Transportation Research Board Annual Meeting 2023 (D.C)",
       "date": "2023-01-30",
       "dateDisplay": "January 30th, 2023",
@@ -110,6 +128,8 @@
     },
     {
       "id": "visit_faa",
+      "shortTitle": "FAA Technical Center",
+      "topic": "Facilities",
       "title": "A Visit to the William J. Hughes Technical Center (New Jersey)",
       "date": "2022-06-26",
       "dateDisplay": "June 26th, 2022",
@@ -122,6 +142,8 @@
     },
     {
       "id": "trb2022",
+      "shortTitle": "TRB 2022",
+      "topic": "Conferences",
       "title": "The Transportation Research Board Annual Meeting 2022 (D.C)",
       "date": "2022-01-30",
       "dateDisplay": "January 30th, 2022",
@@ -134,6 +156,8 @@
     },
     {
       "id": "fulbright",
+      "shortTitle": "Fulbright",
+      "topic": "Milestones",
       "title": "Once a Fulbrighter, Always a Fulbrighter",
       "date": "2022-01-15",
       "dateDisplay": "January 15th, 2022",

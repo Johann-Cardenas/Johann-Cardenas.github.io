@@ -137,6 +137,71 @@ header.major h2,
 	display: none;
 }
 
+/* ===== Blog and Projects listings ===== */
+
+/* Room for the picture before it loads; without it, a jump to a year ended in
+   the wrong place because late pictures pushed the page down. */
+.blog-card-image img,
+.blog-featured-image img {
+	aspect-ratio: auto 15 / 7;
+}
+
+/* The cards carry their own frames; one more around them only cost width. */
+.page-rail > .blog-article {
+	overflow: visible;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+.page-rail > .blog-article::before {
+	content: none;
+}
+.page-rail > .blog-article,
+.page-rail > .projects-list {
+	min-width: 0;
+	margin: 0;
+}
+.blog-grid > .blog-featured {
+	grid-column: 1 / -1;
+}
+.blog-grid > .blog-year-marker,
+.project-grid > .blog-year-marker {
+	margin: 0;
+}
+.page-rail .blog-excerpt,
+.page-rail .blog-featured-excerpt,
+.page-rail .project-excerpt {
+	text-align: left;
+}
+.page-rail > .sponsors-section {
+	margin-top: 0;
+}
+.page-rail .blog-hidden {
+	display: none;
+}
+.toc-count {
+	margin-left: 0.3em;
+	font-weight: 400;
+	opacity: 0.65;
+}
+/* The group heading says it already. */
+.projects-list .project-status-tag {
+	display: none;
+}
+.projects-list .project-card-modern.is-target {
+	outline: 2px solid var(--accent-primary);
+	outline-offset: 3px;
+}
+@media screen and (max-width: 1280px) {
+	.blog-year-nav .toc-item {
+		display: none;
+	}
+}
+
 /* ===== Stat strips and bios ===== */
 
 .pub-stats,
@@ -313,6 +378,35 @@ body.entry-page article.box.post a.button {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 
+	/* Latest post: enough width for the picture to keep its own proportions */
+	.page-rail .blog-featured-card {
+		grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+	}
+	.page-rail .blog-featured-content {
+		padding: 1rem 1.4rem;
+	}
+	.page-rail .blog-featured-excerpt {
+		flex: 0 1 auto;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 6;
+		overflow: hidden;
+		font-size: var(--fs-sm);
+	}
+
+	/* What does not fit is trimmed from the left, where these pictures are plain */
+	.page-rail .blog-featured-image img {
+		object-position: right center;
+	}
+	.page-rail .blog-card-content .blog-meta {
+		font-size: 0.8rem;
+	}
+
+	/* Two active and four completed projects: pairs leave no holes. */
+	.projects-list .project-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
 	/* --- Sponsors: label and logos on one row --- */
 	.sponsors-section {
 		display: grid;
@@ -340,8 +434,7 @@ body.entry-page article.box.post a.button {
 	}
 
 	/* --- Home hero: portrait in the middle, text on both sides ---
-	   Keep the picture centered: the hover effect in index.html draws over
-	   it and assumes that. The figure is about as wide as the banner is tall. */
+	   The figure is about as wide as the banner is tall. */
 	body.homepage #header #banner {
 		flex: 0 0 100%;
 		display: flex;
@@ -422,6 +515,16 @@ body.entry-page article.box.post a.button {
 	}
 }
 
+@media screen and (min-width: 981px) and (max-width: 1439px) {
+	.page-rail .blog-featured-content h3 {
+		font-size: 1.05rem;
+	}
+	.page-rail .blog-featured-excerpt {
+		-webkit-line-clamp: 3;
+		margin-bottom: 0.75rem;
+	}
+}
+
 /* ==========================================================================
    >= 1025px — About Me (homepage.css stacks it up to 1024px)
    ========================================================================== */
@@ -495,7 +598,7 @@ body.entry-page article.box.post a.button {
 		white-space: nowrap;
 	}
 
-	/* --- Contents rail (Resume, Publications). main.js moves the floating
+	/* --- Contents rail (Resume, Publications, Blog, Projects). main.js moves the floating
 	       contents list into the grid at this width. --- */
 	.page-rail {
 		display: grid;
@@ -507,11 +610,15 @@ body.entry-page article.box.post a.button {
 		grid-column: 2;
 	}
 	.page-rail > .resume-banner,
-	.page-rail > .publications-banner {
+	.page-rail > .publications-banner,
+	.page-rail > .blog-banner,
+	.page-rail > .project-banner,
+	.page-rail > .sponsors-section {
 		grid-column: 1 / -1;
 	}
 	.page-rail > .resume-toc,
-	.page-rail > .pub-toc {
+	.page-rail > .pub-toc,
+	.page-rail > .blog-year-nav {
 		grid-column: 1;
 		position: sticky;
 		top: 24px;
@@ -527,28 +634,29 @@ body.entry-page article.box.post a.button {
 		-webkit-backdrop-filter: none;
 	}
 	.page-rail > .resume-toc a,
-	.page-rail > .pub-toc a {
+	.page-rail > .pub-toc a,
+	.page-rail > .blog-year-nav a {
 		border-left-color: var(--border-light);
 		font-size: 0.875rem;
 	}
 	.page-rail > .resume-toc li.active a,
-	.page-rail > .pub-toc li.active a {
+	.page-rail > .pub-toc li.active a,
+	.page-rail > .blog-year-nav li.active a {
 		border-left-color: var(--accent-primary);
 	}
-
-	/* The year list on Blog is short enough to sit in the gutter itself. */
-	.blog-year-nav {
-		right: 3px;
-		padding: 0.4rem 0;
-		border-radius: var(--radius-md);
+	/* Blog and Projects: a group heading, then the pages in it */
+	.page-rail > nav .toc-group a {
+		font-weight: 600;
+		color: var(--text-primary);
 	}
-	.blog-year-nav a {
-		padding: 0.35rem 0.3rem;
-		border-left-width: 2px;
-		font-size: 0.75rem;
+	.page-rail > nav .toc-group.active a {
+		color: var(--accent-primary);
 	}
-	.blog-year-nav a i {
-		display: none;
+	.page-rail > nav .toc-item a {
+		padding: 0.3rem 0.5rem 0.3rem 1.5rem;
+		font-size: 0.8125rem;
+		line-height: 1.4;
+		white-space: normal;
 	}
 
 	/* --- Resume: bio beside contact, stats across --- */
@@ -748,6 +856,27 @@ body.entry-page article.box.post a.button {
 	.news-grid,
 	.apps-grid {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+/* ==========================================================================
+   >= 1600px — project cards: the picture beside the text, not cropped
+   ========================================================================== */
+
+@media screen and (min-width: 1600px) {
+	.projects-list .project-card-modern {
+		flex-direction: row;
+		align-items: stretch;
+		padding: 1.1rem;
+	}
+	.projects-list .project-card-image {
+		flex: 0 0 50%;
+		width: auto;
+		align-self: flex-start;
+		border-radius: var(--radius-md);
+	}
+	.projects-list .project-card-content {
+		padding: 0.1rem 0.3rem 0 1.4rem;
 	}
 }
 
