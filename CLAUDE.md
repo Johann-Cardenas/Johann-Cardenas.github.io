@@ -151,7 +151,7 @@ All commits MUST follow the [Conventional Commits](https://www.conventionalcommi
 - **Breakpoints**: xlarge 1281-1680px, large 981-1280px, medium 737-980px, small ≤736px
 - **CSS custom properties** (on `:root`/`[data-theme]`): page backgrounds, text colors, borders, accents, card shadows — defined for both light and dark themes in `main.css`
 - **Typography**: Source Sans Pro (300,400,700,900), 14pt base, 1.75em line-height
-- **Home greeting**: Newsreader display light (300, roman + italic), self-hosted in `assets/fonts/`, declared in `layout.css`; used for the greeting only
+- **Home greeting**: "Welcome! I'm" in Newsreader display light italic (self-hosted in `assets/fonts/`, declared in `layout.css`, used only there). "Johann" is drawn, not typed: `images/hero-name/model.svg` (every letter meshed and solved, von Mises colours) under `solid.svg` (white letters, no "o"), from `scripts/banners/hero-name.py` (Mona Sans outlines, SIL OFL). The white sweeps in on load and opens around the pointer. The owner turned down an all-serif version as not memorable; keep the "o" as the only coloured letter at rest
 - **Accent colors**: teal `#18a9a8`/`#22d3d1`, indigo `#6366f1`, with glow/hover variants
 
 ## JavaScript Reference
@@ -162,7 +162,7 @@ All commits MUST follow the [Conventional Commits](https://www.conventionalcommi
 | `components.js` | Dynamic nav, footer, blog/project/news cards from JSON; cached parallel fetches | `window.ComponentLoader`: `loadJSON(url)`, `getBasePath()`, `generateBlogCard()`, `generateProjectCard()`, `generateNewsCard()` |
 | `search.js` | Fuse.js client-side search overlay (Ctrl/Cmd+K) | Lazy-loads index on first open; searches blog, news, projects, publications via `data/publications.json` |
 | `blog-enhancements.js` | Blog.html-only: latest post, year groups, left menu, topic filter, sort, scroll progress, card animations | Uses `ComponentLoader.loadJSON` for cache hits on `blog-posts.json` |
-| `hero-xray.js` | Home-only: X-ray lens over the hero portrait (finite element mesh shaded from the photo) | Reads the portrait's place from the `.hero-image-layer` background, so it follows any `background-position`; draws only while visible |
+| `hero-xray.js` | Home-only: X-ray lens over the hero portrait (finite element mesh shaded from the photo) and over the name | Reads the portrait's place from the `.hero-image-layer` background, so it follows any `background-position`; draws only while visible |
 | `page-menu.js` | Projects, News, E-Labs: groups the cards, fills the left menu, widens a card left alone on its row (`.is-wide`) | Uses `ComponentLoader.loadJSON` |
 | `theme-toggle.js` | Light/dark mode toggle | `localStorage('theme-preference')`, applies `data-theme` on `<html>` |
 | `back-to-top.js` | Floating scroll-to-top button | Appears at 80% viewport scroll height |

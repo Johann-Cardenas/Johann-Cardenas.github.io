@@ -236,3 +236,29 @@
 	// Same file as the CSS background and the preload: no second download
 	img.src = 'images/Hero_Section.webp';
 })();
+
+/**
+ * The same lens over the name: opens the white letters around the pointer onto
+ * the solved model behind them (layout.css, .hero-name).
+ */
+(function () {
+	'use strict';
+
+	var name = document.querySelector('.hero-name');
+	if (!name) return;
+
+	function open(e) {
+		var box = name.getBoundingClientRect();
+		name.style.setProperty('--name-x', (e.clientX - box.left) + 'px');
+		name.style.setProperty('--name-y', (e.clientY - box.top) + 'px');
+		name.classList.add('is-scanned');
+	}
+	function close() {
+		name.classList.remove('is-scanned');
+	}
+
+	name.addEventListener('pointermove', open);
+	name.addEventListener('pointerdown', open);
+	name.addEventListener('pointerleave', close);
+	name.addEventListener('pointercancel', close);
+})();
