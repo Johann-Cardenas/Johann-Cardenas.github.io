@@ -55,7 +55,7 @@
     {"name": "Illinois Center for Transportation", "url": "https://ict.illinois.edu/"},
     {"name": "University of Illinois, Urbana-Champaign", "url": "https://illinois.edu/"},
     {"name": "Universidad Nacional Mayor de San Marcos", "url": "https://unmsm.edu.pe/"},
-    {"name": "The Fulbright Program (Peru Commision)", "url": "https://www.fulbright.pe/"}
+    {"name": "The Fulbright Program (Peru Commission)", "url": "https://www.fulbright.pe/"}
   ],
   "socialLinks": [
     {"platform": "Twitter", "url": "https://twitter.com/Transporter_PE", "icon": "fa-twitter-square", "label": "Twitter"},
