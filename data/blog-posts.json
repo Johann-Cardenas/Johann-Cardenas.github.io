@@ -1,5 +1,19 @@
 {
   "posts": [
+    {
+      "id": "bcrra2026",
+      "shortTitle": "BCRRA 2026",
+      "topic": "Conferences",
+      "title": "The International Conference on the Bearing Capacity of Roads, Railways, and Airfields 2026 (Slovenia)",
+      "date": "2026-12-25",
+      "dateDisplay": "December 25th, 2026",
+      "image": "images/blog/E13_Cover.webp",
+      "url": "blog/BCRRA2026.html",
+      "excerpt": "The 12th International Conference on the Bearing Capacity of Roads, Railways, and Airfields (BCRRA) was held in June 21–24, 2026 in Ljubljana, Slovenia. It comes around only about every four years.",
+      "readTime": 5,
+      "comments": 0,
+      "buttonText": "Continue Reading"
+    },
         {
       "id": "trb2026",
       "shortTitle": "TRB 2026",

@@ -187,7 +187,7 @@ Every page `<head>` also carries a `<script type="speculationrules">` block (hov
 | File | Root key | Shape |
 |---|---|---|
 | `navigation.json` | — | `{ logo: {text, url}, menu[]: {name, url, type, children[]?} }` |
-| `blog-posts.json` | `posts` | `{ id, shortTitle, topic, title, date, dateDisplay, image, url, excerpt, readTime, comments, buttonText }` — 12 entries |
+| `blog-posts.json` | `posts` | `{ id, shortTitle, topic, title, date, dateDisplay, image, url, excerpt, readTime, comments, buttonText }` — 13 entries |
 | `projects.json` | `projects` | `{ id, title, shortTitle, image, url, excerpt, pis[], advisor, status }` — 6 entries. `pis` = other principal investigators; `advisor` = faculty advisor. Variation across entries is intentional (some projects solo under advisor, others have multiple PIs). |
 | `news.json` | `items` | `{ id, shortTitle, group, title, date, dateDisplay, source, url, excerpt, image, tags[] }` |
 | `footer.json` | — | `{ importantDates[], gradStudent, contentLinks[], affiliations[], socialLinks[], contact, copyright }` |
@@ -200,8 +200,8 @@ Every page `<head>` also carries a `<script type="speculationrules">` block (hov
 ### Root pages
 `index.html` (homepage), `Blog.html`, `Projects.html`, `Publications.html`, `Resume.html`, `E-Labs.html`, `News.html`, `404.html`
 
-### Blog posts (`blog/`) — 12 entries
-ASCE2025, ATLAS, Datathon2024, Fulbright, Graduation, ISAP2024, TRB2022-2026, Visit_FAA
+### Blog posts (`blog/`) — 13 entries
+ASCE2025, ATLAS, BCRRA2026, Datathon2024, Fulbright, Graduation, ISAP2024, TRB2022-2026, Visit_FAA
 
 ### Project pages (`projects/`) — 6 entries
 IDOT_Traffic, CCAT_Hydroplaning, ACRP_FEM (password-protected), EV_Trucks, FAA_Data, MS_Thesis

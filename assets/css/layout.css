@@ -1049,3 +1049,6 @@ body.entry-page article.box.post a.button {
 .app-card__stage .status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #18a9a8; }
 .app-card__stage .status-badge.private::before { background: #c0392b; }
 [data-theme='dark'] .app-card__stage { filter: brightness(.9); }
+
+/* Post subtitles that wrap on phones: the justified body text stretched their words apart */
+body.entry-page article.box.post .entry-subtitle { text-align: left; }
