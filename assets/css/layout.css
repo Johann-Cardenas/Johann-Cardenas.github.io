@@ -565,6 +565,11 @@ body.entry-page article.box.post a.button {
 	.resume-bio {
 		grid-area: 1 / 1 / span 2 / auto;
 	}
+	/* One column up to the contact details, larger type for the long line. */
+	.resume-bio p {
+		max-width: 68rem;
+		font-size: clamp(1rem, 0.7rem + 0.45vw, 1.25rem);
+	}
 	.resume-social-row {
 		grid-area: 1 / 2;
 	}
@@ -743,12 +748,6 @@ body.entry-page article.box.post a.button {
 	.news-grid,
 	.apps-grid {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-	}
-	/* The bio in two columns keeps the line short and fills the row. */
-	.resume-bio p {
-		max-width: none;
-		columns: 2;
-		column-gap: var(--rail-gap);
 	}
 }
 
