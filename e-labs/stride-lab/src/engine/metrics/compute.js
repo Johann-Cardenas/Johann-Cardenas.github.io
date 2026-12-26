@@ -15,7 +15,7 @@
 
 import {
     WINTER, STRIKE_ANGLE_REARFOOT_ABOVE, STRIKE_ANGLE_FOREFOOT_BELOW,
-    FPS_TIMING_MIN, FPS_FULL_PRECISION, MISSING_FRACTION_LIMIT,
+    FPS_TIMING_MIN, FPS_FULL_PRECISION, meetsFps, MISSING_FRACTION_LIMIT,
     median, sd, trimmedMean, asymmetryIndex, weakest, sampleAt, indexAtTime, mean
 } from '../types.js';
 import { METRICS, METRIC_BY_ID } from './catalog.js';
@@ -357,7 +357,7 @@ export function computeMetrics(cond, scale, events, ctx) {
         toeoff: mean(usable.map(s => (s.toeoff ? s.toeoff.sigmaMs : NaN)))
     };
     const observationFps = ctx.observationFps || fps;
-    const fpsClass = observationFps >= FPS_FULL_PRECISION ? 'high' : observationFps >= FPS_TIMING_MIN ? 'medium' : 'low';
+    const fpsClass = meetsFps(observationFps, FPS_FULL_PRECISION) ? 'high' : meetsFps(observationFps, FPS_TIMING_MIN) ? 'medium' : 'low';
     const strideMs = median(usable.map(s => s.strideTime * 1000));
 
     /** @type {Record<string, any>} */
@@ -504,7 +504,7 @@ function aggregate(spec, values, env) {
             /* frame-rate gate: the timing metrics are suppressed outright below
                60 fps rather than shown with a +/-14% interval, because a number
                that uncertain is not a measurement of anything */
-            if (spec.timingGated && fps < FPS_TIMING_MIN) {
+            if (spec.timingGated && !meetsFps(fps, FPS_TIMING_MIN)) {
                 confidence = 'unavailable';
                 notes.push(`suppressed below ${FPS_TIMING_MIN} fps: at ${fps.toFixed(0)} fps one frame is ${(1000 / fps).toFixed(0)} ms and contact is only about 230 ms`);
             } else {
@@ -577,12 +577,12 @@ function aggregate(spec, values, env) {
                         confidence = weakest(confidence, 'medium');
                     }
                 }
-                if (spec.rate && fps < FPS_TIMING_MIN) {
+                if (spec.rate && !meetsFps(fps, FPS_TIMING_MIN)) {
                     confidence = weakest(confidence, 'low');
                     notes.push(`a rate of change, differentiated from a ${fps.toFixed(0)} fps trajectory`);
                 }
                 if (spec.energetics) {
-                    confidence = weakest(confidence, fps < FPS_TIMING_MIN ? 'low' : 'medium');
+                    confidence = weakest(confidence, !meetsFps(fps, FPS_TIMING_MIN) ? 'low' : 'medium');
                     notes.push('two-dimensional mechanical work from population segment inertias — mechanical, not metabolic');
                 }
                 if (spec.id === 'footProgressionAngle' && nEff < 1) {

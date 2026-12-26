@@ -1,12 +1,16 @@
 // Deterministic whole-pipeline workloads. Optional reference JSON verifies every
-// serialized output, except elapsedMs, before reporting paired speed ratios.
+// serialized output, except those in SKIP, before reporting paired speed ratios.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { synthGait } from '../src/synth/gait.js';
 import { runPipeline } from '../src/engine/analyze.js';
+import { ENGINE_VERSION } from '../src/engine/version.js';
 
 const expected = JSON.parse(readFileSync(new URL('../test/fixtures/pipeline-digests.json', import.meta.url), 'utf8'));
 const reference = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], 'utf8')) : null;
+/* Timing, and the fields added in v1.4: both 0 on these level clips, checked
+   below. The digests are still the ones recorded before they existed. */
+const SKIP = new Set(['elapsedMs', 'groundTiltDeg', 'levelDeg']);
 const cases = [];
 for (const fps of [30, 120, 240]) for (const noiseFrac of [0, 0.02]) {
     const { series } = synthGait({ fps, durationS: 6, seed: 23, rigidLegs: true, noiseFrac });
@@ -21,8 +25,9 @@ for (const fps of [30, 120, 240]) for (const noiseFrac of [0, 0.02]) {
         times.push(performance.now() - start);
     }
     if (!result.ok) throw new Error(`${name}: ${result.message}`);
+    if (result.capture.groundTiltDeg !== 0 || result._internal.levelDeg !== 0) throw new Error(`${name}: a level clip was leveled`);
     const digest = createHash('sha256').update(JSON.stringify(result,
-        (key, value) => key === 'elapsedMs' ? undefined : value)).digest('hex');
+        (key, value) => SKIP.has(key) ? undefined : value === ENGINE_VERSION ? expected.engineVersion : value)).digest('hex');
     const prior = reference?.cases.find(c => c.name === name);
     if (expected.cases.find(c => c.name === name)?.digest !== digest
         || (reference && (!prior || prior.digest !== digest))) throw new Error(`${name}: numerical output changed`);

@@ -317,6 +317,15 @@ for (const delegate of ['GPU', 'CPU']) test(`real treadmill ${delegate}: product
             .every(score => score.stride === null && score.cadence === null);
     }, record);
     expect(withheld, 'occluded treadmill footage must not produce confident scores').toBe(true);
+    await seek(page, 300);
+    const frameNow = () => page.locator('#sl-overlay').evaluate(c => Number(c.dataset.frame));
+    const firstFrame = await frameNow();
+    for (let i = 1; i <= 12; i++) {
+        await page.locator('#sl-scrub').press('ArrowRight');
+        await expect.poll(frameNow, { message: 'one key press is one frame' }).toBe(firstFrame + i);
+        await expect.poll(() => page.locator('#sl-video').evaluate(v => v.seeking)).toBe(false);
+        expect(await frameNow(), 'the picture must not fall back a frame').toBe(firstFrame + i);
+    }
     await exerciseRates(page, testInfo);
     await seek(page, 650);
     await page.locator('#sl-video').evaluate(video => new Promise(resolve => { if (!video.seeking) resolve(); else video.addEventListener('seeked', resolve, { once: true }); }));

@@ -30,6 +30,7 @@
 
 import { CANONICAL } from '../types.js';
 import { adaptFrame, makeSeries } from './skeleton.js';
+import { fuseLooks } from './fuse.js';
 
 /**
  * The interface every backend implements. A second implementation
@@ -41,7 +42,7 @@ import { adaptFrame, makeSeries } from './skeleton.js';
  * @property {string} id
  * @property {readonly string[]} keypointNames
  * @property {(opts:{modelBase:string, preferGpu:boolean, variant?:string}) => Promise<void>} init
- * @property {(image:any, timestampMs:number) => Promise<RawPose[]|null>} infer
+ * @property {(image:any) => Promise<RawPose[]|null>} infer
  * @property {() => void} dispose
  */
 
@@ -98,7 +99,6 @@ export function createMediaPipeBackend() {
     let vision = null;
     let delegate = 'GPU';
     let variant = 'full';
-    let lastTimestampMs = -1;
 
     return {
         id: 'mediapipe-blazepose',
@@ -114,7 +114,11 @@ export function createMediaPipeBackend() {
 
             const build = async (del) => PoseLandmarker.createFromOptions(vision, {
                 baseOptions: { modelAssetPath: MODEL_URLS[variant], delegate: del },
-                runningMode: 'VIDEO',
+                /* One picture at a time. The model's own video mode carries the
+                   last pose forward and low-passes it, which trails the leg by
+                   half a frame to a frame; following the runner and smoothing
+                   are done here, over the whole clip, in both directions. */
+                runningMode: 'IMAGE',
                 /* detect several and choose one in stage D — silently analyzing
                    the wrong person produces a plausible, entirely wrong report */
                 numPoses: 3,
@@ -137,15 +141,9 @@ export function createMediaPipeBackend() {
             delegate = 'CPU';
         },
 
-        async infer(image, timestampMs) {
+        async infer(image) {
             if (!landmarker) throw new Error('backend not initialized');
-            /* MediaPipe's VIDEO mode keeps internal tracking state keyed on the
-               timestamp. Out-of-order or repeated timestamps corrupt it
-               silently, so they are forced strictly increasing here rather than
-               trusted from upstream. */
-            const t = timestampMs <= lastTimestampMs ? lastTimestampMs + 1 : timestampMs;
-            lastTimestampMs = t;
-            const res = landmarker.detectForVideo(image, t);
+            const res = landmarker.detect(image);
             if (!res || !res.landmarks || !res.landmarks.length) return null;
             return res.landmarks.map((lm, i) => {
                 const xy = new Float32Array(lm.length * 2);
@@ -322,6 +320,11 @@ export function createTracker() {
 
 /**
  * Assemble a canonical PoseSeries from a chosen track.
+ *
+ * A pose that was looked at more than once (pose/looks.js) carries every look;
+ * they are settled together over the whole clip by pose/fuse.js. A track with
+ * single looks, such as a second person the user picked, goes through the same
+ * step: it then has one opinion per frame, which can be refused but not mended.
  * Frames the track never saw are left at zero visibility, which the
  * conditioning stage then treats as missing rather than as the origin.
  */
@@ -331,16 +334,23 @@ export function seriesFromTrack(track, frameTimesS, width, height, backendId) {
     const K = CANONICAL.length;
     const tmpXY = new Float64Array(K * 2);
     const tmpVis = new Float64Array(K);
+    const looks = [];
     for (let f = 0; f < n; f++) {
         series.t[f] = frameTimesS[f];
         const pose = track ? track.poses.get(f) : null;
         if (!pose) continue;
-        adaptFrame(pose.xy, pose.vis, backendId, tmpXY, tmpVis);
-        for (let c = 0; c < K; c++) {
-            series.xy[(f * K + c) * 2] = tmpXY[c * 2];
-            series.xy[(f * K + c) * 2 + 1] = tmpXY[c * 2 + 1];
-            series.vis[f * K + c] = tmpVis[c];
-        }
+        (pose.looks || [pose]).forEach((look, l) => {
+            if (!looks[l]) looks[l] = { xy: new Float64Array(n * K * 2).fill(NaN), vis: new Float64Array(n * K) };
+            adaptFrame(look.xy, look.vis, backendId, tmpXY, tmpVis);
+            looks[l].xy.set(tmpXY, f * K * 2);
+            looks[l].vis.set(tmpVis, f * K);
+        });
+    }
+    if (looks.length) {
+        const fused = fuseLooks(looks, series);
+        series.xy = fused.xy;
+        series.vis = fused.vis;
+        series.tracking = fused.stats;
     }
     return series;
 }

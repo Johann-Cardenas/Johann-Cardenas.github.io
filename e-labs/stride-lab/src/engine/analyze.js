@@ -13,6 +13,7 @@ import { validateInput, uniformTimebase } from './signal/timebase.js';
 import { designCutoff } from './signal/filter.js';
 import { gateImplausibleSegments, frameIsWorldFixed } from './pose/plausible.js';
 import { travelDirection, classifyView, frontalFacing, perFrameScale } from './calib/scale.js';
+import { groundLine, aboveGround, levelSeries, ROLL_MAX_DEG } from './calib/ground.js';
 import { detectEvents } from './events/detect.js';
 import { computeMetrics } from './metrics/compute.js';
 import { fitKinematicModel } from './model/kinematic.js';
@@ -22,7 +23,7 @@ import { scoreAnalysis } from './scoring/score.js';
 import { recommend } from './recommend/rules.js';
 import { ENGINE_VERSION } from './version.js';
 import {
-    DEFAULT_CUTOFF_HZ, FPS_REJECT_BELOW, FPS_TIMING_MIN, SUBJECT_FILL_MIN,
+    DEFAULT_CUTOFF_HZ, FPS_REJECT_BELOW, FPS_TIMING_MIN, meetsFps, SUBJECT_FILL_MIN,
     median, mean, quantile
 } from './types.js';
 
@@ -90,7 +91,7 @@ export function runPipeline(series, opts) {
                 + 'Short gaps are interpolated on their timestamps; long gaps remain unavailable.'
         });
     }
-    if (fps < FPS_REJECT_BELOW) {
+    if (!meetsFps(fps, FPS_REJECT_BELOW)) {
         /* Blame the right thing. `fps` here is measured from the timestamps of
            the frames that ARRIVED, so when the playback fallback could not keep
            up with the model it is our sampling rate, not the camera's — and
@@ -104,7 +105,7 @@ export function runPipeline(series, opts) {
               + 'pose model. The recording is fine. An MP4 (rather than WebM) will take the fast path, and so will a browser with WebCodecs.'
             : `This clip is ${fps.toFixed(0)} fps. Below ${FPS_REJECT_BELOW} fps there is not enough time resolution for any of these measurements. Record at 60 fps or higher.`);
     }
-    if (observationFps < FPS_TIMING_MIN) {
+    if (!meetsFps(observationFps, FPS_TIMING_MIN)) {
         warnings.push({
             code: 'timing-suppressed',
             message: `At an observed timing rate of ${observationFps.toFixed(0)} fps a frame interval is ${(1000 / observationFps).toFixed(0)} ms and ground contact is only about 230 ms, so contact time, flight time and duty factor are not reported. Cadence and the joint angles are.`
@@ -149,9 +150,28 @@ export function runPipeline(series, opts) {
             message: 'Foot orientation and body motion point opposite ways. That normally means the video has been mirrored, or the runner is moving backward. Check the clip before trusting the angles.'
         });
     }
-    const cond = mirrored
+    let cond = mirrored
         ? condition(series, { fps, cutoffHz: opts.cutoffHz || DEFAULT_CUTOFF_HZ, mirror: true })
         : probe;
+
+    /* ---- which way is level? --------------------------------------------
+       Every height below is a height above the ground, and every lean is a
+       lean from the vertical. A phone a few degrees off straight bends both,
+       and across a frame it adds centimeters of false bounce to each stride.
+       A small tilt is the camera's and is taken out of the picture; a large
+       one is a camera looking along the ground, where only the foot heights
+       can be put right. */
+    const ground = isFrontal ? { slope: 0, tiltDeg: 0, applied: false } : groundLine(cond);
+    let levelDeg = 0;
+    if (ground.applied && Math.abs(ground.tiltDeg) <= ROLL_MAX_DEG) {
+        levelDeg = (mirrored ? -1 : 1) * ground.tiltDeg;
+        cond = condition(levelSeries(series, levelDeg), { fps, cutoffHz: opts.cutoffHz || DEFAULT_CUTOFF_HZ, mirror: mirrored });
+        warnings.push({
+            code: 'camera-leveled',
+            message: `The ground runs ${Math.abs(ground.tiltDeg).toFixed(1)}° off level in this clip, as it does when the phone is not held straight. It was leveled before measuring. If you ran on a hill, read the lean angles relative to the slope.`
+        });
+    }
+    const upright = ground.applied && !levelDeg ? aboveGround(cond, ground.slope) : cond;
 
     /* ---- view ----------------------------------------------------------- */
     const auto = mirrored ? classifyView(cond) : probeView;
@@ -209,7 +229,7 @@ export function runPipeline(series, opts) {
     }
 
     /* ---- events --------------------------------------------------------- */
-    const events = detectEvents(cond, { stage2: opts.stage2 });
+    const events = detectEvents(upright, { stage2: opts.stage2 });
     if (!events.alternation.ok) {
         warnings.push({
             code: 'alternation',
@@ -314,6 +334,7 @@ export function runPipeline(series, opts) {
             spatialFromDisplacement,
             viewRatio: auto.ratio,
             facing,
+            groundTiltDeg: ground.applied ? ground.tiltDeg : 0,
             surface: ctx.surface,
             fps,
             measuredFps,
@@ -355,7 +376,7 @@ export function runPipeline(series, opts) {
         findingsSuppressed: plan.suppressed,
         warnings,
         /* kept for the charts and the overlay, not part of the stored record */
-        _internal: { cond, series: computed.series, strides: computed.strides, scale, com: computed.com, model, energy }
+        _internal: { cond, levelDeg, series: computed.series, strides: computed.strides, scale, com: computed.com, model, energy }
     };
 }
 

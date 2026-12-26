@@ -25,15 +25,24 @@
    ============================================================ */
 
 import { parseMp4, measuredFps, displaySize } from './mp4.js';
+import { filmedFps, slowMotionFactor } from './clipmeta.js';
 
 /**
  * @typedef {Object} Frame
  * @property {VideoFrame|ImageBitmap} image  the caller MUST close() it
  * @property {number} timestampUs
  * @property {number} index
+ * @property {number} rotationDeg  turn still to apply; 0 when the browser already did
+ * @property {boolean} mirrored
  */
 
 export const DEFAULT_LONG_SIDE = 640;
+
+/** Decoded frames held plus samples queued. A phone's or a laptop's hardware
+ * decoder owns about ten output frames; hold them all and it stops for good. */
+const MAX_AHEAD = 4;
+/** A decoder with work queued that shows nothing for this long has stopped. */
+const STALL_MS = 8000;
 
 /**
  * Probe a file: what is in it, and which decode path will be used.
@@ -47,47 +56,95 @@ export async function probe(file) {
     } catch {
         return { path: 'video-element', reason: 'unreadable', timingConfidence: 'reduced' };
     }
-    const parsed = parseMp4(head);
-    if (!supported) {
-        return { path: 'video-element', reason: 'no-webcodecs', timingConfidence: 'reduced' };
-    }
+    /* Phones put an edit list in nearly every clip: a few milliseconds of
+       lead-in to hide the B-frame delay, or a trim made in the photo app. */
+    const parsed = parseMp4(head, { simpleEdits: true });
     if (!parsed.ok) {
         return { path: 'video-element', reason: parsed.reason, timingConfidence: 'reduced' };
     }
-    const config = {
-        codec: parsed.track.codec,
-        codedWidth: Math.round(parsed.track.width),
-        codedHeight: Math.round(parsed.track.height),
-        description: parsed.track.description || undefined
-    };
-    let ok = false;
-    try {
-        ok = (await VideoDecoder.isConfigSupported(config)).supported;
-    } catch { ok = false; }
-    if (!ok) return { path: 'video-element', reason: 'codec-unsupported', timingConfidence: 'reduced' };
-
+    const track = parsed.track;
+    const samples = playerTimes(track);
+    const shown = samples.filter(s => s.shown);
+    const fps = measuredFps(track);
     /* Display orientation, not coded orientation. A phone recording in portrait
        stores landscape pixels plus a quarter-turn in the display matrix; the
        decoder hands back the landscape pixels and knows nothing about the
        matrix, so the size the user recognizes is this one. */
-    const display = displaySize(parsed.track);
+    const display = displaySize(track);
+    const about = {
+        fps,
+        frameCount: shown.length,
+        width: display.width,
+        height: display.height,
+        durationS: shown.reduce((end, s) => Math.max(end, s.pts + s.dur), 0),
+        slowMotion: slowMotionFactor(filmedFps(head), fps)
+    };
+    const fallback = reason => ({ path: 'video-element', reason, timingConfidence: 'reduced', ...about });
+    if (!supported) return fallback('no-webcodecs');
+
+    /* Hardware first, software if the hardware will not take it: a laptop may
+       decode 10-bit HEVC from an iPhone one way and not the other. */
+    const base = {
+        codec: track.codec,
+        codedWidth: Math.round(track.width),
+        codedHeight: Math.round(track.height),
+        description: track.description || undefined
+    };
+    const configs = [];
+    for (const extra of [{}, { hardwareAcceleration: 'prefer-software' }]) {
+        try {
+            if ((await VideoDecoder.isConfigSupported({ ...base, ...extra })).supported) configs.push({ ...base, ...extra });
+        } catch { /* not this one */ }
+    }
+    if (!configs.length || !shown.length) return fallback('codec-unsupported');
+
     return {
         path: 'webcodecs',
         timingConfidence: 'full',
-        track: parsed.track,
+        track, samples, configs,
         buffer: head,
-        fps: measuredFps(parsed.track),
-        frameCount: parsed.track.samples.length,
-        codedWidth: parsed.track.width,
-        codedHeight: parsed.track.height,
-        width: display.width,
-        height: display.height,
-        rotationDeg: parsed.track.rotationDeg,
-        mirrored: parsed.track.mirrored,
-        durationS: parsed.track.samples.length
-            ? parsed.track.samples.reduce((end, s) => Math.max(end, s.cts + s.duration), 0) / parsed.track.timescale
-            : 0
+        ...about,
+        codedWidth: track.width,
+        codedHeight: track.height,
+        rotationDeg: track.rotationDeg,
+        mirrored: track.mirrored
     };
+}
+
+/**
+ * Samples in decode order with the time a player shows them at. An edit moves
+ * time zero to its start; without one, zero is the earliest frame. The overlay
+ * is drawn against a <video>, so these must be the <video>'s own times: off by
+ * the B-frame delay, the skeleton trails the runner by two frames.
+ */
+export function playerTimes(track) {
+    const ts = track.timescale, edit = track.edit;
+    let zero = Infinity;
+    if (edit) zero = edit.mediaTime;
+    else for (const s of track.samples) zero = Math.min(zero, s.cts);
+    const lead = edit ? edit.delay || 0 : 0;
+    const end = edit && edit.duration > 0 ? lead + edit.duration : Infinity;
+    return track.samples.map((s, i) => {
+        const pts = (s.cts - zero) / ts + lead, dur = s.duration / ts;
+        return { i, sync: s.sync, offset: s.offset, size: s.size, pts, dur, shown: pts >= lead - 1e-6 && pts < end - 1e-6 };
+    });
+}
+
+/**
+ * Which samples a time window needs. Samples lie in DECODE order and B-frames
+ * put that out of step with time, so the first and last wanted frames are found
+ * by time and the decode range is drawn around them.
+ */
+export function decodeRange(samples, startS, endS) {
+    const wanted = samples.filter(s => s.shown && s.pts >= startS - 1e-6 && s.pts <= endS + 1e-6);
+    if (!wanted.length) return { from: 0, to: -1, wanted };
+    let from = Infinity, to = -1, earliest = Infinity;
+    for (const s of wanted) { from = Math.min(from, s.i); to = Math.max(to, s.i); earliest = Math.min(earliest, s.pts); }
+    /* back to a sync sample that is at or before the first wanted frame in
+       both orders: frames shown before a sync sample but stored after it still
+       need the group before */
+    while (from > 0 && !(samples[from].sync && samples[from].pts <= earliest + 1e-6)) from--;
+    return { from, to, wanted };
 }
 
 /**
@@ -107,94 +164,140 @@ export async function probe(file) {
 export async function extractFrames(file, opts) {
     const info = opts.probe || await probe(file);
     return info.path === 'webcodecs'
-        ? decodeWithWebCodecs(info, opts)
+        ? decodeWithWebCodecs(file, info, opts)
         : decodeWithVideoElement(file, opts);
 }
 
-async function decodeWithWebCodecs(info, opts) {
-    const { track, buffer } = info;
-    const bytes = new Uint8Array(buffer);
-    const ts = track.timescale;
-    const startS = opts.startS ?? 0;
-    const endS = opts.endS ?? Infinity;
+async function decodeWithWebCodecs(file, info, opts) {
+    const startS = opts.startS ?? 0, endS = opts.endS ?? Infinity;
+    const range = decodeRange(info.samples, startS, endS);
+    /* two frames stored at one instant are one frame */
+    const total = Math.min(new Set(range.wanted.map(s => Math.round(s.pts * 1e6))).size, opts.maxFrames ?? Infinity);
+    const state = { emitted: 0, lastPts: -Infinity, total, restarts: 0 };
+    const out = {
+        frames: 0, dropped: 0, path: 'webcodecs', timingConfidence: 'full',
+        rotationDeg: info.rotationDeg, mirrored: info.mirrored, restarts: 0
+    };
 
-    /* Samples must be fed in DECODE order; the composition time is what the
-       output carries. Decoding has to start at the sync sample at or before the
-       window, otherwise the first frames reference data the decoder never saw. */
-    const inOrder = track.samples.map((s, i) => ({ ...s, i }));
-    let firstIdx = 0;
-    for (let i = 0; i < inOrder.length; i++) {
-        if (inOrder[i].cts / ts <= startS && inOrder[i].sync) firstIdx = i;
-        if (inOrder[i].cts / ts > startS) break;
-    }
-    let lastIdx = inOrder.length - 1;
-    for (let i = firstIdx; i < inOrder.length; i++) {
-        if (inOrder[i].cts / ts > endS) { lastIdx = i; break; }
-    }
-
-    const wanted = inOrder.slice(firstIdx, lastIdx + 1);
-    const total = Math.min(wanted.length, opts.maxFrames ?? Infinity);
-
-    let emitted = 0;
-    let pending = Promise.resolve();
-    let error = null;
-
-    const decoder = new VideoDecoder({
-        output: (frame) => {
-            pending = pending.then(async () => {
-                const tS = frame.timestamp / 1e6;
-                if (error || (opts.canceled && opts.canceled()) ||
-                    tS < startS - 1e-6 || tS > endS + 1e-6 || emitted >= total) {
-                    frame.close();
-                    return;
-                }
-                const index = emitted++;
-                try {
-                    await opts.onFrame({ image: frame, timestampUs: frame.timestamp, index });
-                } catch (e) {
-                    error = e;
-                } finally {
-                    /* the consumer may already have closed it; closing twice is
-                       harmless, leaking is not */
-                    try { frame.close(); } catch { /* already closed */ }
-                }
-                if (opts.onProgress) opts.onProgress(emitted, total);
+    /* A decoder can stop halfway: a driver reset, or the browser taking it back
+       for another tab. Start again from the sync sample before the next frame,
+       then in software, and only then give the rest to the <video> player. */
+    const attempts = [...info.configs.slice(0, 1), ...info.configs];
+    for (let a = 0; a < attempts.length; a++) {
+        try {
+            await decodeRun(info, attempts[a], opts, startS, endS, state);
+            break;
+        } catch (error) {
+            if (error.consumer) throw error.cause;
+            out.restarts = ++state.restarts;
+            if (a < attempts.length - 1) continue;
+            if (typeof document === 'undefined') throw error;
+            const rest = await decodeWithVideoElement(file, {
+                ...opts,
+                startS: Number.isFinite(state.lastPts) ? state.lastPts + 1e-4 : opts.startS,
+                maxFrames: total - state.emitted, firstIndex: state.emitted
             });
-        },
-        error: (e) => { error = e; }
-    });
-
-    decoder.configure({
-        codec: track.codec,
-        codedWidth: Math.round(track.width),
-        codedHeight: Math.round(track.height),
-        description: track.description || undefined,
-        optimizeForLatency: true
-    });
-
-    for (const s of wanted) {
-        if (error || (opts.canceled && opts.canceled())) break;
-        decoder.decode(new EncodedVideoChunk({
-            type: s.sync ? 'key' : 'delta',
-            timestamp: Math.round(s.cts / ts * 1e6),
-            duration: Math.round(s.duration / ts * 1e6),
-            data: bytes.subarray(s.offset, s.offset + s.size)
-        }));
-        /* keep the decoder queue short so memory stays bounded */
-        if (decoder.decodeQueueSize > 12) {
-            await new Promise(r => setTimeout(r, 0));
-            await pending;
+            return { ...out, ...rest, frames: state.emitted + rest.frames, path: state.emitted ? 'mixed' : 'video-element',
+                rotationDeg: info.rotationDeg, mirrored: info.mirrored };
         }
     }
-    await decoder.flush().catch(() => { });
-    await pending;
-    decoder.close();
-    if (error) throw error;
+    out.frames = state.emitted;
+    const canceled = opts.canceled && opts.canceled();
+    if (!canceled) out.dropped = total - state.emitted;
+    if (out.dropped > 0) out.sourceFps = info.fps;
+    return out;
+}
 
-    return {
-        frames: emitted, path: 'webcodecs', timingConfidence: 'full',
-        rotationDeg: track.rotationDeg, mirrored: track.mirrored
+async function decodeRun(info, config, opts, startS, endS, state) {
+    const bytes = new Uint8Array(info.buffer);
+    const { from, to } = decodeRange(info.samples, Math.max(startS, state.lastPts + 1e-5), endS);
+    const exact = new Map();     // the decoder's whole microseconds -> the file's own time
+    const held = [];
+    let failure = null, wake = () => { }, lastOutput = performance.now();
+    const decoder = new VideoDecoder({
+        output: frame => { held.push(frame); lastOutput = performance.now(); wake(); },
+        error: e => { failure = e; wake(); }
+    });
+    decoder.ondequeue = () => wake();
+    const stop = () => !!(opts.canceled && opts.canceled()) || state.emitted >= state.total;
+    /* Events do the waking. The timer only bounds a wait whose event never
+       comes; browsers slow timers in a hidden tab, so nothing may pace on it. */
+    const event = ms => new Promise(resolve => {
+        const timer = setTimeout(resolve, ms);
+        wake = () => { clearTimeout(timer); resolve(); };
+    });
+    const show = async () => {
+        while (held.length && !stop()) {
+            const frame = held.shift();
+            const sample = exact.get(frame.timestamp);
+            exact.delete(frame.timestamp);
+            try {
+                if (!sample || !sample.shown || sample.pts < startS - 1e-6 || sample.pts > endS + 1e-6
+                    || sample.pts <= state.lastPts) continue;
+                try {
+                    await opts.onFrame({
+                        image: frame, timestampUs: sample.pts * 1e6, index: state.emitted,
+                        rotationDeg: info.rotationDeg || 0, mirrored: !!info.mirrored
+                    });
+                } catch (cause) { throw Object.assign(new Error('frame consumer failed'), { consumer: true, cause }); }
+                state.emitted++;
+                state.lastPts = sample.pts;
+                if (opts.onProgress) opts.onProgress(state.emitted, state.total);
+            } finally {
+                /* the consumer may already have closed it; closing twice is
+                   harmless, leaking is not */
+                try { frame.close(); } catch { /* already closed */ }
+                lastOutput = performance.now();   // time spent in the consumer is not a stall
+            }
+        }
     };
+    try {
+        decoder.configure(config);
+        let next = from, flushed = null, done = false;
+        while (!stop()) {
+            if (failure) throw failure;
+            while (next <= to && held.length + decoder.decodeQueueSize < MAX_AHEAD) {
+                const s = info.samples[next++], timestamp = Math.round(s.pts * 1e6);
+                if (!decoder.decodeQueueSize) lastOutput = performance.now();
+                exact.set(timestamp, s);
+                decoder.decode(new EncodedVideoChunk({
+                    type: s.sync ? 'key' : 'delta', timestamp,
+                    duration: Math.round(s.dur * 1e6),
+                    data: bytes.subarray(s.offset, s.offset + s.size)
+                }));
+            }
+            if (next > to && !flushed) {
+                flushed = decoder.flush().then(() => { done = true; wake(); }, e => { failure = failure || e; wake(); });
+            }
+            if (held.length) { await show(); continue; }
+            if (done) break;
+            await event(250);
+            if (!held.length && !done && !failure && (decoder.decodeQueueSize > 0 || flushed) && performance.now() - lastOutput > STALL_MS) {
+                throw new Error('The video decoder stopped.');
+            }
+        }
+    } finally {
+        for (const f of held) f.close();
+        if (decoder.state !== 'closed') decoder.close();
+    }
+}
+
+/** Resolves when a seek has landed, or after a moment if the browser never says so. */
+function seeked(video) {
+    return new Promise(res => {
+        const done = () => { clearTimeout(timer); video.removeEventListener('seeked', done); res(); };
+        const timer = setTimeout(done, 1500);
+        video.addEventListener('seeked', done);
+    });
+}
+
+/** Show the frame at a time and return the time of the picture actually shown. */
+function showFrameAt(video, t) {
+    return new Promise(res => {
+        const id = video.requestVideoFrameCallback((_now, meta) => { clearTimeout(timer); res(meta.mediaTime); });
+        const timer = setTimeout(() => { video.cancelVideoFrameCallback?.(id); res(NaN); }, 800);
+        video.currentTime = t;
+    });
 }
 
 /**
@@ -241,7 +344,7 @@ async function decodeWithVideoElement(file, opts) {
             ? new OffscreenCanvas(video.videoWidth, video.videoHeight) : document.createElement('canvas');
         copy.width = video.videoWidth; copy.height = video.videoHeight;
         const copyContext = copy.getContext('2d', { alpha: false });
-        let firstMediaTime = null, lastMediaTime = null;
+        let firstMediaTime = null, lastMediaTime = null, closest = Infinity, checked = 0;
         let resolveDone, completed = false, decodeError = null;
         const done = new Promise(res => { resolveDone = res; });
         const finish = error => {
@@ -253,13 +356,40 @@ async function decodeWithVideoElement(file, opts) {
         video.onerror = () => finish(new Error('video-playback-failed'));
         video.onended = () => finish();
 
+        const emit = async (bmp, mediaTime) => {
+            const index = (opts.firstIndex || 0) + emitted++;
+            if (firstMediaTime == null) firstMediaTime = mediaTime;
+            else closest = Math.min(closest, mediaTime - lastMediaTime);
+            lastMediaTime = mediaTime;
+            try {
+                await opts.onFrame({ image: bmp, timestampUs: mediaTime * 1e6, index, rotationDeg: 0, mirrored: false });
+            } finally {
+                try { bmp.close(); } catch { /* already closed */ }
+            }
+            if (opts.onProgress) opts.onProgress(emitted, Number.isFinite(total) ? total : 0);
+        };
+        /* The frames between two frames, in order. A seek alone proves nothing;
+           the time used is the one the browser reports for the picture shown. */
+        const recover = async (from, to, depth) => {
+            if (depth > 5 || to - from < 0.0035 || completed) return;
+            if (opts.canceled && opts.canceled()) { finish(); return; }
+            const time = await showFrameAt(video, (from + to) / 2);
+            if (!(time > from + 1e-4 && time < to - 1e-4)) return;
+            copyContext.drawImage(video, 0, 0, copy.width, copy.height);
+            const bmp = await createImageBitmap(copy);
+            const gap = Math.min(closest, to - time);
+            try { if (time - from > 1.5 * gap || checked < 4) await recover(from, time, depth + 1); }
+            catch (error) { bmp.close(); throw error; }
+            if (completed || emitted >= total) { bmp.close(); return; }
+            await emit(bmp, time);
+            if (to - time > 1.5 * closest || checked < 4) await recover(time, to, depth + 1);
+        };
+
         const step = async (_now, meta) => {
             if (completed) return;
             try {
             if (opts.canceled && opts.canceled()) { finish(); return; }
-            if (lastPresented && meta.presentedFrames > lastPresented + 1) {
-                dropped += meta.presentedFrames - lastPresented - 1;
-            }
+            const skipped = lastPresented ? Math.max(0, meta.presentedFrames - lastPresented - 1) : 0;
             lastPresented = meta.presentedFrames;
             /* Pausing and resuming can re-present the frame already handled. */
             const fresh = lastMediaTime == null || meta.mediaTime > lastMediaTime + 1e-6;
@@ -275,17 +405,35 @@ async function decodeWithVideoElement(file, opts) {
                    user to re-record at 60 fps, which would not have helped,
                    because the recording was never the problem. */
                 video.pause();
+                const here = meta.mediaTime;
+                /* A late callback names one frame while the next is already on
+                   show. If the clock has moved on, ask for the named one again. */
+                if (video.currentTime - here > 0.5 * Math.min(closest, 1 / 60)) {
+                    const shown = await showFrameAt(video, here + 0.25 * Math.min(closest, 1 / 60));
+                    if (!(Math.abs(shown - here) < 1e-3)) {
+                        /* not confirmed: leave it to be recovered from the next frame */
+                        lastPresented = 0;
+                        callback = video.requestVideoFrameCallback(step);
+                        await video.play().catch(error => finish(error));
+                        return;
+                    }
+                }
                 copyContext.drawImage(video, 0, 0, copy.width, copy.height);
                 const bmp = await createImageBitmap(copy);
-                const index = emitted++;
-                if (firstMediaTime == null) firstMediaTime = meta.mediaTime;
-                lastMediaTime = meta.mediaTime;
-                try {
-                    await opts.onFrame({ image: bmp, timestampUs: Math.round(meta.mediaTime * 1e6), index });
-                } finally {
-                    try { bmp.close(); } catch { /* already closed */ }
-                }
-                if (opts.onProgress) opts.onProgress(emitted, Number.isFinite(total) ? total : 0);
+                /* Playing and pausing still loses frames. Go back for them: the
+                   first gaps are always checked, later ones when they are wider
+                   than the closest two frames seen. */
+                if (lastMediaTime != null && (checked < 4 || here - lastMediaTime > 1.5 * closest)) {
+                    checked++;
+                    const already = emitted;
+                    try { await recover(lastMediaTime, here, 0); }
+                    catch (error) { bmp.close(); throw error; }
+                    dropped += Math.max(0, skipped - (emitted - already));
+                    lastPresented = 0;             /* seeking counts as presenting */
+                    video.currentTime = here;
+                    await seeked(video);
+                } else dropped += skipped;
+                if (completed || emitted >= total) bmp.close(); else await emit(bmp, here);
             }
             if (meta.mediaTime > endS || emitted >= total || video.ended) { finish(); return; }
             /* Register BEFORE resuming, or the first frame after the resume can be
@@ -381,6 +529,59 @@ export function createFrameOrienter() {
         return canvas.transferToImageBitmap
             ? canvas.transferToImageBitmap()
             : createImageBitmap(canvas);
+    };
+}
+
+/**
+ * Pictures for the pose model: the whole frame, or a square cut from the
+ * ORIGINAL pixels, optionally mirrored or tilted. Landmark models take a small
+ * square, so a crop spends all of it on the runner. The turn and mirror from
+ * the file are applied here as well.
+ */
+export function createViewer() {
+    const surfaces = new Map();
+    const surface = (name, w, h) => {
+        let s = surfaces.get(name);
+        if (!s) {
+            const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h)
+                : Object.assign(document.createElement('canvas'), { width: w, height: h });
+            surfaces.set(name, s = { canvas, ctx: canvas.getContext('2d', { alpha: false }) });
+        } else if (s.canvas.width !== w || s.canvas.height !== h) { s.canvas.width = w; s.canvas.height = h; }
+        return s;
+    };
+    /** Draw the upright W x H frame on a context already set to frame pixels. */
+    const drawUpright = (ctx, frame, W, H) => {
+        const rot = ((Math.round((frame.rotationDeg || 0) / 90) * 90) % 360 + 360) % 360, swap = rot === 90 || rot === 270;
+        const w = swap ? H : W, h = swap ? W : H;
+        ctx.save();
+        if (rot === 90) { ctx.translate(W, 0); ctx.rotate(Math.PI / 2); }
+        else if (rot === 180) { ctx.translate(W, H); ctx.rotate(Math.PI); }
+        else if (rot === 270) { ctx.translate(0, H); ctx.rotate(-Math.PI / 2); }
+        if (frame.mirrored) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(frame.image, 0, 0, w, h);
+        ctx.restore();
+    };
+    return {
+        drawUpright,
+        /** @returns {Promise<ImageBitmap>} owned by the caller */
+        async take(frame, W, H, view, full, side = 512) {
+            const w = view.full ? full.width : side, h = view.full ? full.height : side;
+            const { canvas, ctx } = surface(view.full ? 'full' : 'crop', w, h);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.imageSmoothingQuality = 'high';
+            if (view.full) ctx.scale(w / W, h / H);
+            else {
+                ctx.fillStyle = '#808080';
+                ctx.fillRect(0, 0, w, h);
+                ctx.translate(w / 2, h / 2);
+                if (view.flip) ctx.scale(-1, 1);
+                if (view.angle) ctx.rotate(view.angle * Math.PI / 180);
+                ctx.scale(w / view.side, h / view.side);
+                ctx.translate(-view.cx, -view.cy);
+            }
+            drawUpright(ctx, frame, W, H);
+            return canvas.transferToImageBitmap ? canvas.transferToImageBitmap() : createImageBitmap(canvas);
+        }
     };
 }
 

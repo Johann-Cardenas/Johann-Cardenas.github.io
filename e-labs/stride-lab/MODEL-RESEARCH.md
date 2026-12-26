@@ -74,3 +74,27 @@ trained gait prior. Synthetic knee error improvements do not establish improved
 event timing, all-joint accuracy or mechanical-work accuracy on real runners.
 The next meaningful validation needs synchronized video and reference motion
 capture, including occlusions, fast cadence changes and varied camera angles.
+
+# Pose source evaluation — v1.4
+
+Measured on the filmed demo (480x848, 30 fps, oblique, far leg often hidden) with
+BlazePose heavy on a Quadro P1000. "Jumps" are knee and ankle points that leave
+and return within a tenth of a second, over five seconds (604 points). There is no
+motion-capture reference for this clip: these numbers measure consistency, and the
+frames where the methods differ were checked by eye.
+
+| Input to the engine | Jumps | Withheld |
+| --- | --- | --- |
+| One look per frame | 40 | 0% |
+| Two looks, second mirrored, fused | 0 | 5-7% |
+| Up to four looks, fused (ships) | 0 | 4% |
+
+A runner 35% of a 1080p frame tall was lost in 69 of 76 frames by the full view,
+and in 25 of 76 by a crop from the original pixels (median error 2.2% of leg
+length, 4.4% when the crop came from the 640 px picture).
+
+Averaging four looks with independent noise halves it (synthetic, in the suite). The
+real gain is smaller, since looks at one frame share part of their error.
+
+RTMPose Halpe-26 stays an adapter only: its published weights are 21-186 MB
+archives without cross-origin access, so a browser cannot load them.

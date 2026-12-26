@@ -17,8 +17,9 @@ import { scoreValue, scoreAnalysis } from './src/engine/scoring/score.js';
 import { movementTimeline, timelineIndex } from './src/engine/scoring/movement.js';
 import { createPlaybackClock } from './src/ui/playback.js';
 import { playbackReliability, poseTrail } from './src/ui/pose-reliability.js';
+import { displayPose } from './src/ui/display.js';
 import { EXERCISE_BY_ID } from './src/engine/recommend/exercises.js';
-import { CANONICAL, ASYMMETRY_ATTENTION, ASYMMETRY_NOTABLE, indexAtTime } from './src/engine/types.js';
+import { CANONICAL, ASYMMETRY_ATTENTION, ASYMMETRY_NOTABLE, indexAtTime, meetsFps } from './src/engine/types.js';
 import { adaptFrame } from './src/engine/pose/skeleton.js';
 import { APP_VERSION } from './src/engine/version.js';
 import * as store from './src/ui/store.js';
@@ -437,9 +438,9 @@ async function preflight(file) {
         const { probe } = await import('./src/engine/decode/frames.js');
         const info = await probe(file);
         if (info.path === 'webcodecs' && Number.isFinite(info.fps)) {
-            if (info.fps < 30) add('bad', `${info.fps.toFixed(0)} fps. Below 30 fps nothing here can be measured — record at 60 or higher.`);
-            else if (info.fps < 60) add('warn', `${info.fps.toFixed(0)} fps. Contact time, flight time and duty factor will be suppressed; one frame is ${(1000 / info.fps).toFixed(0)} ms and contact is only about 230 ms.`);
-            else if (info.fps < 120) add('ok', `${info.fps.toFixed(0)} fps — timing shown with a wider interval`);
+            if (!meetsFps(info.fps, 30)) add('bad', `${info.fps.toFixed(0)} fps. Below 30 fps nothing here can be measured — record at 60 or higher.`);
+            else if (!meetsFps(info.fps, 60)) add('warn', `${info.fps.toFixed(0)} fps. Contact time, flight time and duty factor will be suppressed; one frame is ${(1000 / info.fps).toFixed(0)} ms and contact is only about 230 ms.`);
+            else if (!meetsFps(info.fps, 120)) add('ok', `${info.fps.toFixed(0)} fps — timing shown with a wider interval`);
             else add('ok', `${info.fps.toFixed(0)} fps — full timing precision`);
             if (info.rotationDeg) {
                 add('ok', `stored ${info.codedWidth} x ${info.codedHeight} with a ${info.rotationDeg}° turn — it will be rotated upright before analysis`);
@@ -731,6 +732,8 @@ async function startAnalysis() {
             view: $('sl-view').value,
             startS: S.trim.start,
             endS: S.trim.end,
+            slowMotion: Number($('sl-clipspeed').value),
+            thorough: $('sl-thorough').checked,
             preferGpu: $('sl-gpu').checked,
             useWorker: $('sl-worker').checked,
             cutoffHz: Number($('sl-cutoff').value),
@@ -813,6 +816,14 @@ function drawDetectionHud(ctx, p, theme, rect) {
     ctx.restore();
 
     const box = contain(p.width, p.height, W, H);
+    /* the frame the skeleton was found in, not a video playing beside it */
+    if (p.draw) {
+        ctx.save();
+        ctx.translate(box.x, box.y);
+        ctx.scale(box.w, box.h);
+        try { p.draw(ctx); } catch { /* the skeleton still shows */ }
+        ctx.restore();
+    }
     const { xy, vis } = adaptPreview(p.landmarks, p.vis);
 
     /* the bounding box of what was found, with corner brackets */
@@ -892,7 +903,7 @@ function drawDetectionHud(ctx, p, theme, rect) {
     const chips = [
         `FRAME ${String(p.index).padStart(4, '0')}`,
         `LANDMARKS ${seen}/${CANONICAL.length}`,
-        p.people > 1 ? `${p.people} PEOPLE` : 'SUBJECT LOCKED'
+        p.people > 1 ? `${p.people} PEOPLE` : p.people ? 'SUBJECT LOCKED' : 'SEARCHING'
     ];
     let cx = box.x + 8;
     for (const t of chips) {
@@ -901,7 +912,8 @@ function drawDetectionHud(ctx, p, theme, rect) {
         ctx.fillRect(cx, box.y + 8, tw, 20);
         ctx.strokeStyle = theme.line; ctx.lineWidth = 1;
         ctx.strokeRect(cx + 0.5, box.y + 8.5, tw - 1, 19);
-        ctx.fillStyle = t.includes('PEOPLE') ? theme.warn || theme.accent : theme.accent;
+        /* the chip is dark in both themes, so its text is light in both */
+        ctx.fillStyle = t.includes('PEOPLE') ? '#ffc46b' : '#7fe8e3';
         ctx.fillText(t, cx + 7, box.y + 13);
         cx += tw + 6;
     }
@@ -1070,6 +1082,7 @@ async function askWhichRunner(ask) {
 function adaptPreview(rawXY, rawVis) {
     const xy = new Float64Array(CANONICAL.length * 2);
     const vis = new Float64Array(CANONICAL.length);
+    if (!rawXY) { xy.fill(NaN); return { xy, vis }; }
     const v = rawVis || new Float64Array(rawXY.length / 2).fill(1);
     try {
         adaptFrame(rawXY, v, 'mediapipe-blazepose', xy, vis);
@@ -1937,8 +1950,8 @@ function wirePlayer() {
         if (e.key === 'ArrowLeft') { e.preventDefault(); step(-n); }
         if (e.key === 'ArrowRight') { e.preventDefault(); step(n); }
     });
-    $('sl-rate').addEventListener('change', (e) => {
-        if (playerState && playerState.video) playerState.video.playbackRate = Number(e.target.value);
+    $('sl-rate').addEventListener('change', () => {
+        if (playerState && playerState.video) playerState.video.playbackRate = playbackRate();
     });
     for (const id of OVERLAY_LAYERS) {
         const el = $(`sl-l-${id}`);
@@ -1988,14 +2001,17 @@ function setupPlayer(result, synthetic) {
     stopPlayer();
     S.playing = false;
     const reliability = playbackReliability(result.series);
-    const series = { ...result.series, vis: reliability.vis };
+    const drawn = displayPose({ ...result.series, vis: reliability.vis });
+    const series = { ...result.series, vis: reliability.vis, xy: drawn.xy };
     const video = $('sl-video');
     video.pause();
     video.onseeked = video.ontimeupdate = video.onended = null;
     $('sl-play').innerHTML = '<i class="fas fa-play"></i>';
     if (result._internal) result._internal.groundY = estimateGround(result);
     playerState = {
-        result, series, reliability, synthetic: !!synthetic,
+        result, series, reliability, drawn, synthetic: !!synthetic,
+        /* the clip's clock runs this many times slower than the runner's */
+        slow: result.capture.slowMotion || 1,
         movement: movementTimeline(result),
         frame: 0,
         n: series ? series.n : 0,
@@ -2008,8 +2024,8 @@ function setupPlayer(result, synthetic) {
     } else {
         video.hidden = false;
         video.src = S.videoUrl;
-        video.playbackRate = Number($('sl-rate').value);
-        video.currentTime = series.t[0];
+        video.playbackRate = playbackRate();
+        video.currentTime = clipTime(series.t[0], playerState.slow);
         syncOverlayToVideo(video, series);
         video.onended = () => { S.playing = false; $('sl-play').innerHTML = '<i class="fas fa-play"></i>'; };
     }
@@ -2054,14 +2070,27 @@ function nearestFrame(times, t) {
     return (t - times[lo]) < (times[hi] - t) ? lo : hi;
 }
 
+/**
+ * Where to seek for the frame at a real time. Browsers cut a seek to whole
+ * microseconds, and a hair before a frame's time shows the frame before it.
+ */
+function clipTime(t, slow) {
+    return Math.ceil(t * slow * 1e6 + 0.5) / 1e6;
+}
+
+/** Playback speed counts from real time, also for a clip stored slowed down. */
+function playbackRate() {
+    return Math.min(16, Number($('sl-rate').value) * (playerState?.slow || 1));
+}
+
 function togglePlay() {
     if (!playerState) return;
     const state = playerState;
     if (playerState.video && !playerState.video.hidden) {
         if (playerState.video.paused) {
             const times = playerState.series.t;
-            if (playerState.video.currentTime >= times[times.length - 1] - 0.001)
-                playerState.video.currentTime = times[0];
+            if (playerState.video.currentTime >= times[times.length - 1] * state.slow - 0.001)
+                playerState.video.currentTime = clipTime(times[0], state.slow);
             playerState.video.play().then(() => { if (playerState === state) $('sl-play').innerHTML = '<i class="fas fa-pause"></i>'; })
                 .catch(() => { if (playerState === state) $('sl-play').innerHTML = '<i class="fas fa-play"></i>'; });
         }
@@ -2101,7 +2130,7 @@ function step(n) {
     playerState.frame = Math.max(0, Math.min(playerState.n - 1, playerState.frame + n));
     if (playerState.video && !playerState.video.hidden) {
         playerState.video.pause();
-        playerState.video.currentTime = playerState.series.t[playerState.frame];
+        playerState.video.currentTime = clipTime(playerState.series.t[playerState.frame], playerState.slow);
     }
     $('sl-scrub').value = String(Math.round(playerState.frame / Math.max(1, playerState.n - 1) * 1000));
     drawPlayerFrame();
@@ -2114,7 +2143,7 @@ function seekFraction(f) {
     playerState.syntheticTime = playerState.series.t[playerState.frame];
     playerState.syntheticWall = performance.now();
     if (playerState.video && !playerState.video.hidden) {
-        playerState.video.currentTime = playerState.series.t[playerState.frame];
+        playerState.video.currentTime = clipTime(playerState.series.t[playerState.frame], playerState.slow);
     }
     drawPlayerFrame();
 }
@@ -2125,10 +2154,10 @@ function seekFraction(f) {
 function syncOverlayToVideo(video, series) {
     const state = playerState;
     state.clock = createPlaybackClock(video, {
-        start: series.t[0], end: series.t[series.n - 1],
+        start: series.t[0] * state.slow, end: series.t[series.n - 1] * state.slow,
         onFrame: (time, { force }) => {
             if (playerState !== state) return;
-            const frame = nearestFrame(series.t, time);
+            const frame = nearestFrame(series.t, time / state.slow);
             if (frame === state.frame && state.rendered && !force) return;
             state.frame = frame;
             $('sl-scrub').value = String(Math.round(frame / Math.max(1, series.n - 1) * 1000));
@@ -2154,7 +2183,7 @@ function drawPlayerFrame() {
     try { paintPlayerFrame(); }
     catch {
         recoverPlayerRender(state);
-        if (state.clock) state.clock.requestRedraw(state.series.t[state.frame]);
+        if (state.clock) state.clock.requestRedraw(state.series.t[state.frame] * state.slow);
         else if (state.drawRetryRaf == null) state.drawRetryRaf = requestAnimationFrame(() => {
             state.drawRetryRaf = null;
             if (playerState !== state) return;
@@ -2199,14 +2228,16 @@ function paintPlayerFrame() {
     const xy = new Float64Array(K * 2);
     const vis = new Float64Array(K);
     for (let c = 0; c < K; c++) {
-        let x = series.xy[(f * K + c) * 2];
-        xy[c * 2] = result.capture.mirrored ? x : x;
+        xy[c * 2] = series.xy[(f * K + c) * 2];
         xy[c * 2 + 1] = series.xy[(f * K + c) * 2 + 1];
-        vis[c] = series.vis[f * K + c];
+        vis[c] = playerState.drawn.vis[f * K + c];
     }
 
     const tNow = series.t[f];
-    const uncertain = !!(playerState.reliability.sides.L[f] || playerState.reliability.sides.R[f]);
+    /* a joint lost for a moment is bridged and drawn faint; the labels stay.
+       Only a leg that is really gone takes them away. */
+    const uncertain = !!(playerState.drawn.lost.L[f] && playerState.reliability.sides.L[f]
+        || playerState.drawn.lost.R[f] && playerState.reliability.sides.R[f]);
     const near = [...result.events.strikes, ...result.events.toeoffs]
         .map(e => ({ e, d: Math.abs(e.t - tNow) }))
         .sort((a, b) => a.d - b.d)[0];
@@ -2264,6 +2295,18 @@ function paintPlayerFrame() {
 }
 
 /**
+ * A point of the engine's frame, in the picture's normalized coordinates. The
+ * engine works y-up, with the runner always heading right and the ground
+ * level; the clip may be none of those.
+ */
+function toPicture(result, x, y) {
+    const { width: W, height: H } = result.series;
+    const px = (result.capture.mirrored ? W - x : x) - W / 2, py = H / 2 - y;
+    const a = (result._internal?.levelDeg || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return { x: (px * c + py * s) / W + 0.5, y: (py * c - px * s) / H + 0.5 };
+}
+
+/**
  * The whole-body center of mass at one frame, in normalized coordinates.
  * The engine works in a y-up pixel frame, so it has to be converted back for
  * the overlay, which draws in image coordinates.
@@ -2271,9 +2314,7 @@ function paintPlayerFrame() {
 function comAt(result, frame) {
     const com = result._internal && result._internal.com;
     if (!com || !Number.isFinite(com.x[frame])) return null;
-    const w = result.capture.resolution[0], h = result.capture.resolution[1];
-    const x = result.capture.mirrored ? (w - com.x[frame]) : com.x[frame];
-    return { x: x / w, y: 1 - com.y[frame] / h };
+    return toPicture(result, com.x[frame], com.y[frame]);
 }
 
 /**
@@ -2288,12 +2329,11 @@ function mechAt(result, f) {
     const inner = result._internal;
     if (!inner || !inner.model || !inner.model.available) return null;
     const { model, energy, scale } = inner;
-    const [W, H] = result.capture.resolution;
     const mir = result.capture.mirrored;
     const P = (name) => {
         const t = (model.measurementTracks || model.tracks)[name];
         if (!t || !Number.isFinite(t.x[f])) return null;
-        return { x: (mir ? W - t.x[f] : t.x[f]) / W, y: 1 - t.y[f] / H };
+        return toPicture(result, t.x[f], t.y[f]);
     };
     const bones = [];
     for (const [a, b] of MODEL_BONES) { const pa = P(a), pb = P(b); if (pa && pb) bones.push([pa, pb]); }
@@ -2305,7 +2345,7 @@ function mechAt(result, f) {
         }
         const mpp = scale.mPerPxMedian;
         const cx = energy.com.x[f] / mpp, cy = energy.com.y[f] / mpp;
-        if (Number.isFinite(cx) && Number.isFinite(cy)) out.com = { x: (mir ? W - cx : cx) / W, y: 1 - cy / H };
+        if (Number.isFinite(cx) && Number.isFinite(cy)) out.com = toPicture(result, cx, cy);
         const dh = (energy.com.y[f] - energy._means.y) * 100;
         const dv = energy.com.vx[f] - energy._means.vx;
         let limbs = 0;
@@ -2520,11 +2560,11 @@ function measuresAt(result, frame) {
             lo = Math.min(lo, v); hi = Math.max(hi, v);
         }
         if (hi > lo) {
-            const H = S.height;
+            const here = toPicture(result, com.x[frame], com.y[frame]);
             out.comBand = {
-                x: Math.min(0.93, Math.max(0.07, (com.x[frame] / S.width) + 0.16)),
-                yMin: 1 - hi / H,
-                yMax: 1 - lo / H,
+                x: Math.min(0.93, Math.max(0.07, here.x + 0.16)),
+                yMin: toPicture(result, com.x[frame], hi).y,
+                yMax: toPicture(result, com.x[frame], lo).y,
                 text: `bounce ${mCom.value.toFixed(1)} cm`
             };
         }
@@ -2558,10 +2598,8 @@ function buildTrails(result, frame, unreliable) {
         const pts = [];
         for (let f = from; f <= frame; f++) {
             if (unreliable && (unreliable.L[f] || unreliable.R[f])) { pts.push(NaN, NaN); continue; }
-            pts.push(
-                (result.capture.mirrored ? (series.width - com.x[f]) : com.x[f]) / series.width,
-                1 - com.y[f] / series.height
-            );
+            const p = toPicture(result, com.x[f], com.y[f]);
+            pts.push(p.x, p.y);
         }
         out.push({ side: 'C', pts, color: null });
     }
@@ -2988,7 +3026,7 @@ function exportCsv() {
  */
 async function exportOverlayVideo() {
     if (!playerState) return;
-    const { series, result } = playerState;
+    const { series, result, drawn } = playerState;
     const w = 960;
     const h = Math.round(w * series.height / series.width);
     const canvas = document.createElement('canvas');
@@ -3019,11 +3057,12 @@ async function exportOverlayVideo() {
         for (let c = 0; c < K; c++) {
             xy[c * 2] = series.xy[(f * K + c) * 2];
             xy[c * 2 + 1] = series.xy[(f * K + c) * 2 + 1];
-            vis[c] = series.vis[f * K + c];
+            vis[c] = drawn.vis[f * K + c];
         }
         drawOverlay(ctx, { xy, vis, w, h, theme, angles, layers: { skeleton: true, angles: true, trails: false, events: false } });
     };
-    const endS = series.t[series.n - 1];
+    const slow = result.capture.slowMotion || 1;
+    const endS = series.t[series.n - 1] * slow;
 
     /* MediaRecorder timestamps by WALL CLOCK, so whatever this loop does slowly
        is what the exported video plays slowly. Seeking the source once per
@@ -3034,7 +3073,8 @@ async function exportOverlayVideo() {
        frame — then wall clock and media time advance together by construction
        and the export is real time because it was recorded in real time. */
     if (video && 'requestVideoFrameCallback' in video) {
-        video.currentTime = series.t[0];
+        video.currentTime = clipTime(series.t[0], slow);
+        video.playbackRate = Math.min(16, slow);
         await new Promise(r => { video.onseeked = r; setTimeout(r, 600); });
         /* Start recording only once there is something to record. Starting
            before the seek captured the blank canvas as lead-in. */
@@ -3046,7 +3086,7 @@ async function exportOverlayVideo() {
                 ctx.fillStyle = theme.bg;
                 ctx.fillRect(0, 0, w, h);
                 try { ctx.drawImage(video, 0, 0, w, h); } catch { /* not ready */ }
-                paintFrame(Math.round(indexAtTime(meta.mediaTime, series.t)));
+                paintFrame(Math.round(indexAtTime(meta.mediaTime / slow, series.t)));
                 video.requestVideoFrameCallback(step);
             };
             video.requestVideoFrameCallback(step);
@@ -3065,7 +3105,7 @@ async function exportOverlayVideo() {
             ctx.fillStyle = theme.bg;
             ctx.fillRect(0, 0, w, h);
             if (video) {
-                video.currentTime = series.t[f];
+                video.currentTime = clipTime(series.t[f], slow);
                 await new Promise(r => { video.onseeked = r; setTimeout(r, 60); });
                 try { ctx.drawImage(video, 0, 0, w, h); } catch { /* not ready */ }
             }

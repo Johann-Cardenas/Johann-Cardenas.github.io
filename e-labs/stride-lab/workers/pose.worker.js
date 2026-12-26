@@ -37,7 +37,7 @@ self.onmessage = async (e) => {
 
         if (msg.t === 'frame') {
             let poses;
-            try { poses = await backend.infer(msg.image, msg.timestampMs); }
+            try { poses = await backend.infer(msg.image); }
             finally { try { msg.image.close(); } catch { /* already closed */ } }
             if (!poses) {
                 self.postMessage({ t: 'poses', index: msg.index, poses: [] });

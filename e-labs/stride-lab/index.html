@@ -191,6 +191,16 @@
                             <option value="frontal">From behind</option>
                         </select>
                     </label>
+                    <label class="sl-field" title="Phones store slow motion in real time, so most clips need nothing. A slow-motion clip that was edited or shared may be stretched instead.">
+                        <span>Clip speed</span>
+                        <select id="sl-clipspeed" class="sl-select">
+                            <option value="0" selected>From the file</option>
+                            <option value="1">Real time</option>
+                            <option value="2">Slowed 2×</option>
+                            <option value="4">Slowed 4×</option>
+                            <option value="8">Slowed 8×</option>
+                        </select>
+                    </label>
                     <label class="sl-field">
                         <span>Surface</span>
                         <select id="sl-surface" class="sl-select">
@@ -288,6 +298,9 @@
                         </select>
                     </label>
 
+                    <label class="sl-check" title="Looks at each frame more than once and keeps what the looks agree on. Far fewer mixed-up legs, about four times the wait.">
+                        <input type="checkbox" id="sl-thorough" checked /> Thorough tracking
+                    </label>
                     <label class="sl-check">
                         <input type="checkbox" id="sl-gpu" checked /> Use the GPU where available
                     </label>
@@ -372,7 +385,7 @@
 
     <footer class="wb-foot">
         <span class="sl-device" id="sl-device-chip" title="No video, frame or landmark is ever uploaded"><span id="sl-device-text">Processed on your device</span></span>
-        <span><a href="science.html">Fitness tool, not a medical device</a> &middot; <span id="sl-version">v1.3.4</span></span>
+        <span><a href="science.html">Fitness tool, not a medical device</a> &middot; <span id="sl-version">v1.4.0</span></span>
     </footer>
 
     <div class="sl-sheet" id="sl-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sl-sheet-title">

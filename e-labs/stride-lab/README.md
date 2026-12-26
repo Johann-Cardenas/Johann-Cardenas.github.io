@@ -26,7 +26,7 @@ python -m http.server 8000        # from the repository root
 ## Test it
 
 ```bash
-npm test          # node test/run.mjs — 204 checks, no dependencies
+npm test          # node test/run.mjs — 221 checks, no dependencies
 npm run test:release      # engine + Chrome/Firefox browser and real-video checks
 npm run benchmark:model  # compare framewise and adaptive temporal IK
 npm run benchmark:pipeline  # warmed timings + exact whole-result equivalence
@@ -55,13 +55,18 @@ src/engine/         PURE. No DOM, no fetch, no framework. This is the product.
   decode/mp4.js       ISO-BMFF sample table, for exact presentation timestamps
   decode/frames.js    WebCodecs, with a requestVideoFrameCallback fallback
   pose/skeleton.js    the canonical 17-landmark vocabulary + backend adapters
+  decode/clipmeta.js  the filming rate a phone wrote down (slow motion)
   pose/mediapipe.js   BlazePose backend, person selection, tracking
+  pose/looks.js       where to look in a frame, and how often
+  pose/fuse.js        several looks at a frame, one skeleton (D67)
   pose/plausible.js   anatomical gating; is the frame fixed to the world?
   signal/filter.js    zero-phase Butterworth, Hampel, gap fill, derivatives
   signal/peaks.js     extrema, plateau onset/end, zero crossings, FFT
   signal/condition.js stage E, in the order that matters
   signal/timebase.js  input validation and timestamp-based uniform sampling
   calib/scale.js      view, direction of travel, per-frame pixels-to-meters
+  calib/ground.js     which way is level (D68)
+  calib/slowmo.js     does the clip play slower than life?
   events/detect.js    six strike detectors, three toe-off detectors, a vote
   events/stage2.js    the learned model's inference path (no model ships)
   metrics/            angle series, the catalog, per-stride computation
@@ -75,6 +80,7 @@ src/engine/         PURE. No DOM, no fetch, no framework. This is the product.
 
 src/ui/overlay.js   the annotated player: skeleton, angle arcs, construction
                     lines, dimension callouts, per-frame readout, phase lanes
+src/ui/display.js   the skeleton as drawn: steady, no lag, never measured from
 src/ui/             browser glue: pipeline, charts, IndexedDB, format
 src/synth/gait.js   the synthetic runner — test oracle and demo mode
 workers/            pose inference

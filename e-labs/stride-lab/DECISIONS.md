@@ -1485,6 +1485,88 @@ The heavy model had zero masked frames on either delegate. Full/GPU masked
 (3–6% per leg). All six exact serialized numerical benchmark outputs matched
 the existing engine reference.
 
+## D66. Phone clips are decoded, not played (v1.4)
+
+Any MP4 with an edit list used to be refused by the demuxer and handed to the
+`<video>` fallback. Phones write edit lists on ordinary clips (B-frame delay,
+trimmed ends), so ordinary clips took the slow path, which sees about half the
+frames at 60 fps. Lessons already paid for in Cutline are applied here:
+
+- simple edit lists are honored (`simpleEdits`), and sample times are the times a
+  player shows (`playerTimes`), checked against Chrome's player on eight
+  phone-like fixtures: every frame, in order, 0.00 ms apart;
+- the decode window is found by time, then widened in decode order to a sync
+  sample that precedes it in both orders (open GOPs, B-frames);
+- at most four frames are decoded ahead of the pose model, a decoder that stalls
+  for 8 s is restarted from a sync sample, then in software, then `<video>`
+  finishes the rest;
+- where a browser cannot decode the clip and it has to be played, frames that
+  playback skipped are fetched by seeking to the middle of the gap, and only the
+  time the browser reports for the picture is used. At 60 fps that keeps about 30
+  to 33 of 37 frames where 17 to 26 were kept before;
+- 29.97 and 59.94 fps count as 30 and 60 (`meetsFps`). They used to miss the gate.
+
+**Slow motion.** An iPhone original keeps real timestamps and needs nothing.
+Android writes the filming rate (`com.android.capture.fps`) and that is applied.
+A clip stretched by an editor or a chat app says nothing, so the legs are checked
+(`slowMotionHint`: stride rate under 0.8 Hz) and the app SUGGESTS a clip speed. It
+does not apply one: stretching time is the runner's to confirm.
+
+## D67. Several looks at a frame, and "not seen" as an answer (v1.4)
+
+BlazePose has a systematic error in side view: for one to three frames around
+foot strike and early swing it puts both legs on the same leg, with full
+confidence and correct bone lengths. On the filmed demo that is 40 of 604
+knee and ankle points in five seconds. No confidence, length or low-pass filter
+can see it. `VIDEO` mode hides it by smoothing, and lags 0.3-1.5 frames, which is
+the quantity this app measures. So:
+
+- the model runs per image, with no smoothing of its own;
+- each frame is looked at twice, the second time mirrored, because the errors
+  there are different ones. Where the two disagree about the legs, two more crops
+  are taken (GPU with the heavy model only);
+- `pose/fuse.js` finds, for each limb, the cheapest path through all looks and
+  both leg labels over the whole clip. A path may say "not seen". Looks that agree
+  with it are averaged. No point is ever output that the model did not report in
+  that frame. Jumps in the same five seconds: 40 to 0, with about 4% withheld;
+- a runner too small for the full view is searched for in squares and followed
+  with crops from the original pixels.
+
+"Thorough tracking" costs about four looks per frame. Turned off, or without a GPU
+(a third of a second per look), the second look is taken only where the first is
+doubtful: both ankles in one place, or a joint faster than a leg swings. The filmed
+demo still shows no jumps that way, but more points are withheld.
+
+**What the player draws.** The skeleton over the video is a separate product
+(`ui/display.js`): a two-sided local fit, so it neither shimmers nor lags, and a
+joint missing for up to 0.14 s is bridged. This revises D65, which left a hole.
+The bridge is drawn faint and hollow like any unsure landmark, and it never
+reaches a measurement, a score or an export of data.
+
+## D68. Which way is level (v1.4)
+
+Foot events are read from height above the ground, and lean from the vertical.
+Both were taken from the picture's edges. A phone 2° off straight changed trunk
+lean by 2° and added 5.6 cm to the bounce of a synthetic runner crossing the
+frame; at 5° the bounce read 22.6 cm for a true 8.2. On the filmed demo, where
+the belt runs diagonally, strikes were found about a tenth of a second late.
+
+`calib/ground.js` reads the line from the standing foot. Across a frame it is the
+slope from which the toes spend the most time at one height. On a belt that test
+is wrong: a toe coming in to land draws a straight, steep line that can be the
+tighter one (34 of 324 level synthetic treadmill clips read as 32-38°, and the demo
+as 35° for a true 21°). There the steadiest tenth of a second of each stride is
+used, since only a standing foot moves at the belt's constant velocity; strides
+must agree, and the tilt must clear four times their scatter. After that, 1 of 243
+level treadmill clips was leveled by mistake, with 2% landmark noise, and the demo
+reads 20.5°.
+
+Up to 8° the tilt is treated as the camera's and taken out of the picture. Above
+that it is a camera looking along the ground: only the foot heights used for events
+are corrected, and the oblique-view caps stay. A real hill looks the same as a
+tilted phone, and the warning says so. A clip that is not leveled gives exactly the
+numbers it gave before.
+
 ## Open questions the specification left for the human
 
 These were answered with the conservative default and are easy to change.

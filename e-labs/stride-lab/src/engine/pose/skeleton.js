@@ -116,6 +116,19 @@ export function adaptFrame(rawXY, rawVis, backendId, outXY, outVis) {
     }
 }
 
+/** Raw index pairs that trade places when the picture is mirrored. */
+export const MIRROR_PAIRS = {
+    'mediapipe-blazepose': [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [17, 18],
+        [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32]],
+    'rtmpose-halpe26': [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [20, 21], [22, 23], [24, 25]]
+};
+
+/** Raw indices of the two legs. */
+export function legIndices(backendId) {
+    const map = BACKEND_MAPS[backendId];
+    return ['L', 'R'].map(s => ({ hip: map['hip' + s], knee: map['knee' + s], ankle: map['ankle' + s] }));
+}
+
 /** Which canonical landmarks a backend can actually supply. */
 export function backendCoverage(backendId) {
     const map = BACKEND_MAPS[backendId] || {};

@@ -179,6 +179,9 @@ export const CADENCE_CROSSCHECK_TOL = 0.05;  /* 5% events-vs-FFT disagreement   
 export const FPS_REJECT_BELOW = 30;
 export const FPS_TIMING_MIN = 60;         /* below this, timing metrics are suppressed */
 export const FPS_FULL_PRECISION = 120;
+/** Is this frame rate at least the named one? Cameras say 30 and 60 and film at
+ * 29.97 and 59.94, so a bare `<` turns away the most ordinary clip there is. */
+export const meetsFps = (fps, named) => fps >= named * 0.985;
 
 /* Scaling */
 export const SCALE_DISAGREEMENT_LIMIT = 0.20;  /* anthropometric vs world landmarks */

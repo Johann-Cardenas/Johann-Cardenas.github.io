@@ -13,7 +13,8 @@
    WebCodecs, which is precisely the browser that needs one.
    ============================================================ */
 
-import { probe, extractFrames, downscaleSize, createFrameOrienter } from '../engine/decode/frames.js';
+import { probe, extractFrames, decodeRange, downscaleSize, createViewer } from '../engine/decode/frames.js';
+import { createLooker } from '../engine/pose/looks.js';
 import {
     createMediaPipeBackend, createTracker, seriesFromTrack, worldLegLength,
     defaultVariant, MEDIAPIPE_CDN
@@ -21,7 +22,8 @@ import {
 import { runPipeline } from '../engine/analyze.js';
 import { loadStage2, runStage2 } from '../engine/events/stage2.js';
 import { condition } from '../engine/signal/condition.js';
-import { CANONICAL } from '../engine/types.js';
+import { slowMotionHint } from '../engine/calib/slowmo.js';
+import { CANONICAL, median } from '../engine/types.js';
 
 export const STAGES = [
     { id: 'ingest', label: 'Reading the clip' },
@@ -44,7 +46,9 @@ export const STAGES = [
  * @param {number} [opts.startS]
  * @param {number} [opts.endS]
  * @param {(s:{stage:string, done:number, total:number, label:string}) => void} [opts.onProgress]
- * @param {(p:{index:number, landmarks:Float32Array, vis:Float32Array, people:number, width:number, height:number}) => void} [opts.onPreview]
+ * @param {(p:{index:number, landmarks:Float32Array|null, vis:Float32Array|null, people:number, width:number, height:number, draw:(ctx:any)=>void}) => void} [opts.onPreview]
+ * @param {number} [opts.slowMotion]  how many times slower than life the clip plays; 0 or absent asks the file
+ * @param {boolean} [opts.thorough]   more than one look per frame (default)
  * @param {() => boolean} [opts.canceled]
  * @param {number} [opts.trackChoice]  a track id, when the user has picked one
  */
@@ -75,29 +79,39 @@ export async function analyzeFile(file, opts) {
     timing.modelMs = performance.now() - modelStarted;
 
     /* ---- decode + infer, streamed ------------------------------------- */
-    const targetFrames = info.track ? info.track.samples.filter(sample => {
-        const time = sample.cts / info.track.timescale;
-        return time >= (opts.startS ?? 0) && time <= (opts.endS ?? Infinity);
-    }).length : info.frameCount || 0;
+    /* A clip that plays slower than life has every time in it stretched. The
+       file's own note is used unless the user said otherwise. */
+    const slowMotion = opts.slowMotion > 0 ? opts.slowMotion : info.slowMotion || 1;
+    const targetFrames = info.samples
+        ? decodeRange(info.samples, opts.startS ?? 0, opts.endS ?? Infinity).wanted.length
+        : info.frameCount || 0;
     progress('pose', 0, targetFrames);
     const tracker = createTracker();
     const times = [];
-    let width = 0, height = 0;
-    let worldLeg = null;
+    let width = 0, height = 0, W = 0, H = 0;
+    const worldLegs = [];
     let frameIndex = 0;
 
     /* Orientation. WebCodecs decodes the CODED frame and ignores the
        container's display matrix, so a clip recorded in portrait arrives on its
        side. Everything downstream — the pose model, the scaling, every angle —
-       assumes an upright person, so the frames are rotated here, once, before
-       inference. The <video> fallback has already done this itself and reports
-       no rotation, which keeps the two decode paths agreeing. */
-    const rotationDeg = info.rotationDeg || 0;
-    const mirrored = !!info.mirrored;
-    const swapAxes = rotationDeg === 90 || rotationDeg === 270;
-    const orient = createFrameOrienter();
+       assumes an upright person, so the frames are rotated as they are drawn
+       for the model. The <video> fallback has already done this itself and
+       says so on each frame, which keeps the two decode paths agreeing. */
+    const viewer = createViewer();
+    let looker = null, current = null;
+    const strong = runner.delegate === 'GPU' && runner.variant === 'heavy';
+    const see = async (view) => {
+        const prepareStarted = performance.now();
+        const bitmap = await viewer.take(current, W, H, view, { width, height });
+        const inferStarted = performance.now();
+        timing.prepareMs += inferStarted - prepareStarted;
+        const poses = await runner.infer(bitmap);
+        timing.inferMs += performance.now() - inferStarted;
+        return poses;
+    };
 
-    let decode, decodeError;
+    let decode, decodeError, previewAt = 0;
     const decodeStarted = performance.now();
     try {
         decode = await extractFrames(file, {
@@ -109,34 +123,36 @@ export async function analyzeFile(file, opts) {
                 const src = frame.image;
                 const cw = src.displayWidth || src.width;
                 const ch = src.displayHeight || src.height;
-                /* display dimensions, after the quarter turn */
-                const dw = swapAxes ? ch : cw;
-                const dh = swapAxes ? cw : ch;
+                const swapAxes = frame.rotationDeg === 90 || frame.rotationDeg === 270;
+                current = frame;
                 if (!width) {
-                    const d = downscaleSize(dw, dh);
-                    width = d.width; height = d.height;
+                    /* display dimensions, after the quarter turn */
+                    W = swapAxes ? ch : cw; H = swapAxes ? cw : ch;
+                    ({ width, height } = downscaleSize(W, H));
+                    looker = createLooker({
+                        see, backendId: runner.backendId, width: W, height: H, fullScale: width / W,
+                        /* without a GPU every look costs a third of a second */
+                        mirror: strong && opts.thorough !== false ? 'always' : 'doubt',
+                        extra: strong && opts.thorough !== false ? 2 : 0
+                    });
                 }
-                /* Rotate and downscale in one pass. Downscaling matters on its own:
-                   the landmark model resizes internally anyway, so feeding it 4K
-                   costs memory and time and buys nothing. */
-                const prepareStarted = performance.now();
-                const bitmap = await orient(src, rotationDeg, mirrored, width, height);
-                timing.prepareMs += performance.now() - prepareStarted;
-                const inferStarted = performance.now();
-                const poses = await runner.infer(bitmap, frame.timestampUs / 1000, frameIndex);
-                timing.inferMs += performance.now() - inferStarted;
-                times.push(frame.timestampUs / 1e6);
-                if (poses && poses.length) {
+                const timeS = frame.timestampUs / 1e6;
+                const poses = await looker.at(timeS);
+                times.push(timeS / slowMotion);
+                if (poses.length) {
                     tracker.push(frameIndex, poses);
-                    if (worldLeg == null) worldLeg = worldLegLength(poses[0]);
-                    /* preview at most every third frame: the overlay does not need
-                       every frame and the message traffic would otherwise dominate */
-                    if (opts.onPreview && frameIndex % 3 === 0) {
-                        opts.onPreview({
-                            index: frameIndex, landmarks: poses[0].xy, vis: poses[0].vis,
-                            people: poses.length, width, height
-                        });
-                    }
+                    const leg = worldLegLength(poses[0]);
+                    if (leg != null) worldLegs.push(leg);
+                }
+                /* the picture and the skeleton found in it, together, at a rate
+                   the eye can follow */
+                if (opts.onPreview && performance.now() - previewAt > 60) {
+                    previewAt = performance.now();
+                    opts.onPreview({
+                        index: frameIndex, landmarks: poses[0]?.xy || null, vis: poses[0]?.vis || null,
+                        people: poses.length, width, height,
+                        draw: (ctx) => { ctx.scale(1 / W, 1 / H); viewer.drawUpright(ctx, frame, W, H); }
+                    });
                 }
                 frameIndex++;
                 progress('pose', frameIndex, targetFrames || frameIndex);
@@ -188,7 +204,7 @@ export async function analyzeFile(file, opts) {
             chosenId = await opts.onAmbiguous({
                 candidates: resolved.candidates,
                 frameIndex: resolved.pickFrame,
-                timeS: times[resolved.pickFrame] != null ? times[resolved.pickFrame] : times[0]
+                timeS: (times[resolved.pickFrame] != null ? times[resolved.pickFrame] : times[0]) * slowMotion
             });
             if (chosenId == null) return { canceled: true };
         } else {
@@ -222,17 +238,19 @@ export async function analyzeFile(file, opts) {
     const analysisStarted = performance.now();
     const result = runPipeline(series, {
         heightM: opts.heightM,
+        massKg: opts.massKg,
+        cutoffHz: opts.cutoffHz,
         surface: opts.surface,
         speedMs: opts.speedMs,
         view: opts.view,
         backend: runner.backendId,
         stage2,
-        worldLegLengthM: worldLeg,
+        worldLegLengthM: worldLegs.length ? median(worldLegs) : null,
         /* What the decoder managed, as distinct from what the camera did. Only
            the playback fallback can lose frames, and when it has, the sampled
            rate is ours and not the clip's. */
         droppedFrames: decode ? decode.dropped : 0,
-        sourceFps: decode ? decode.sourceFps : null
+        sourceFps: decode && decode.sourceFps ? decode.sourceFps * slowMotion : null
     });
     timing.analysisMs = performance.now() - analysisStarted;
     progress('metrics');
@@ -242,18 +260,21 @@ export async function analyzeFile(file, opts) {
         result.engine.delegate = runner.delegate;
         result.engine.modelVariant = runner.variant;
         result.engine.crossOriginIsolated = typeof crossOriginIsolated !== 'undefined' ? crossOriginIsolated : false;
-        result.engine.decodePath = info.path;
+        result.engine.decodePath = decode.path;
         result.engine.poseWorker = runner.inWorker;
         result.engine.processing = { ...timing, totalMs: performance.now() - started, frames: frameIndex };
-        result.capture.timingConfidence = info.timingConfidence;
+        const rotationDeg = decode.rotationDeg || 0, mirrored = !!decode.mirrored;
+        result.capture.timingConfidence = decode.timingConfidence;
+        result.capture.slowMotion = slowMotion;
+        result.capture.tracking = { ...series.tracking, looksTaken: looker.stats.looks, searches: looker.stats.scans };
         result.capture.rotationDeg = rotationDeg;
         result.capture.sourceMirrored = mirrored;
         if (info.codedWidth) result.capture.codedResolution = [info.codedWidth, info.codedHeight];
-        if (info.width) result.capture.resolution = [info.width, info.height];
+        result.capture.resolution = [W, H];
         if (rotationDeg) {
             result.warnings.push({
                 code: 'rotation-applied',
-                message: `This clip is stored ${info.codedWidth}x${info.codedHeight} with a ${rotationDeg}-degree turn in its metadata, which is how phones record in portrait. It was rotated to ${info.width}x${info.height} before analysis, so the measurements are in the orientation you filmed.`
+                message: `This clip is stored ${info.codedWidth}x${info.codedHeight} with a ${rotationDeg}-degree turn in its metadata, which is how phones record in portrait. It was rotated to ${W}x${H} before analysis, so the measurements are in the orientation you filmed.`
             });
         }
         if (mirrored) {
@@ -262,12 +283,25 @@ export async function analyzeFile(file, opts) {
                 message: 'This clip carries a mirror flag in its metadata, which front-facing cameras often add. It was un-mirrored before analysis — without that, every left and right measurement would have been reported for the wrong leg.'
             });
         }
-        if (info.timingConfidence === 'reduced') {
+        if (slowMotion > 1) {
+            result.warnings.push({
+                code: 'slow-motion',
+                message: `This clip plays ${slowMotion} times slower than life. Every time was divided by ${slowMotion}, so the measurements are in real time.`
+            });
+        }
+        if (decode.timingConfidence === 'reduced') {
             result.warnings.unshift({
                 code: 'reduced-timing',
                 message: 'This browser could not decode the clip frame by frame, so the timestamps came from playback instead. Timing measurements are less precise than they would be in a browser with WebCodecs.'
             });
         }
+    }
+    /* a stretched clip with no note in the file, and no word from the user */
+    const hint = slowMotion === 1 && !(opts.slowMotion > 0) ? slowMotionHint(series) : null;
+    if (hint) {
+        const message = `The legs move about ${hint.factor} times slower than a runner's. If this is a slow-motion clip, set Clip speed to “Slowed ${hint.factor}×” and analyze it again.`;
+        if (result.ok) result.warnings.unshift({ code: 'slow-motion-suspected', message });
+        else result.message = message;
     }
     result.series ||= series;
     result.trackCandidates = resolved.candidates;
@@ -327,6 +361,7 @@ async function createRunner(opts) {
             });
 
             const waiting = new Map();
+            let nextRequest = 0;
             const fail = message => {
                 for (const request of waiting.values()) { clearTimeout(request.timeout); request.reject(new Error(message)); }
                 waiting.clear();
@@ -346,11 +381,12 @@ async function createRunner(opts) {
                 delegate: ready.delegate,
                 variant: ready.variant,
                 inWorker: true,
-                infer(bitmap, timestampMs, index) {
+                infer(bitmap) {
+                    const index = nextRequest++;
                     return new Promise((resolve, reject) => {
                         const timeout = setTimeout(() => fail('Pose inference timed out for a frame.'), 60000);
                         waiting.set(index, { resolve, reject, timeout });
-                        try { worker.postMessage({ t: 'frame', image: bitmap, timestampMs, index }, [bitmap]); }
+                        try { worker.postMessage({ t: 'frame', image: bitmap, index }, [bitmap]); }
                         catch (error) { fail(error.message); try { bitmap.close(); } catch {} }
                     });
                 },
@@ -370,8 +406,8 @@ async function createRunner(opts) {
         delegate: backend.info.delegate,
         variant: backend.info.variant,
         inWorker: false,
-        async infer(bitmap, timestampMs) {
-            try { return await backend.infer(bitmap, timestampMs) || []; }
+        async infer(bitmap) {
+            try { return await backend.infer(bitmap) || []; }
             finally { try { bitmap.close(); } catch { /* already closed */ } }
         },
         async dispose() { backend.dispose(); }

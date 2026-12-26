@@ -19,7 +19,7 @@
    point of it.
    ============================================================ */
 
-const SHELL = 'stride-lab-shell-v10';
+const SHELL = 'stride-lab-shell-v11';
 const MODELS = 'stride-lab-models-v1';
 
 const SHELL_FILES = [
@@ -39,9 +39,14 @@ const SHELL_FILES = [
     './src/engine/signal/timebase.js',
     './src/engine/pose/skeleton.js',
     './src/engine/pose/mediapipe.js',
+    './src/engine/pose/looks.js',
+    './src/engine/pose/fuse.js',
     './src/engine/decode/mp4.js',
     './src/engine/decode/frames.js',
+    './src/engine/decode/clipmeta.js',
     './src/engine/calib/scale.js',
+    './src/engine/calib/ground.js',
+    './src/engine/calib/slowmo.js',
     './src/engine/events/detect.js',
     './src/engine/events/stage2.js',
     './src/engine/metrics/angles.js',
@@ -62,6 +67,7 @@ const SHELL_FILES = [
     './src/ui/pipeline.js',
     './src/ui/playback.js',
     './src/ui/pose-reliability.js',
+    './src/ui/display.js',
     './src/ui/overlay.js',
     './src/ui/charts.js',
     './src/ui/store.js',
