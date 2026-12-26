@@ -25,9 +25,9 @@ test('distance, position and nearest agree', () => {
   assert.equal(G.climb([0, 1, 0, 1, 0], 3), 0);
   assert.equal(G.climb([0, 10, 4, 12], 3), 18);
 });
-test('runs are 5 to 21.2 km, rides 17.5 to 52.5 km, and all return to their start unless they say otherwise', () => {
+test('runs are 5 to 21.2 km, rides 17.5 to 130 km, and all return to their start unless they say otherwise', () => {
   for (const { c, r, t, sport } of all) {
-    const id = `${sport}/${c.id}/${r.id}`, [min, max] = sport === 'ride' ? [17500, 52500] : [5000, 21200];
+    const id = `${sport}/${c.id}/${r.id}`, [min, max] = sport === 'ride' ? [17500, 130000] : [5000, 21200];
     assert.ok(t.len >= min && t.len <= max, `${id} ${t.len}`);
     assert.ok(Math.abs(t.len / 1000 - r.km) < Math.max(0.02, r.km * 0.003), `${id} length`);
     const gap = G.dist(t.xy[0], t.xy[t.xy.length - 1]);

@@ -14,7 +14,7 @@
   var DARK = ['#ff8a4c', '#6ea2ff', '#35cf9b', '#b59bff', '#ff7ab2', '#e3b341'];
   // 8 and 13 km are close to 5 and 8 miles
   var BANDS = [[0, 99, 'All', 'All'], [0, 8.05, 'Under 8', 'Under 5'], [8.05, 12.9, '8 to 13', '5 to 8'], [12.9, 99, 'Over 13', 'Over 8']];
-  var RIDES = [[0, 99, 'All', 'All'], [0, 28, 'Easy', 'Easy'], [28, 99, 'Medium', 'Medium']];
+  var RIDES = [[0, 999, 'All', 'All'], [0, 28, 'Easy', 'Easy'], [28, 53, 'Medium', 'Medium'], [53, 999, 'Long', 'Long']];
   // road types along a route (p path, l bike lane, q quiet street, b busy road, f ferry) and grades, light and dark
   var ROAD = [['p', 'Path', '#04795a', '#35cf9b'], ['l', 'Bike lane', '#1d56d8', '#6ea2ff'], ['q', 'Quiet street', '#7d8894', '#95a1ad'], ['b', 'Busy road', '#d9480f', '#ff8a4c'], ['f', 'Ferry', '#b9c2cb', '#4d5964']];
   var STEEP = [-5, -2, 2, 5], GRADE = [['Down over 5%', '#1d56d8', '#6ea2ff'], ['Down', '#7fa8ec', '#3f66a8'], ['Flat', '#98a2ac', '#75818d'], ['Up', '#e0a100', '#e3b341'], ['Up over 5%', '#d9480f', '#ff8a4c']];
@@ -146,16 +146,18 @@
     var wide = function (a, b, d) { return ['interpolate', ['linear'], ['zoom'], 9, a, 13, b, 17, d]; };
     var on = function (a, b, d) { return ['match', ['get', 'on'], 2, a, 1, b, d]; };
     var before = 't-water';
-    map.addLayer({ id: 'r-case', type: 'line', source: 'routes', layout: join, paint: { 'line-color': halo, 'line-offset': ['get', 'off'], 'line-opacity': on(1, 0.9, 0.35), 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3.4, 13, on(9, 6, 4), 17, on(15, 10, 7)] } }, before);
-    map.addLayer({ id: 'r-line', type: 'line', source: 'routes', layout: join, paint: { 'line-color': ['get', 'c'], 'line-offset': ['get', 'off'], 'line-opacity': on(1, 0.95, 0.32), 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 13, on(5.5, 3.2, 2), 17, on(10, 6, 4)] } }, before);
-    map.addLayer({ id: 'r-tint', type: 'line', source: 'tint', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-offset': ['get', 'off'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2.2, 13, ['match', ['get', 'on'], 2, 4, 3.2], 17, ['match', ['get', 'on'], 2, 6.5, 6]] } }, before);
+    // lines that share a street run side by side; closer together from far away, where bends would tear them apart
+    var apart = ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'off'], 0.2], 12, ['get', 'off']];
+    map.addLayer({ id: 'r-case', type: 'line', source: 'routes', layout: join, paint: { 'line-color': halo, 'line-offset': apart, 'line-opacity': on(1, 0.9, 0.35), 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3.4, 13, on(9, 6, 4), 17, on(15, 10, 7)] } }, before);
+    map.addLayer({ id: 'r-line', type: 'line', source: 'routes', layout: join, paint: { 'line-color': ['get', 'c'], 'line-offset': apart, 'line-opacity': on(1, 0.95, 0.32), 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 13, on(5.5, 3.2, 2), 17, on(10, 6, 4)] } }, before);
+    map.addLayer({ id: 'r-tint', type: 'line', source: 'tint', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-offset': apart, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2.2, 13, ['match', ['get', 'on'], 2, 4, 3.2], 17, ['match', ['get', 'on'], 2, 6.5, 6]] } }, before);
     map.addLayer({ id: 'r-done', type: 'line', source: 'done', layout: join, paint: { 'line-color': dark() ? '#ffffff' : '#17212b', 'line-opacity': 0.55, 'line-width': wide(1, 2, 4) } }, before);
     map.addSource('marks', { type: 'geojson', data: fc([]) }); markOf = '-';
     map.addLayer({ id: 'marks3', type: 'fill-extrusion', source: 'marks', minzoom: 13.8, paint: { 'fill-extrusion-color': '#888', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': 0.95 } });
     map.addLayer({ id: 'r-pick-c', type: 'line', source: 'pick', layout: join, paint: { 'line-color': halo, 'line-width': wide(8, 13, 20) } }, before);
     map.addLayer({ id: 'r-pick', type: 'line', source: 'pick', layout: join, paint: { 'line-color': ['get', 'c'], 'line-width': wide(5, 8.5, 14) } }, before);
     map.addLayer({ id: 'r-arrow', type: 'symbol', source: 'routes', filter: ['==', ['get', 'on'], 2], minzoom: 11.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 92, 'icon-image': 'arrow', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 16, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-rotation-alignment': 'map' } }, before);
-    map.addLayer({ id: 'r-hit', type: 'line', source: 'routes', layout: join, paint: { 'line-color': '#000', 'line-opacity': 0.001, 'line-offset': ['get', 'off'], 'line-width': 20 } });
+    map.addLayer({ id: 'r-hit', type: 'line', source: 'routes', layout: join, paint: { 'line-color': '#000', 'line-opacity': 0.001, 'line-offset': apart, 'line-width': 20 } });
     map.addLayer({ id: 'w-dot', type: 'circle', source: 'taps', minzoom: 11, paint: { 'circle-color': ['match', ['get', 'k'], 'W', dark() ? '#2f86b5' : '#2477a8', dark() ? '#5d6b7a' : '#5b6876'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3, 14, 8], 'circle-stroke-color': halo, 'circle-stroke-width': 1.5 } });
     map.addLayer({ id: 'w-txt', type: 'symbol', source: 'taps', minzoom: 13.2, layout: { 'text-field': ['get', 'k'], 'text-font': ['Noto Sans Bold'], 'text-size': 8.5, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
     map.addLayer({ id: 'k-txt', type: 'symbol', source: 'ticks', minzoom: 10.5, layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, -1.05], 'text-padding': 1 }, paint: { 'text-color': S.route ? color(S.route.i) : '#000', 'text-halo-color': halo, 'text-halo-width': 2 } });
@@ -539,7 +541,7 @@
     if (!S.city) { el.innerHTML = pick('Routes appear here once a city is open.'); return; }
     var list = shown();
     el.innerHTML = '<div class="fr-head"><h2>' + esc(S.city.name) + '</h2><label class="fr-pace" title="Used for the times below">' + (ride() ? 'Speed' : 'Pace') + ' <select class="wb-select" id="fr-pace">' + paces() + '</select></label></div><div class="fr-wx" id="fr-wx" hidden></div>' +
-      '<div class="wb-seg fr-bands" role="group" aria-label="Distance">' + bands().map(function (b, i) { var n = S.city.routes.filter(function (r) { return r.km >= b[0] && r.km < b[1]; }).length; return '<button type="button" class="wb-btn" data-band="' + i + '" aria-pressed="' + (S.band === i) + '"' + (n ? '' : ' disabled') + '>' + b[S.unit === 'mi' ? 3 : 2] + '</button>'; }).join('') + '</div>' +
+      '<div class="wb-seg fr-bands" role="group" aria-label="Distance">' + bands().map(function (b, i) { var n = S.city.routes.filter(function (r) { return r.km >= b[0] && r.km < b[1]; }).length; return i > 2 && !n && ride() ? '' : '<button type="button" class="wb-btn" data-band="' + i + '" aria-pressed="' + (S.band === i) + '"' + (n ? '' : ' disabled') + '>' + b[S.unit === 'mi' ? 3 : 2] + '</button>'; }).join('') + '</div>' +
       list.map(function (r, k) {
         var on = S.route === r;
         return (r.drive && !(k && list[k - 1].drive) ? '<div class="fr-out"><h3>Worth the drive</h3><button type="button" class="wb-btn" data-far aria-pressed="' + S.far + '">Show all on the map</button></div>' : '') + '<article class="fr-card' + (on ? ' is-on' : '') + '" style="--c:' + color(r.i) + '"><button type="button" class="fr-main" data-route="' + r.id + '" aria-expanded="' + on + '">' + shape(r.shape, r.i, 34, 26) +

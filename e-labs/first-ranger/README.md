@@ -1,6 +1,6 @@
 # First Ranger
 
-Running routes (5 to 21 km) and road rides (18 to 52 km) in US cities: pick a city, compare its routes by
+Running routes (5 to 21 km) and road rides (18 to 127 km) in US cities: pick a city, compare its routes by
 color, see each one in 3D with its climbs and Strava segments, and take the GPX to Strava or Garmin Connect.
 Buildless; serve the repository root and open `/e-labs/first-ranger/`. A link can name a sport, a city, a route
 and the turned direction: `#washington-dc/monuments`, `#ride/chicago/montrose`, `#ride/chicago/montrose/reverse`.
@@ -43,7 +43,7 @@ node --test e-labs/first-ranger/tests/data.test.mjs
 
 **Adding a city or a route.** Add it to `plan.mjs`, list a new city in `tools/source/_order.json`, run `route.mjs`,
 read what it prints (busy roads, unpaved parts, turn-backs) and build. The first 81 runs were drawn before `plan.mjs`;
-edit those in `tools/source/<city>.json`. The tests want 5 to 21.2 km for runs and 17.5 to 52.5 km for rides, a finish at
+edit those in `tools/source/<city>.json`. The tests want 5 to 21.2 km for runs and 17.5 to 130 km for rides, a finish at
 the start, stops within reach of the line, at least 30 % of the longer of any two routes of a city on its own ground,
 and for rides no motorway or trunk road and at most 11 % on busy roads.
 
