@@ -15,6 +15,11 @@
     build: '#1e252c', build3: '#28313a', minor: '#27303a', major: '#313c47', motor: '#3b4551', casing: '#0f1317', path: '#3d5a47', rail: '#333d47',
     ink: '#c3ccd5', ink2: '#8693a0', halo: '#11161b', parkink: '#86b48f', waterink: '#7fb4cf', edge: '#36414c', land: '#14191e'
   };
+  /** Building colour by height, a little lighter towards the top of the skyline. */
+  function tall(dark) {
+    var c = dark ? ['#29323b', '#313c47', '#3f4c59', '#52616f'] : ['#dcd9d3', '#e4e1dc', '#eeece8', '#f8f7f5'];
+    return ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 4, c[0], 20, c[1], 70, c[2], 220, c[3]];
+  }
   function z() { return ['interpolate', ['exponential', 1.5], ['zoom']].concat([].slice.call(arguments)); }
   var NAME = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name']];
 
@@ -56,9 +61,9 @@
     add('state', 'line', 'boundary', ['all', ['==', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]], { 'line-color': c.edge, 'line-width': 0.8, 'line-dasharray': [3, 2] }, null, 2, 11);
     add('nation', 'line', 'boundary', ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], { 'line-color': c.edge, 'line-width': 1.4 }, null, 1, 11);
     add('build3', 'fill-extrusion', 'building', ['!=', ['get', 'hide_3d'], true], {
-      'fill-extrusion-color': c.build3, 'fill-extrusion-opacity': 0.82,
-      'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0]
-    }, { visibility: 'none' }, 13.5);
+      'fill-extrusion-color': tall(dark), 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true,
+      'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 13.8, ['coalesce', ['get', 'render_height'], 6]], 'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 13, 0, 13.8, ['coalesce', ['get', 'render_min_height'], 0]]
+    }, { visibility: 'none' }, 13);
 
     function text(id, src, filter, color, size, font, o, min, max) {
       var lay = { 'text-field': NAME, 'text-font': ['Noto Sans ' + (font || 'Regular')], 'text-size': size, 'text-max-width': 8 };
@@ -80,5 +85,5 @@
       layers: L
     };
   }
-  root.FRStyle = { make: make, LIGHT: LIGHT, DARK: DARK };
+  root.FRStyle = { make: make, tall: tall, LIGHT: LIGHT, DARK: DARK };
 })(typeof self !== 'undefined' ? self : this);

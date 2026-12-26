@@ -64,6 +64,23 @@
   }
   /** Part of the line from the start to a distance. */
   function upTo(t, d) { var i = seek(t, Math.min(d, t.len)); return t.xy.slice(0, i + 1).concat([at(t, d)]); }
+  /** Part of the line between two distances. */
+  function cut(t, a, b) {
+    var out = [at(t, a)];
+    for (var i = seek(t, a) + 1; i < t.m.length && t.m[i] < b; i++) if (t.m[i] > a) out.push(t.xy[i]);
+    out.push(at(t, b)); return out;
+  }
+  /** Stretches of similar grade, [grade in %, from, to] in metres, measured over 200 m. */
+  function slopes(z, len, limits) {
+    var out = [], n = Math.max(1, Math.round(len / 100)), step = len / n;
+    for (var i = 0; i < n; i++) {
+      var a = Math.max(0, (i - 0.5) * step), b = Math.min(len, (i + 1.5) * step), g = (height(z, len, b) - height(z, len, a)) / (b - a) * 100;
+      var k = 0; limits.forEach(function (v) { if (g >= v) k++; });
+      var last = out[out.length - 1];
+      if (last && last[0] === k) last[2] = (i + 1) * step; else out.push([k, i * step, (i + 1) * step]);
+    }
+    return out;
+  }
   /** Nearest place on the line: { d: distance along, off: distance away }. `near` breaks ties on out-and-backs. */
   function nearest(t, p, near) {
     var kx = Math.cos(p[1] * RAD) * R * RAD, ky = R * RAD, best = { d: 0, off: Infinity, w: Infinity };
@@ -88,6 +105,47 @@
     z.forEach(function (v) { if (v - r >= band) { g += v - r; r = v; } else if (r - v >= band) r = v; });
     return g;
   }
+  /** Way a loop turns: 1 clockwise, -1 counterclockwise, 0 when it goes out and back on the same line. */
+  function spin(t) {
+    var k = Math.cos(t.xy[0][1] * RAD) * R * RAD, y = R * RAD, o = t.xy[0], A = 0;
+    for (var i = 1; i < t.xy.length; i++) A += ((t.xy[i][0] - o[0]) * (t.xy[i - 1][1] - o[1]) - (t.xy[i - 1][0] - o[0]) * (t.xy[i][1] - o[1])) * k * y / 2;
+    return Math.abs(A) < 0.02 * t.len * t.len / (4 * Math.PI) ? 0 : A > 0 ? 1 : -1;
+  }
+  /** Names of a course as given and turned round; null when both are the same: out and back on one line. */
+  function sides(t) {
+    var w = spin(t); if (w) return w > 0 ? ['Clockwise', 'Counterclockwise'] : ['Counterclockwise', 'Clockwise'];
+    var same = 0, n = 100; // is every point of the way out met again on the way back, at about the same distance from the end?
+    for (var i = 0; i < n; i++) for (var p = at(t, t.len / 2 * i / n), w = 0.08 * t.len, j = -w; j <= w; j += 90) if (dist(p, at(t, Math.max(0, Math.min(t.len, t.len * (1 - i / n / 2) + j)))) < 75) { same++; break; }
+    if (same / n >= 0.8) return null;
+    var side = function (d) { return ['North', 'East', 'South', 'West'][Math.round(bearing(at(t, 0), at(t, d)) / 90 + 4) % 4] + ' first'; }, try_ = [0.12, 0.2, 0.06];
+    for (var k = 0; k < 3; k++) { var a = side(t.len * try_[k]), b = side(t.len * (1 - try_[k])); if (a !== b) return [a, b]; }
+    return ['As mapped', 'Reversed'];
+  }
+  /** Climbs worth naming, [from, to, grade in %, metres up]: 3% or more, at least 250 m long and 12 m high. */
+  function climbs(z, len) {
+    var out = [], n = Math.max(2, Math.round(len / 50)), h = [];
+    for (var i = 0; i <= n; i++) h.push(height(z, len, i / n * len));
+    var step = len / n, a = 0;
+    while (a < n) {
+      if (h[a + 1] <= h[a]) { a++; continue; }
+      var top = a, dip = 0; // carry on over small dips, stop once 8 m or a quarter of the climb is lost
+      for (var j = a + 1; j <= n; j++) { if (h[j] > h[top]) top = j; dip = h[top] - h[j]; if (dip > Math.max(8, (h[top] - h[a]) * 0.25) || (j - top) * step > 400) break; }
+      var b = top, lo = a; // trim the flat ends
+      while (lo < b && (h[Math.min(b, lo + 3)] - h[lo]) / (3 * step) < 0.02) lo++;
+      while (b > lo && (h[b] - h[Math.max(lo, b - 3)]) / (3 * step) < 0.02) b--;
+      var up = h[b] - h[lo], l = (b - lo) * step;
+      if (l >= 250 && up >= 12 && up / l >= 0.03) out.push([lo * step, b * step, up / l * 100, up]);
+      a = Math.max(top, a + 1);
+    }
+    return out;
+  }
+  /** A GPX file run the other way round. The first waypoint stays the start. */
+  function reverseGpx(text, name, km) {
+    var pts = text.match(/<trkpt[\s\S]*?<\/trkpt>/g) || [], i = pts.length;
+    text = text.replace(/<trkpt[\s\S]*?<\/trkpt>/g, function () { return pts[--i]; });
+    if (km) text = text.replace(/<desc>km ([\d.]+)/g, function (_, v) { return '<desc>km ' + (+v ? Math.max(0, km - v) : 0).toFixed(1); });
+    return text.replace(/(<(?:metadata|trk)>\s*<name>)([^<]*)/g, function (_, tag, was) { return tag + was + (name ? ', ' + name : ''); });
+  }
   function bounds(pts) {
     return pts.reduce(function (b, p) {
       return [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])];
@@ -106,5 +164,5 @@
   }
   function time(min) { var h = Math.floor(min / 60), m = Math.round(min - h * 60); if (m === 60) { h++; m = 0; } return h ? h + ' h ' + (m < 10 ? '0' : '') + m : m + ' min'; }
 
-  return { dist: dist, bearing: bearing, decode: decode, encode: encode, track: track, at: at, upTo: upTo, nearest: nearest, height: height, climb: climb, bounds: bounds, thumb: thumb, time: time, MI: MI };
+  return { dist: dist, bearing: bearing, decode: decode, encode: encode, track: track, at: at, upTo: upTo, cut: cut, slopes: slopes, nearest: nearest, height: height, climb: climb, bounds: bounds, spin: spin, sides: sides, climbs: climbs, reverseGpx: reverseGpx, thumb: thumb, time: time, MI: MI };
 });

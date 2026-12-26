@@ -8,8 +8,8 @@ const APP = ROOT + 'e-labs/first-ranger/', C = [-77.037, 38.8918], X = 1650, Y =
 const COLOR = { capitol: 0x0b38b8, monuments: 0xb52a00, 'rock-creek': 0x02603f, wharf: 0x5a18cf, georgetown: 0x9a3f00 };
 const json = (f) => fetch(APP + f).then((r) => r.json());
 export async function card() {
-  const { cities } = await json('data/cities.json'), dc = cities.find((c) => c.id === 'washington-dc').routes.find((r) => r.id === LOOK), all = cities.flatMap((c) => c.routes);
-  return { app: 'First Ranger', eyebrow: 'City running routes', title: 'National Mall', sub: `Washington, D.C. · ${dc.km.toFixed(1)} km · ${dc.stops.length} stops`, specs: [['CITIES', cities.length], ['ROUTES', all.length], ['SHORTEST', Math.min(...all.map((r) => r.km)).toFixed(1) + ' km'], ['LONGEST', Math.max(...all.map((r) => r.km)).toFixed(1) + ' km']] };
+  const { cities, ride } = await json('data/cities.json'), dc = cities.find((c) => c.id === 'washington-dc').routes.find((r) => r.id === LOOK), of = (l) => l.flatMap((c) => c.routes), rides = of(ride.cities);
+  return { app: 'First Ranger', eyebrow: 'City runs and rides', title: 'National Mall', sub: `Washington, D.C. · ${dc.km.toFixed(1)} km · ${dc.stops.length} stops`, specs: [['CITIES', new Set([...cities, ...ride.cities].map((c) => c.id)).size], ['RUNS', of(cities).length], ['RIDES', rides.length], ['UP TO', Math.max(...rides.map((r) => r.km)).toFixed(0) + ' km']] };
 }
 export async function build({ scene, camera }) {
   await new Promise((ok, no) => { const s = document.createElement('script'); s.src = APP + 'js/geo.js'; s.onload = ok; s.onerror = no; document.head.append(s); });

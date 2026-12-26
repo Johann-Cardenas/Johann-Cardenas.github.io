@@ -84,6 +84,7 @@
 							<li class="current">
 								<a href="E-Labs.html">E-Labs</a>
 								<ul>
+									<li><a href="e-labs/first-ranger/index.html">First Ranger</a></li>
 									<li><a href="e-labs/road-bike/index.html">Road Bike Project</a></li>
 									<li><a href="e-labs/gear3d/index.html">Gear3D</a></li>
 									<li><a href="e-labs/pdf-studio/index.html">PDF Studio</a></li>
@@ -96,7 +97,6 @@
 									<li><a href="e-labs/frontier/index.html">Frontier</a></li>
 									<li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/aircrafter/" target="_blank" rel="noopener">AirCrafter</a></li>
 									<li><a href="https://curly-adventure-y724nlw.pages.github.io/apps/asphera/" target="_blank" rel="noopener">Asphera</a></li>
-									<li><a href="e-labs/first-ranger/index.html">First Ranger</a></li>
 								</ul>
 							</li>
 						</ul>
@@ -125,7 +125,38 @@
 							<!-- Apps Grid: page-menu.js builds the side menu from these headings and cards -->
 							<div class="apps-grid">
 
-								<div class="blog-year-marker" id="apps-engineering"><span>Engineering</span></div>
+								<div class="blog-year-marker" id="apps-sport"><span>Running and Cycling</span></div>
+
+								<!-- First Ranger App Card -->
+								<div class="app-card" data-animation="first-ranger">
+									<div class="app-card__animated-bg app-card__stage" data-loop="images/e-labs/cards/first-ranger">
+										<img class="app-card__still" src="images/e-labs/cards/first-ranger.webp" alt="Block model of the National Mall with a running route drawn around the Tidal Basin" decoding="async" width="1310" height="790" />
+										<div class="app-card__plate" aria-hidden="true">
+											<small>E-Labs / City runs and rides</small>
+											<b>National Mall</b>
+											<span>Washington, D.C. · 10.2 km · 12 stops</span>
+											<ul><li>CITIES<b>21</b></li><li>RUNS<b>105</b></li><li>RIDES<b>43</b></li><li>UP TO<b>52 km</b></li></ul>
+										</div>
+										<span class="status-badge public">Public</span>
+									</div>
+									<div class="content">
+										<h3>First Ranger</h3>
+										<p class="description">
+											105 runs and 43 road rides in 21 US cities, from 5 km to a two-hour ride.
+											See each one over 3D buildings and terrain, check its climbs and Strava segments,
+											choose the direction, and download the GPX for Strava or Garmin Connect.
+										</p>
+										<div class="tags">
+											<span class="tag">3D Map</span>
+											<span class="tag">Elevation</span>
+											<span class="tag">GPX</span>
+											<span class="tag">Strava Segments</span>
+										</div>
+										<a href="e-labs/first-ranger/index.html" class="launch-btn">
+											<i class="fas fa-rocket"></i> Launch App
+										</a>
+									</div>
+								</div>
 
 								<!-- Road Bike Project App Card -->
 								<div class="app-card" data-animation="road-bike">
@@ -157,6 +188,41 @@
 										</a>
 									</div>
 								</div>
+
+								<!-- Stride Lab App Card -->
+								<div class="app-card" data-animation="stride-lab">
+									<div class="app-card__animated-bg app-card__stage" data-loop="images/e-labs/cards/stride-lab">
+										<img class="app-card__still" src="images/e-labs/cards/stride-lab.webp" alt="Runner on a treadmill with the tracked joints drawn over the body" loading="lazy" decoding="async" width="1310" height="790" />
+										<div class="app-card__plate" aria-hidden="true">
+											<small>E-Labs / Gait analysis</small>
+											<b>Running Form</b>
+											<span>One phone clip, 55 measurements</span>
+											<ul><li>CADENCE<b>170 spm</b></li><li>CONTACT<b>226 ms</b></li><li>BOUNCE<b>7.4 cm</b></li><li>STIFFNESS<b>28 kN/m</b></li></ul>
+										</div>
+										<span class="status-badge public">Public</span>
+									</div>
+									<div class="content">
+										<h3>Stride Lab</h3>
+										<p class="description">
+											Pose-based running gait analysis that never uploads anything —
+											the clip is decoded, tracked and measured in the browser. Twenty-five
+											landmarks, a fourteen-segment center-of-mass model, fifty-five measurements
+											each with its confidence interval, a strike-pattern-independent event
+											detector, and a method page that says plainly what it cannot do.
+										</p>
+										<div class="tags">
+											<span class="tag">Pose Estimation</span>
+											<span class="tag">Gait Events</span>
+											<span class="tag">On-Device</span>
+											<span class="tag">Center of Mass</span>
+										</div>
+										<a href="e-labs/stride-lab/index.html" class="launch-btn">
+											<i class="fas fa-rocket"></i> Launch App
+										</a>
+									</div>
+								</div>
+
+								<div class="blog-year-marker" id="apps-engineering"><span>Engineering</span></div>
 
                                 <!-- Gear3D App Card -->
 								<div class="app-card" data-animation="gear3d">
@@ -399,70 +465,6 @@
 											<span class="tag">SVG Export</span>
 										</div>
 										<a href="e-labs/qr-studio/index.html" class="launch-btn">
-											<i class="fas fa-rocket"></i> Launch App
-										</a>
-									</div>
-								</div>
-
-								<!-- Stride Lab App Card -->
-								<div class="app-card" data-animation="stride-lab">
-									<div class="app-card__animated-bg app-card__stage" data-loop="images/e-labs/cards/stride-lab">
-										<img class="app-card__still" src="images/e-labs/cards/stride-lab.webp" alt="Runner on a treadmill with the tracked joints drawn over the body" loading="lazy" decoding="async" width="1310" height="790" />
-										<div class="app-card__plate" aria-hidden="true">
-											<small>E-Labs / Gait analysis</small>
-											<b>Running Form</b>
-											<span>One phone clip, 55 measurements</span>
-											<ul><li>CADENCE<b>170 spm</b></li><li>CONTACT<b>226 ms</b></li><li>BOUNCE<b>7.4 cm</b></li><li>STIFFNESS<b>28 kN/m</b></li></ul>
-										</div>
-										<span class="status-badge public">Public</span>
-									</div>
-									<div class="content">
-										<h3>Stride Lab</h3>
-										<p class="description">
-											Pose-based running gait analysis that never uploads anything —
-											the clip is decoded, tracked and measured in the browser. Twenty-five
-											landmarks, a fourteen-segment center-of-mass model, fifty-five measurements
-											each with its confidence interval, a strike-pattern-independent event
-											detector, and a method page that says plainly what it cannot do.
-										</p>
-										<div class="tags">
-											<span class="tag">Pose Estimation</span>
-											<span class="tag">Gait Events</span>
-											<span class="tag">On-Device</span>
-											<span class="tag">Center of Mass</span>
-										</div>
-										<a href="e-labs/stride-lab/index.html" class="launch-btn">
-											<i class="fas fa-rocket"></i> Launch App
-										</a>
-									</div>
-								</div>
-
-								<!-- First Ranger App Card -->
-								<div class="app-card" data-animation="first-ranger">
-									<div class="app-card__animated-bg app-card__stage" data-loop="images/e-labs/cards/first-ranger">
-										<img class="app-card__still" src="images/e-labs/cards/first-ranger.webp" alt="Block model of the National Mall with a running route drawn around the Tidal Basin" loading="lazy" decoding="async" width="1310" height="790" />
-										<div class="app-card__plate" aria-hidden="true">
-											<small>E-Labs / City running routes</small>
-											<b>National Mall</b>
-											<span>Washington, D.C. · 10.2 km · 12 stops</span>
-											<ul><li>CITIES<b>16</b></li><li>ROUTES<b>81</b></li><li>SHORTEST<b>5.6 km</b></li><li>LONGEST<b>20.9 km</b></li></ul>
-										</div>
-										<span class="status-badge public">Public</span>
-									</div>
-									<div class="content">
-										<h3>First Ranger</h3>
-										<p class="description">
-											Running routes for 16 US cities, 81 in all, from 5 km to a half marathon.
-											Compare a city's routes by color, follow each one past its landmarks on
-											an interactive map, and download the GPX for Strava or Garmin Connect.
-										</p>
-										<div class="tags">
-											<span class="tag">Interactive Map</span>
-											<span class="tag">GPX Export</span>
-											<span class="tag">Strava &amp; Garmin</span>
-											<span class="tag">Landmarks</span>
-										</div>
-										<a href="e-labs/first-ranger/index.html" class="launch-btn">
 											<i class="fas fa-rocket"></i> Launch App
 										</a>
 									</div>

@@ -237,25 +237,25 @@
   },
   "first-ranger": {
     "app": "First Ranger",
-    "eyebrow": "City running routes",
+    "eyebrow": "City runs and rides",
     "title": "National Mall",
     "sub": "Washington, D.C. · 10.2 km · 12 stops",
     "specs": [
       [
         "CITIES",
-        16
+        21
       ],
       [
-        "ROUTES",
-        81
+        "RUNS",
+        105
       ],
       [
-        "SHORTEST",
-        "5.6 km"
+        "RIDES",
+        43
       ],
       [
-        "LONGEST",
-        "20.9 km"
+        "UP TO",
+        "52 km"
       ]
     ]
   }

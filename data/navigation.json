@@ -66,6 +66,10 @@
       "type": "dropdown",
       "children": [
         {
+          "name": "First Ranger",
+          "url": "e-labs/first-ranger/index.html"
+        },
+        {
           "name": "Road Bike Project",
           "url": "e-labs/road-bike/index.html"
         },
@@ -112,10 +116,6 @@
         {
           "name": "Asphera",
           "url": "https://curly-adventure-y724nlw.pages.github.io/apps/asphera/"
-        },
-        {
-          "name": "First Ranger",
-          "url": "e-labs/first-ranger/index.html"
         }
       ]
     }

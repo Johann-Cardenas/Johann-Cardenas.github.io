@@ -1,0 +1,1569 @@
+{
+ "run/urbana-champaign/meadowbrook": [
+  {
+   "id": "3596659",
+   "n": "around meadowbrook",
+   "a": 0.15,
+   "b": 1.94,
+   "d": -1
+  },
+  {
+   "id": "31403217",
+   "n": "The Fridge",
+   "a": 0.41,
+   "b": 0.86,
+   "d": -1
+  }
+ ],
+ "run/urbana-champaign/campus": [
+  {
+   "id": "10419317",
+   "n": "\"The Hill\" LOL",
+   "a": 3.69,
+   "b": 4.06,
+   "d": 1
+  }
+ ],
+ "run/urbana-champaign/quads-and-lakes": [
+  {
+   "id": "26748674",
+   "n": "Five Block Burst",
+   "a": 0.22,
+   "b": 0.89,
+   "d": -1
+  },
+  {
+   "id": "26678179",
+   "n": "Broadway to waterpark",
+   "a": 7.74,
+   "b": 8.63,
+   "d": -1
+  },
+  {
+   "id": "40789100",
+   "n": "Broadway Hill",
+   "a": 7.96,
+   "b": 8.34,
+   "d": -1
+  }
+ ],
+ "run/urbana-champaign/greenbelt": [
+  {
+   "id": "24073619",
+   "n": "Heritage Park Greenway South",
+   "a": 6.87,
+   "b": 7.86,
+   "d": 1
+  }
+ ],
+ "run/urbana-champaign/wild-wild-wilderness": [
+  {
+   "id": "10569896",
+   "n": "Siberian & Wild Wild Wilderness",
+   "a": 0.01,
+   "b": 11.23,
+   "d": 1
+  },
+  {
+   "id": "40318052",
+   "n": "HR to SGS",
+   "a": 1.28,
+   "b": 1.84,
+   "d": 1
+  },
+  {
+   "id": "13919808",
+   "n": "Meadow",
+   "a": 1.9,
+   "b": 2.58,
+   "d": 1
+  },
+  {
+   "id": "6356006",
+   "n": "Sportsman Lk Road Climb",
+   "a": 4.12,
+   "b": 4.76,
+   "d": 1
+  },
+  {
+   "id": "6356007",
+   "n": "Unnamed Road Climb",
+   "a": 5.05,
+   "b": 5.8,
+   "d": 1
+  },
+  {
+   "id": "40318088",
+   "n": "North Riverview Trail",
+   "a": 8.61,
+   "b": 10.1,
+   "d": 1
+  },
+  {
+   "id": "40318100",
+   "n": "Clear Lake Grind",
+   "a": 10.34,
+   "b": 10.57,
+   "d": 1
+  }
+ ],
+ "run/urbana-champaign/lake-mingo": [
+  {
+   "id": "4349659",
+   "n": "Lake Mingo Loop",
+   "a": 0,
+   "b": 10.8,
+   "d": 1
+  },
+  {
+   "id": "21322336",
+   "n": "Marc Reddy Boulevard",
+   "a": 10.43,
+   "b": 10.64,
+   "d": 1
+  }
+ ],
+ "run/urbana-champaign/dam-site-run": [
+  {
+   "id": "14989594",
+   "n": "Dawson Lake counterclock",
+   "a": 0,
+   "b": 5.38,
+   "d": 1
+  }
+ ],
+ "ride/urbana-champaign/tri-the-illini": [
+  {
+   "id": "7418904",
+   "n": "Memorial Stadium Sprint",
+   "a": 1.9,
+   "b": 2.21,
+   "d": 1
+  },
+  {
+   "id": "35182636",
+   "n": "Uppies (valid)",
+   "a": 2.02,
+   "b": 2.63,
+   "d": -1
+  },
+  {
+   "id": "3170593",
+   "n": "Justice for Saint Mary",
+   "a": 2.31,
+   "b": 2.6,
+   "d": 1
+  },
+  {
+   "id": "4107661",
+   "n": "First St. North from Windsor to St. Marys",
+   "a": 2.76,
+   "b": 3.88,
+   "d": -1
+  },
+  {
+   "id": "9542133",
+   "n": "Research Sprint",
+   "a": 3.04,
+   "b": 3.56,
+   "d": -1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 3.98,
+   "b": 5.53,
+   "d": -1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 4.01,
+   "b": 5.49,
+   "d": 1
+  },
+  {
+   "id": "9391185",
+   "n": "E Curtis Rd",
+   "a": 5.63,
+   "b": 7.99,
+   "d": 1
+  },
+  {
+   "id": "10659180",
+   "n": "Race to the Stop Sign",
+   "a": 6.57,
+   "b": 7.88,
+   "d": 1
+  },
+  {
+   "id": "38178406",
+   "n": "1350 E sprint",
+   "a": 8.52,
+   "b": 9.08,
+   "d": 1
+  },
+  {
+   "id": "8174913",
+   "n": "Down THE Hill",
+   "a": 9.76,
+   "b": 11.7,
+   "d": -1
+  },
+  {
+   "id": "7152990",
+   "n": "The \"Hill\"",
+   "a": 9.82,
+   "b": 11.77,
+   "d": 1
+  },
+  {
+   "id": "25631663",
+   "n": "Up the Hill EB",
+   "a": 11.16,
+   "b": 11.68,
+   "d": 1
+  },
+  {
+   "id": "1954303",
+   "n": "Yankee Ridge East to West",
+   "a": 11.44,
+   "b": 12.06,
+   "d": -1
+  },
+  {
+   "id": "24627060",
+   "n": "Back side of Mount Chambana",
+   "a": 11.61,
+   "b": 12.07,
+   "d": -1
+  },
+  {
+   "id": "25631676",
+   "n": "Up the Hill WB",
+   "a": 11.68,
+   "b": 12.36,
+   "d": -1
+  },
+  {
+   "id": "25631676",
+   "n": "Up the Hill WB",
+   "a": 13.83,
+   "b": 14.51,
+   "d": 1
+  },
+  {
+   "id": "24627060",
+   "n": "Back side of Mount Chambana",
+   "a": 14.13,
+   "b": 14.59,
+   "d": 1
+  },
+  {
+   "id": "1954303",
+   "n": "Yankee Ridge East to West",
+   "a": 14.13,
+   "b": 14.75,
+   "d": 1
+  },
+  {
+   "id": "7152990",
+   "n": "The \"Hill\"",
+   "a": 14.43,
+   "b": 16.37,
+   "d": -1
+  },
+  {
+   "id": "8174913",
+   "n": "Down THE Hill",
+   "a": 14.5,
+   "b": 16.43,
+   "d": 1
+  },
+  {
+   "id": "25631663",
+   "n": "Up the Hill EB",
+   "a": 14.52,
+   "b": 15.04,
+   "d": -1
+  },
+  {
+   "id": "12481375",
+   "n": "Mount Chambana to the foothills of Savoy",
+   "a": 14.52,
+   "b": 18.94,
+   "d": 1
+  },
+  {
+   "id": "11301392",
+   "n": "The Race down Church Street",
+   "a": 16.54,
+   "b": 18.92,
+   "d": 1
+  },
+  {
+   "id": "24972346",
+   "n": "Take Me To Church",
+   "a": 19.04,
+   "b": 22.21,
+   "d": -1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 20.66,
+   "b": 22.2,
+   "d": 1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 20.7,
+   "b": 22.18,
+   "d": -1
+  },
+  {
+   "id": "4107661",
+   "n": "First St. North from Windsor to St. Marys",
+   "a": 22.32,
+   "b": 23.43,
+   "d": 1
+  },
+  {
+   "id": "9542133",
+   "n": "Research Sprint",
+   "a": 22.62,
+   "b": 23.14,
+   "d": 1
+  },
+  {
+   "id": "35182636",
+   "n": "Uppies (valid)",
+   "a": 23.55,
+   "b": 24.16,
+   "d": 1
+  },
+  {
+   "id": "3170593",
+   "n": "Justice for Saint Mary",
+   "a": 23.58,
+   "b": 23.88,
+   "d": -1
+  },
+  {
+   "id": "7418904",
+   "n": "Memorial Stadium Sprint",
+   "a": 23.98,
+   "b": 24.28,
+   "d": -1
+  }
+ ],
+ "ride/urbana-champaign/tri-the-illini/back": [
+  {
+   "id": "7418904",
+   "n": "Memorial Stadium Sprint",
+   "a": 1.9,
+   "b": 2.21,
+   "d": 1
+  },
+  {
+   "id": "35182636",
+   "n": "Uppies (valid)",
+   "a": 2.02,
+   "b": 2.63,
+   "d": -1
+  },
+  {
+   "id": "3170593",
+   "n": "Justice for Saint Mary",
+   "a": 2.31,
+   "b": 2.6,
+   "d": 1
+  },
+  {
+   "id": "4107661",
+   "n": "First St. North from Windsor to St. Marys",
+   "a": 2.76,
+   "b": 3.88,
+   "d": -1
+  },
+  {
+   "id": "9542133",
+   "n": "Research Sprint",
+   "a": 3.04,
+   "b": 3.56,
+   "d": -1
+  },
+  {
+   "id": "24972346",
+   "n": "Take Me To Church",
+   "a": 3.97,
+   "b": 7.15,
+   "d": 1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 3.98,
+   "b": 5.53,
+   "d": -1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 4.01,
+   "b": 5.49,
+   "d": 1
+  },
+  {
+   "id": "12481375",
+   "n": "Mount Chambana to the foothills of Savoy",
+   "a": 7.25,
+   "b": 11.66,
+   "d": -1
+  },
+  {
+   "id": "11301392",
+   "n": "The Race down Church Street",
+   "a": 7.26,
+   "b": 9.64,
+   "d": -1
+  },
+  {
+   "id": "8174913",
+   "n": "Down THE Hill",
+   "a": 9.75,
+   "b": 11.69,
+   "d": -1
+  },
+  {
+   "id": "7152990",
+   "n": "The \"Hill\"",
+   "a": 9.82,
+   "b": 11.76,
+   "d": 1
+  },
+  {
+   "id": "25631663",
+   "n": "Up the Hill EB",
+   "a": 11.15,
+   "b": 11.67,
+   "d": 1
+  },
+  {
+   "id": "1954303",
+   "n": "Yankee Ridge East to West",
+   "a": 11.44,
+   "b": 12.05,
+   "d": -1
+  },
+  {
+   "id": "24627060",
+   "n": "Back side of Mount Chambana",
+   "a": 11.6,
+   "b": 12.06,
+   "d": -1
+  },
+  {
+   "id": "25631676",
+   "n": "Up the Hill WB",
+   "a": 11.68,
+   "b": 12.35,
+   "d": -1
+  },
+  {
+   "id": "25631676",
+   "n": "Up the Hill WB",
+   "a": 13.82,
+   "b": 14.51,
+   "d": 1
+  },
+  {
+   "id": "24627060",
+   "n": "Back side of Mount Chambana",
+   "a": 14.12,
+   "b": 14.57,
+   "d": 1
+  },
+  {
+   "id": "1954303",
+   "n": "Yankee Ridge East to West",
+   "a": 14.12,
+   "b": 14.74,
+   "d": 1
+  },
+  {
+   "id": "7152990",
+   "n": "The \"Hill\"",
+   "a": 14.42,
+   "b": 16.36,
+   "d": -1
+  },
+  {
+   "id": "8174913",
+   "n": "Down THE Hill",
+   "a": 14.49,
+   "b": 16.43,
+   "d": 1
+  },
+  {
+   "id": "25631663",
+   "n": "Up the Hill EB",
+   "a": 14.51,
+   "b": 15.03,
+   "d": -1
+  },
+  {
+   "id": "38178406",
+   "n": "1350 E sprint",
+   "a": 17.11,
+   "b": 17.66,
+   "d": -1
+  },
+  {
+   "id": "9391185",
+   "n": "E Curtis Rd",
+   "a": 18.2,
+   "b": 20.56,
+   "d": -1
+  },
+  {
+   "id": "10659180",
+   "n": "Race to the Stop Sign",
+   "a": 18.31,
+   "b": 19.61,
+   "d": -1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 20.66,
+   "b": 22.2,
+   "d": 1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 20.7,
+   "b": 22.18,
+   "d": -1
+  },
+  {
+   "id": "4107661",
+   "n": "First St. North from Windsor to St. Marys",
+   "a": 22.32,
+   "b": 23.43,
+   "d": 1
+  },
+  {
+   "id": "9542133",
+   "n": "Research Sprint",
+   "a": 22.62,
+   "b": 23.14,
+   "d": 1
+  },
+  {
+   "id": "35182636",
+   "n": "Uppies (valid)",
+   "a": 23.55,
+   "b": 24.16,
+   "d": 1
+  },
+  {
+   "id": "3170593",
+   "n": "Justice for Saint Mary",
+   "a": 23.58,
+   "b": 23.88,
+   "d": -1
+  },
+  {
+   "id": "7418904",
+   "n": "Memorial Stadium Sprint",
+   "a": 23.98,
+   "b": 24.28,
+   "d": -1
+  }
+ ],
+ "ride/urbana-champaign/south-farms": [
+  {
+   "id": "38178406",
+   "n": "1350 E sprint",
+   "a": 7.49,
+   "b": 8.04,
+   "d": 1
+  },
+  {
+   "id": "11301392",
+   "n": "The Race down Church Street",
+   "a": 8.64,
+   "b": 11.02,
+   "d": 1
+  },
+  {
+   "id": "24972346",
+   "n": "Take Me To Church",
+   "a": 11.13,
+   "b": 14.31,
+   "d": -1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 12.76,
+   "b": 14.3,
+   "d": 1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 12.8,
+   "b": 14.28,
+   "d": -1
+  },
+  {
+   "id": "4107661",
+   "n": "First St. North from Windsor to St. Marys",
+   "a": 14.42,
+   "b": 15.53,
+   "d": 1
+  },
+  {
+   "id": "9542133",
+   "n": "Research Sprint",
+   "a": 14.72,
+   "b": 15.24,
+   "d": 1
+  }
+ ],
+ "ride/urbana-champaign/south-farms/back": [
+  {
+   "id": "4107661",
+   "n": "First St. North from Windsor to St. Marys",
+   "a": 4.47,
+   "b": 5.59,
+   "d": -1
+  },
+  {
+   "id": "9542133",
+   "n": "Research Sprint",
+   "a": 4.75,
+   "b": 5.27,
+   "d": -1
+  },
+  {
+   "id": "24972346",
+   "n": "Take Me To Church",
+   "a": 5.68,
+   "b": 8.86,
+   "d": 1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 5.7,
+   "b": 7.24,
+   "d": -1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 5.72,
+   "b": 7.2,
+   "d": 1
+  },
+  {
+   "id": "11301392",
+   "n": "The Race down Church Street",
+   "a": 8.97,
+   "b": 11.35,
+   "d": -1
+  },
+  {
+   "id": "38178406",
+   "n": "1350 E sprint",
+   "a": 11.95,
+   "b": 12.51,
+   "d": -1
+  }
+ ],
+ "ride/urbana-champaign/sidney": [
+  {
+   "id": "7418904",
+   "n": "Memorial Stadium Sprint",
+   "a": 1.9,
+   "b": 2.21,
+   "d": 1
+  },
+  {
+   "id": "35182636",
+   "n": "Uppies (valid)",
+   "a": 2.02,
+   "b": 2.63,
+   "d": -1
+  },
+  {
+   "id": "3170593",
+   "n": "Justice for Saint Mary",
+   "a": 2.31,
+   "b": 2.6,
+   "d": 1
+  },
+  {
+   "id": "4107661",
+   "n": "First St. North from Windsor to St. Marys",
+   "a": 2.76,
+   "b": 3.88,
+   "d": -1
+  },
+  {
+   "id": "9542133",
+   "n": "Research Sprint",
+   "a": 3.04,
+   "b": 3.56,
+   "d": -1
+  },
+  {
+   "id": "24972346",
+   "n": "Take Me To Church",
+   "a": 3.97,
+   "b": 7.15,
+   "d": 1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 3.98,
+   "b": 5.53,
+   "d": -1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 4.01,
+   "b": 5.49,
+   "d": 1
+  },
+  {
+   "id": "24935958",
+   "n": "1100 Up",
+   "a": 4.07,
+   "b": 8.76,
+   "d": -1
+  },
+  {
+   "id": "23630709",
+   "n": "First St. Strait",
+   "a": 7.19,
+   "b": 8.81,
+   "d": 1
+  },
+  {
+   "id": "9254645",
+   "n": "1200 Sprint",
+   "a": 7.24,
+   "b": 7.47,
+   "d": 1
+  },
+  {
+   "id": "26353190",
+   "n": "Airport to Church",
+   "a": 7.24,
+   "b": 8.79,
+   "d": -1
+  },
+  {
+   "id": "11820547",
+   "n": "West Wind",
+   "a": 8.84,
+   "b": 11.24,
+   "d": 1
+  },
+  {
+   "id": "24935976",
+   "n": "I've Never Seen Corn On My Left",
+   "a": 8.9,
+   "b": 18.48,
+   "d": -1
+  },
+  {
+   "id": "1608449",
+   "n": "Airport Road Stretch",
+   "a": 9.03,
+   "b": 13.54,
+   "d": 1
+  },
+  {
+   "id": "6824243",
+   "n": "The Darkness",
+   "a": 11.36,
+   "b": 13.56,
+   "d": 1
+  },
+  {
+   "id": "7152979",
+   "n": "The Sweetness",
+   "a": 11.38,
+   "b": 13.57,
+   "d": -1
+  },
+  {
+   "id": "25616015",
+   "n": "Intersection Ω To Race",
+   "a": 11.38,
+   "b": 21.83,
+   "d": -1
+  },
+  {
+   "id": "30381696",
+   "n": "Light after The Darkness",
+   "a": 13.75,
+   "b": 15.22,
+   "d": 1
+  },
+  {
+   "id": "9870301",
+   "n": "Speeding Past Soy",
+   "a": 15.35,
+   "b": 16.93,
+   "d": 1
+  },
+  {
+   "id": "12492017",
+   "n": "51 trees and a fence post",
+   "a": 15.36,
+   "b": 18.52,
+   "d": -1
+  },
+  {
+   "id": "9870302",
+   "n": "Climbing through corn",
+   "a": 16.99,
+   "b": 18.45,
+   "d": 1
+  },
+  {
+   "id": "15057536",
+   "n": "The REAL 51 trees and a stump",
+   "a": 17.22,
+   "b": 18.48,
+   "d": -1
+  },
+  {
+   "id": "9870329",
+   "n": "Misty Pinin' for the Fjords",
+   "a": 18.6,
+   "b": 20.2,
+   "d": 1
+  },
+  {
+   "id": "24935888",
+   "n": "After The Curve",
+   "a": 18.62,
+   "b": 21.34,
+   "d": -1
+  },
+  {
+   "id": "9870401",
+   "n": "Get Your Goats (and a dog)",
+   "a": 20.41,
+   "b": 21.83,
+   "d": 1
+  },
+  {
+   "id": "35182607",
+   "n": "Sprint the CHICANE",
+   "a": 21.21,
+   "b": 21.73,
+   "d": -1
+  },
+  {
+   "id": "35182662",
+   "n": "meow? moo? huh???",
+   "a": 22.04,
+   "b": 22.56,
+   "d": -1
+  },
+  {
+   "id": "35182662",
+   "n": "meow? moo? huh???",
+   "a": 25.67,
+   "b": 26.18,
+   "d": 1
+  },
+  {
+   "id": "9870401",
+   "n": "Get Your Goats (and a dog)",
+   "a": 26.39,
+   "b": 27.81,
+   "d": -1
+  },
+  {
+   "id": "25616015",
+   "n": "Intersection Ω To Race",
+   "a": 26.4,
+   "b": 36.85,
+   "d": 1
+  },
+  {
+   "id": "35182607",
+   "n": "Sprint the CHICANE",
+   "a": 26.49,
+   "b": 27.01,
+   "d": 1
+  },
+  {
+   "id": "24935888",
+   "n": "After The Curve",
+   "a": 26.89,
+   "b": 29.61,
+   "d": 1
+  },
+  {
+   "id": "9870329",
+   "n": "Misty Pinin' for the Fjords",
+   "a": 28.02,
+   "b": 29.62,
+   "d": -1
+  },
+  {
+   "id": "12492017",
+   "n": "51 trees and a fence post",
+   "a": 29.7,
+   "b": 32.86,
+   "d": 1
+  },
+  {
+   "id": "15057536",
+   "n": "The REAL 51 trees and a stump",
+   "a": 29.74,
+   "b": 31,
+   "d": 1
+  },
+  {
+   "id": "9870302",
+   "n": "Climbing through corn",
+   "a": 29.77,
+   "b": 31.23,
+   "d": -1
+  },
+  {
+   "id": "9870301",
+   "n": "Speeding Past Soy",
+   "a": 31.29,
+   "b": 32.87,
+   "d": -1
+  },
+  {
+   "id": "30381696",
+   "n": "Light after The Darkness",
+   "a": 33,
+   "b": 34.48,
+   "d": -1
+  },
+  {
+   "id": "7152979",
+   "n": "The Sweetness",
+   "a": 34.65,
+   "b": 36.85,
+   "d": 1
+  },
+  {
+   "id": "6824243",
+   "n": "The Darkness",
+   "a": 34.66,
+   "b": 36.86,
+   "d": -1
+  },
+  {
+   "id": "38178406",
+   "n": "1350 E sprint",
+   "a": 39.16,
+   "b": 39.73,
+   "d": -1
+  }
+ ],
+ "ride/urbana-champaign/sidney/back": [
+  {
+   "id": "38178406",
+   "n": "1350 E sprint",
+   "a": 6.8,
+   "b": 7.37,
+   "d": 1
+  },
+  {
+   "id": "6824243",
+   "n": "The Darkness",
+   "a": 9.67,
+   "b": 11.87,
+   "d": 1
+  },
+  {
+   "id": "7152979",
+   "n": "The Sweetness",
+   "a": 9.68,
+   "b": 11.88,
+   "d": -1
+  },
+  {
+   "id": "25616015",
+   "n": "Intersection Ω To Race",
+   "a": 9.69,
+   "b": 20.13,
+   "d": -1
+  },
+  {
+   "id": "30381696",
+   "n": "Light after The Darkness",
+   "a": 12.05,
+   "b": 13.54,
+   "d": 1
+  },
+  {
+   "id": "9870301",
+   "n": "Speeding Past Soy",
+   "a": 13.66,
+   "b": 15.24,
+   "d": 1
+  },
+  {
+   "id": "12492017",
+   "n": "51 trees and a fence post",
+   "a": 13.67,
+   "b": 16.83,
+   "d": -1
+  },
+  {
+   "id": "9870302",
+   "n": "Climbing through corn",
+   "a": 15.3,
+   "b": 16.76,
+   "d": 1
+  },
+  {
+   "id": "15057536",
+   "n": "The REAL 51 trees and a stump",
+   "a": 15.53,
+   "b": 16.79,
+   "d": -1
+  },
+  {
+   "id": "9870329",
+   "n": "Misty Pinin' for the Fjords",
+   "a": 16.91,
+   "b": 18.51,
+   "d": 1
+  },
+  {
+   "id": "24935888",
+   "n": "After The Curve",
+   "a": 16.93,
+   "b": 19.65,
+   "d": -1
+  },
+  {
+   "id": "9870401",
+   "n": "Get Your Goats (and a dog)",
+   "a": 18.72,
+   "b": 20.14,
+   "d": 1
+  },
+  {
+   "id": "35182607",
+   "n": "Sprint the CHICANE",
+   "a": 19.52,
+   "b": 20.04,
+   "d": -1
+  },
+  {
+   "id": "35182662",
+   "n": "meow? moo? huh???",
+   "a": 20.34,
+   "b": 20.86,
+   "d": -1
+  },
+  {
+   "id": "35182662",
+   "n": "meow? moo? huh???",
+   "a": 23.97,
+   "b": 24.5,
+   "d": 1
+  },
+  {
+   "id": "9870401",
+   "n": "Get Your Goats (and a dog)",
+   "a": 24.7,
+   "b": 26.12,
+   "d": -1
+  },
+  {
+   "id": "25616015",
+   "n": "Intersection Ω To Race",
+   "a": 24.7,
+   "b": 35.16,
+   "d": 1
+  },
+  {
+   "id": "35182607",
+   "n": "Sprint the CHICANE",
+   "a": 24.8,
+   "b": 25.32,
+   "d": 1
+  },
+  {
+   "id": "24935888",
+   "n": "After The Curve",
+   "a": 25.19,
+   "b": 27.91,
+   "d": 1
+  },
+  {
+   "id": "9870329",
+   "n": "Misty Pinin' for the Fjords",
+   "a": 26.33,
+   "b": 27.93,
+   "d": -1
+  },
+  {
+   "id": "12492017",
+   "n": "51 trees and a fence post",
+   "a": 28.01,
+   "b": 31.17,
+   "d": 1
+  },
+  {
+   "id": "15057536",
+   "n": "The REAL 51 trees and a stump",
+   "a": 28.05,
+   "b": 29.31,
+   "d": 1
+  },
+  {
+   "id": "24935976",
+   "n": "I've Never Seen Corn On My Left",
+   "a": 28.05,
+   "b": 37.63,
+   "d": 1
+  },
+  {
+   "id": "9870302",
+   "n": "Climbing through corn",
+   "a": 28.08,
+   "b": 29.54,
+   "d": -1
+  },
+  {
+   "id": "9870301",
+   "n": "Speeding Past Soy",
+   "a": 29.6,
+   "b": 31.18,
+   "d": -1
+  },
+  {
+   "id": "30381696",
+   "n": "Light after The Darkness",
+   "a": 31.3,
+   "b": 32.78,
+   "d": -1
+  },
+  {
+   "id": "7152979",
+   "n": "The Sweetness",
+   "a": 32.96,
+   "b": 35.16,
+   "d": 1
+  },
+  {
+   "id": "6824243",
+   "n": "The Darkness",
+   "a": 32.97,
+   "b": 35.17,
+   "d": -1
+  },
+  {
+   "id": "1608449",
+   "n": "Airport Road Stretch",
+   "a": 32.98,
+   "b": 37.5,
+   "d": -1
+  },
+  {
+   "id": "11820547",
+   "n": "West Wind",
+   "a": 35.28,
+   "b": 37.69,
+   "d": -1
+  },
+  {
+   "id": "23630709",
+   "n": "First St. Strait",
+   "a": 37.72,
+   "b": 39.34,
+   "d": -1
+  },
+  {
+   "id": "26353190",
+   "n": "Airport to Church",
+   "a": 37.74,
+   "b": 39.3,
+   "d": 1
+  },
+  {
+   "id": "24935958",
+   "n": "1100 Up",
+   "a": 37.77,
+   "b": 42.47,
+   "d": 1
+  },
+  {
+   "id": "9254645",
+   "n": "1200 Sprint",
+   "a": 39.05,
+   "b": 39.29,
+   "d": -1
+  },
+  {
+   "id": "24972346",
+   "n": "Take Me To Church",
+   "a": 39.38,
+   "b": 42.56,
+   "d": -1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 41,
+   "b": 42.55,
+   "d": 1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 41.05,
+   "b": 42.52,
+   "d": -1
+  },
+  {
+   "id": "4107661",
+   "n": "First St. North from Windsor to St. Marys",
+   "a": 42.65,
+   "b": 43.77,
+   "d": 1
+  },
+  {
+   "id": "9542133",
+   "n": "Research Sprint",
+   "a": 42.97,
+   "b": 43.49,
+   "d": 1
+  },
+  {
+   "id": "35182636",
+   "n": "Uppies (valid)",
+   "a": 43.9,
+   "b": 44.51,
+   "d": 1
+  },
+  {
+   "id": "3170593",
+   "n": "Justice for Saint Mary",
+   "a": 43.92,
+   "b": 44.22,
+   "d": -1
+  },
+  {
+   "id": "7418904",
+   "n": "Memorial Stadium Sprint",
+   "a": 44.33,
+   "b": 44.63,
+   "d": -1
+  }
+ ],
+ "ride/urbana-champaign/thomasboro": [
+  {
+   "id": "41559262",
+   "n": "Bristol Park - Market Place",
+   "a": 3.39,
+   "b": 4.97,
+   "d": 1
+  },
+  {
+   "id": "10822924",
+   "n": "Wizard's Hat",
+   "a": 9.1,
+   "b": 11.28,
+   "d": 1
+  },
+  {
+   "id": "32764389",
+   "n": "1700 south, 22 to Lev",
+   "a": 32.89,
+   "b": 34.23,
+   "d": 1
+  },
+  {
+   "id": "35387089",
+   "n": "2100 to 1850",
+   "a": 34.5,
+   "b": 38.35,
+   "d": 1
+  },
+  {
+   "id": "35387211",
+   "n": "And Then There Were Three",
+   "a": 35.28,
+   "b": 38.38,
+   "d": 1
+  },
+  {
+   "id": "35387124",
+   "n": "Y2K -> Prof Oak",
+   "a": 36.03,
+   "b": 38.31,
+   "d": 1
+  },
+  {
+   "id": "35387127",
+   "n": "And Then There Were Two",
+   "a": 37.61,
+   "b": 38.3,
+   "d": 1
+  },
+  {
+   "id": "35289393",
+   "n": "Airport Origin to HC",
+   "a": 39.35,
+   "b": 40.77,
+   "d": 1
+  },
+  {
+   "id": "6772237",
+   "n": "Spooky woods",
+   "a": 40.85,
+   "b": 41.3,
+   "d": 1
+  },
+  {
+   "id": "4938560",
+   "n": "Superthickness Redux",
+   "a": 41.4,
+   "b": 44.73,
+   "d": 1
+  },
+  {
+   "id": "19066838",
+   "n": "Brownfield to the I-74 bridge",
+   "a": 41.89,
+   "b": 43.7,
+   "d": 1
+  }
+ ],
+ "ride/urbana-champaign/thomasboro/back": [
+  {
+   "id": "4938560",
+   "n": "Superthickness Redux",
+   "a": 4.57,
+   "b": 7.9,
+   "d": -1
+  },
+  {
+   "id": "19066838",
+   "n": "Brownfield to the I-74 bridge",
+   "a": 5.6,
+   "b": 7.41,
+   "d": -1
+  },
+  {
+   "id": "6772237",
+   "n": "Spooky woods",
+   "a": 8,
+   "b": 8.44,
+   "d": -1
+  },
+  {
+   "id": "35289393",
+   "n": "Airport Origin to HC",
+   "a": 8.53,
+   "b": 9.95,
+   "d": -1
+  },
+  {
+   "id": "35387211",
+   "n": "And Then There Were Three",
+   "a": 10.92,
+   "b": 14.02,
+   "d": -1
+  },
+  {
+   "id": "35387089",
+   "n": "2100 to 1850",
+   "a": 10.94,
+   "b": 14.8,
+   "d": -1
+  },
+  {
+   "id": "35387124",
+   "n": "Y2K -> Prof Oak",
+   "a": 10.98,
+   "b": 13.26,
+   "d": -1
+  },
+  {
+   "id": "35387127",
+   "n": "And Then There Were Two",
+   "a": 10.99,
+   "b": 11.69,
+   "d": -1
+  },
+  {
+   "id": "32764389",
+   "n": "1700 south, 22 to Lev",
+   "a": 15.07,
+   "b": 16.41,
+   "d": -1
+  },
+  {
+   "id": "10822924",
+   "n": "Wizard's Hat",
+   "a": 38.02,
+   "b": 40.2,
+   "d": -1
+  },
+  {
+   "id": "41559262",
+   "n": "Bristol Park - Market Place",
+   "a": 44.32,
+   "b": 45.9,
+   "d": -1
+  }
+ ],
+ "ride/urbana-champaign/savoy": [
+  {
+   "id": "38178406",
+   "n": "1350 E sprint",
+   "a": 6.8,
+   "b": 7.37,
+   "d": 1
+  },
+  {
+   "id": "11820547",
+   "n": "West Wind",
+   "a": 9.62,
+   "b": 12.02,
+   "d": -1
+  },
+  {
+   "id": "23630709",
+   "n": "First St. Strait",
+   "a": 12.05,
+   "b": 13.67,
+   "d": -1
+  },
+  {
+   "id": "26353190",
+   "n": "Airport to Church",
+   "a": 12.07,
+   "b": 13.63,
+   "d": 1
+  },
+  {
+   "id": "24935958",
+   "n": "1100 Up",
+   "a": 12.1,
+   "b": 16.8,
+   "d": 1
+  },
+  {
+   "id": "9254645",
+   "n": "1200 Sprint",
+   "a": 13.38,
+   "b": 13.63,
+   "d": -1
+  },
+  {
+   "id": "24972346",
+   "n": "Take Me To Church",
+   "a": 13.71,
+   "b": 16.89,
+   "d": -1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 15.33,
+   "b": 16.88,
+   "d": 1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 15.38,
+   "b": 16.86,
+   "d": -1
+  }
+ ],
+ "ride/urbana-champaign/savoy/back": [
+  {
+   "id": "24972346",
+   "n": "Take Me To Church",
+   "a": 13.86,
+   "b": 17.04,
+   "d": 1
+  },
+  {
+   "id": "13133201",
+   "n": "Flying on First Street",
+   "a": 13.87,
+   "b": 15.41,
+   "d": -1
+  },
+  {
+   "id": "7424664",
+   "n": "First Street Flyer",
+   "a": 13.89,
+   "b": 15.37,
+   "d": 1
+  },
+  {
+   "id": "24935958",
+   "n": "1100 Up",
+   "a": 13.95,
+   "b": 18.64,
+   "d": -1
+  },
+  {
+   "id": "23630709",
+   "n": "First St. Strait",
+   "a": 17.08,
+   "b": 18.7,
+   "d": 1
+  },
+  {
+   "id": "9254645",
+   "n": "1200 Sprint",
+   "a": 17.12,
+   "b": 17.36,
+   "d": 1
+  },
+  {
+   "id": "26353190",
+   "n": "Airport to Church",
+   "a": 17.12,
+   "b": 18.68,
+   "d": -1
+  },
+  {
+   "id": "11820547",
+   "n": "West Wind",
+   "a": 18.73,
+   "b": 21.13,
+   "d": 1
+  },
+  {
+   "id": "38178406",
+   "n": "1350 E sprint",
+   "a": 23.39,
+   "b": 23.94,
+   "d": -1
+  }
+ ]
+}

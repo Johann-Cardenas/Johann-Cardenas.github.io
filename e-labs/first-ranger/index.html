@@ -8,23 +8,23 @@
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
-    <title>First Ranger | Running routes for US cities</title>
+    <title>First Ranger | Running and cycling routes for US cities</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Scenic running routes for US cities, 5 to 21 km. Compare them on one map, see every landmark, and download the GPX for Strava or Garmin.">
+    <meta name="description" content="Scenic runs of 5 to 21 km and road rides of 18 to 52 km in 21 US cities, on a 3D map with elevation, climbs, Strava segments and GPX files.">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
 
     <!-- Social Sharing: Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="First Ranger | Running routes for US cities">
-    <meta property="og:description" content="Scenic running routes for US cities, 5 to 21 km, with landmarks, elevation and GPX downloads for Strava and Garmin.">
+    <meta property="og:title" content="First Ranger | Running and cycling routes for US cities">
+    <meta property="og:description" content="Scenic runs and road rides in US cities, on a 3D map with landmarks, elevation, Strava segments and GPX files for Strava and Garmin.">
     <meta property="og:image" content="https://www.johanncardenas.com/images/e-labs/E-Labs_First-Ranger.webp">
     <meta property="og:url" content="https://www.johanncardenas.com/e-labs/first-ranger/index.html">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="First Ranger | Running routes for US cities">
-    <meta name="twitter:description" content="Scenic running routes for US cities, with GPX downloads for Strava and Garmin.">
+    <meta name="twitter:title" content="First Ranger | Running and cycling routes for US cities">
+    <meta name="twitter:description" content="Scenic runs and road rides in US cities, with GPX files for Strava and Garmin.">
     <meta name="twitter:image" content="https://www.johanncardenas.com/images/e-labs/E-Labs_First-Ranger.webp">
 
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
@@ -37,7 +37,7 @@
 </head>
 <body class="FirstRanger wb">
 <div class="wb-app" id="main-content">
-    <h1 class="wb-sr">First Ranger: running routes for US cities</h1>
+    <h1 class="wb-sr">First Ranger: running and cycling routes for US cities</h1>
     <header class="wb-top">
         <nav class="wb-tabs" aria-label="Panel">
             <button data-tab="cities" aria-selected="true">Cities</button>
@@ -47,21 +47,30 @@
         </nav>
         <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>First</b><span>Ranger</span></a>
         <div class="wb-tools">
-            <button type="button" id="fr-home" class="wb-ico" title="All cities (0)" aria-label="Show all cities"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none"/><path d="M2.400 8h11.200M8 2.400c2 1.700 2.800 3.500 2.800 5.600S10 11.900 8 13.600C6 11.900 5.200 10.100 5.200 8S6 4.100 8 2.400z" fill="none"/></svg></button>
+            <a class="wb-ico fr-me" id="fr-strava" href="https://www.strava.com/athletes/36318587" target="_blank" rel="noopener me" title="Johann on Strava" aria-label="Johann on Strava"><svg class="is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.150-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg></a>
+            <a class="wb-ico fr-me" id="fr-garmin" href="" target="_blank" rel="noopener me" title="Johann on Garmin Connect" aria-label="Johann on Garmin Connect" hidden><svg class="is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200c.700 0 1.200.300 1.600.900l8.100 13.800c.700 1.300 0 2.700-1.500 2.700H3.800c-1.500 0-2.200-1.400-1.500-2.700l8.100-13.800c.400-.600.900-.900 1.600-.900z"/></svg></a>
+            <span class="wb-sep wb-desk"></span>
+            <button type="button" id="fr-home" class="wb-ico" data-fold title="All cities (0)" aria-label="Show all cities"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none"/><path d="M2.400 8h11.200M8 2.400c2 1.700 2.800 3.500 2.800 5.600S10 11.900 8 13.600C6 11.900 5.200 10.100 5.200 8S6 4.100 8 2.400z" fill="none"/></svg></button>
         </div>
     </header>
 
     <main class="wb-main">
         <section class="wb-stage" aria-label="Map">
             <div id="fr-map"></div>
-            <div class="wb-title fr-title" aria-live="polite"><b id="fr-ttl">First Ranger</b><span id="fr-sub">Loading routes</span></div>
+            <div class="wb-title fr-title"><div aria-live="polite"><b id="fr-ttl">First Ranger</b><span id="fr-sub">Loading routes</span></div><span class="wb-seg fr-sport" role="group" aria-label="Sport"><button type="button" class="wb-btn" data-sport="run" aria-pressed="true" title="Running routes (S)"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="10.200" cy="2.700" r="1.500" fill="none"/><path d="M3.500 6.300l2.900-1.500 2.700.700-1.700 3.700 2.500 1.700-.700 3.500M7 9.700l-1.300 2.200-2.900.200M9 6l1.500 1.900 2.300.100" fill="none"/></svg><span>Run</span></button><button type="button" class="wb-btn" data-sport="ride" aria-pressed="false" title="Cycling routes (S)"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.700" cy="10.800" r="2.600" fill="none"/><circle cx="12.300" cy="10.800" r="2.600" fill="none"/><path d="M3.700 10.800l2.400-4.600h4.500l1.700 4.600M6.100 6.200l2 4.600 2.700-4M5 4.700h2M10.600 6.200l-.700-2.200h1.700" fill="none"/></svg><span>Ride</span></button></span></div>
             <div class="fr-tip" id="fr-tip" hidden></div>
+            <div class="fr-over">
+                <label class="fr-sun" id="fr-sun" title="Sun and shadows of today at this hour" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.800" fill="none"/><path d="M8 1.500v1.700M8 12.800v1.700M1.500 8h1.700M12.800 8h1.700M3.400 3.400l1.200 1.200M11.400 11.400l1.200 1.200M3.400 12.600l1.200-1.200M11.400 4.600l1.200-1.200" fill="none"/></svg><span class="wb-sr">Hour of the day</span><input type="range" id="fr-hour" min="6" max="20" step="0.25"><output id="fr-hourout" for="fr-hour"></output></label>
+                <div class="fr-legend" id="fr-legend" aria-label="Colors" hidden></div>
+            </div>
             <div class="wb-views" role="toolbar" aria-label="Map view">
                 <button type="button" id="fr-fit" class="wb-btn" title="Fit the routes to the window (F)">Fit</button>
-                <button type="button" id="fr-3d" class="wb-btn" aria-pressed="false" title="Tilted view with buildings (D)">3D</button>
+                <button type="button" id="fr-3d" class="wb-btn" aria-pressed="false" title="Buildings, hills and shadows (D)">3D</button>
+                <button type="button" id="fr-air" class="wb-btn" aria-pressed="false" title="Aerial photos under the routes (A)">Aerial</button>
                 <button type="button" id="fr-wc" class="wb-btn" aria-pressed="false" title="Drinking water and restrooms near the routes (W)">Water</button>
                 <button type="button" id="fr-fly" class="wb-btn" aria-pressed="false" title="Follow the selected route from start to finish (Space)">Fly</button>
                 <span class="wb-sep"></span>
+                <select id="fr-color" class="wb-select" title="What the route colors show (C)" aria-label="Color the routes by"><option value="route">Color by route</option><option value="grade">Color by grade</option><option value="road">Color by road type</option></select>
                 <span class="wb-seg" id="fr-unit" role="group" aria-label="Units"><button type="button" class="wb-btn" data-unit="km">km</button><button type="button" class="wb-btn" data-unit="mi">mi</button></span>
             </div>
             <div class="fr-strip" id="fr-strip" aria-label="Routes"></div>
@@ -71,7 +80,7 @@
         <aside class="wb-panel" aria-label="Routes and stops">
             <div class="wb-panelbody">
                 <section class="wb-sec" data-wb="cities">
-                    <label class="fr-find"><span class="wb-sr">Find a city or landmark</span><input id="fr-q" type="search" placeholder="City or landmark" autocomplete="off" spellcheck="false"></label>
+                    <div class="fr-find"><label><span class="wb-sr">Find a city or landmark</span><input id="fr-q" type="search" placeholder="City or landmark" autocomplete="off" spellcheck="false"></label><button type="button" id="fr-near" class="wb-ico" aria-pressed="false" title="Nearest city first" aria-label="Sort the cities by distance from me"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 2.500L2.500 7l4.700 1.800L9 13.500z" fill="none"/></svg></button></div>
                     <div id="fr-cities"></div>
                 </section>
                 <section class="wb-sec" data-wb="routes"><div id="fr-routes"></div></section>
@@ -90,6 +99,7 @@
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous" defer></script>
 <script src="../qr-studio/qrcode.js" defer></script>
 <script src="js/geo.js" defer></script>
+<script src="js/sky.js" defer></script>
 <script src="js/style.js" defer></script>
 <script src="../../assets/js/theme-toggle.js" defer></script>
 <script src="../shared/workbench.js" defer></script>
