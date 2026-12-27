@@ -11,7 +11,7 @@
     <title>First Ranger | Running and cycling routes for US cities</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Scenic runs of 5 to 21 km and road rides of 18 to 127 km in 21 US cities, on a 3D map with elevation, climbs, Strava segments and GPX files.">
+    <meta name="description" content="Scenic runs of 5 to 21 km and road rides of 18 to 127 km in 50 US cities, on a 3D map with elevation, climbs, Strava segments and GPX files.">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
 
     <!-- Social Sharing: Open Graph -->
@@ -65,12 +65,13 @@
             </div>
             <div class="wb-views" role="toolbar" aria-label="Map view">
                 <button type="button" id="fr-fit" class="wb-btn" title="Fit the routes to the window (F)">Fit</button>
-                <button type="button" id="fr-3d" class="wb-btn" aria-pressed="false" title="Buildings, hills and shadows (D)">3D</button>
+                <button type="button" id="fr-3d" class="wb-btn" aria-pressed="false" title="Buildings, hills and shadows (D)" disabled>3D</button>
                 <button type="button" id="fr-air" class="wb-btn" aria-pressed="false" title="Aerial photos under the routes (A)">Aerial</button>
-                <button type="button" id="fr-wc" class="wb-btn" aria-pressed="false" title="Drinking water and restrooms near the routes (W)">Water</button>
-                <button type="button" id="fr-fly" class="wb-btn" aria-pressed="false" title="Follow the selected route from start to finish (Space)">Fly</button>
+                <button type="button" id="fr-wc" class="wb-btn" aria-pressed="false" title="Drinking water and restrooms near the routes (W)" disabled>Water</button>
+                <button type="button" id="fr-fly" class="wb-btn" aria-pressed="false" title="Follow the selected route from start to finish (Space)" disabled>Fly</button>
+                <button type="button" id="fr-rate" class="wb-btn" title="Flight speed" aria-label="Flight speed 1 times" hidden>1×</button>
                 <span class="wb-sep"></span>
-                <select id="fr-color" class="wb-select" title="What the route colors show (C)" aria-label="Color the routes by"><option value="route">Color by route</option><option value="grade">Color by grade</option><option value="road">Color by road type</option></select>
+                <select id="fr-color" class="wb-select" title="What the route colors show (C)" aria-label="Color the routes by" disabled><option value="route">Color by route</option><option value="grade">Color by grade</option><option value="road">Color by road type</option></select>
                 <span class="wb-seg" id="fr-unit" role="group" aria-label="Units"><button type="button" class="wb-btn" data-unit="km">km</button><button type="button" class="wb-btn" data-unit="mi">mi</button></span>
             </div>
             <div class="fr-strip" id="fr-strip" aria-label="Routes"></div>

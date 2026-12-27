@@ -92,7 +92,8 @@ for (const dir of ['data', path.join('data', 'ride'), 'gpx']) {
 }
 for (const [f, s] of out) {
   const p = path.join(HERE, f);
-  if (!check) writeFileSync(p, s); else if (!existsSync(p) || readFileSync(p, 'utf8').replace(/\r\n/g, '\n') !== s) { bad++; console.error('differs', f); }
+  if (existsSync(p) && readFileSync(p, 'utf8').replace(/\r\n/g, '\n') === s) continue;
+  bad++; if (check) console.error('differs', f); else writeFileSync(p, s);
 }
-console.log(Object.entries(sets).map(([k, c]) => `${k}: ${c.length} cities, ${c.reduce((s, v) => s + v.routes.length, 0)} routes`).join('; ') + `; ${out.size} files` + (check ? (bad ? `, ${bad} out of date` : ', all current') : ' written'));
+console.log(Object.entries(sets).map(([k, c]) => `${k}: ${c.length} cities, ${c.reduce((s, v) => s + v.routes.length, 0)} routes`).join('; ') + `; ${out.size} files` + (check ? (bad ? `, ${bad} out of date` : ', all current') : `, ${bad} written`));
 process.exitCode = bad ? 1 : 0;

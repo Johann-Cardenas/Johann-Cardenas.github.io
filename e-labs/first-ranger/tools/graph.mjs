@@ -25,9 +25,13 @@ function rate(t, mode, signed) {
   if (SOFT.test(t.surface || '') || (h === 'track' && !t.surface)) c *= 4; else if (FIRM.test(t.surface || '')) c *= 1.7; else if (/cobble|^sett$/.test(t.surface || '')) c *= 1.8;
   return signed ? c * 0.72 : c;
 }
-export async function graph(via, get, mode, wide) {
-  const p = via.filter(Array.isArray), line = p.map((v) => v[0].toFixed(4) + ',' + v[1].toFixed(4)).join(','), ride = mode === 'ride', box = [0, 1].map((i) => Math.min(...p.map((v) => v[i])) - (wide ? 0.03 : 0.012)).concat([0, 1].map((i) => Math.max(...p.map((v) => v[i])) + (wide ? 0.03 : 0.012))).map((v) => v.toFixed(3)).join(',');
-  const where = `(around:${wide || (ride ? 900 : mode === 'run' ? 800 : 1100)},${line})`;
+/** `join`: gates and plazas the map shows without a way through, as [lat, lon, lat, lon] of the two way ends. */
+export async function graph(via, get, mode, wide, join = []) {
+  // how far from the straight line between waypoints to look: further when they lie far apart, because trails follow rivers
+  const p = via.filter(Array.isArray), leg = Math.max(...p.slice(1).map((v, i) => Math.hypot((v[0] - p[i][0]) * M, (v[1] - p[i][1]) * M * Math.cos(v[0] * Math.PI / 180))));
+  const reach = wide || (mode === 'ride' ? Math.min(2200, Math.max(900, Math.round(leg * 0.0024) * 100)) : mode === 'run' ? Math.min(1400, Math.max(800, Math.round(leg * 0.0025) * 100)) : 1100), pad = wide ? 0.03 : Math.max(0.012, reach / 75000);
+  const line = p.map((v) => v[0].toFixed(4) + ',' + v[1].toFixed(4)).join(','), ride = mode === 'ride', box = [0, 1].map((i) => Math.min(...p.map((v) => v[i])) - pad).concat([0, 1].map((i) => Math.max(...p.map((v) => v[i])) + pad)).map((v) => v.toFixed(3)).join(',');
+  const where = `(around:${reach},${line})`;
   const q = ride ? `[out:json][timeout:90][maxsize:400000000];(way[highway][highway!~"^(motorway|motorway_link|trunk|trunk_link|footway|proposed|construction|platform|corridor|elevator|steps|raceway)$"]${where};way[highway~"^(motorway|trunk)$"][bicycle=designated]${where};way[highway=footway][footway!=sidewalk]${where};way[highway=footway][bicycle~"yes|designated"]${where};)->.w;.w out geom qt;rel[route=bicycle](${box});way(r)${where};out ids qt;`
     : `[out:json][timeout:60];way[highway]${where};out geom qt;`;
   const d = JSON.parse(await get(OVERPASS, 'data=' + encodeURIComponent(q), (s) => s.startsWith('{') && !/"remark": "runtime error/.test(s)));
@@ -48,6 +52,7 @@ export async function graph(via, get, mode, wide) {
       }
     }
   }
+  for (const [a, b, c, d] of join) { const by = (x, y) => la.reduce((m, v, i) => { const l = Math.hypot((v - x) * M, (lo[i] - y) * kx); return l < m[0] ? [l, i] : m; }, [30, -1])[1], u = by(a, b), v = by(c, d), k = text.push('highway=footway') - 1; if (u < 0 || v < 0) throw new Error(`join: no way end near ${u < 0 ? [a, b] : [c, d]}`); for (const [x, y] of [[u, v], [v, u]]) { F.push(x); T.push(y); L.push(len(u, v)); C.push(1); W.push(k); } }
   const N = la.length, E = F.length, head = new Int32Array(N + 1), out = new Int32Array(E);
   for (const f of F) head[f + 1]++; for (let i = 0; i < N; i++) head[i + 1] += head[i]; { const at = head.slice(); F.forEach((f, e) => { out[at[f]++] = e; }); }
   const dir = F.map((f, e) => Math.atan2((la[T[e]] - la[f]) * M, (lo[T[e]] - lo[f]) * kx));

@@ -7,21 +7,21 @@ and the turned direction: `#washington-dc/monuments`, `#ride/chicago/montrose`, 
 
 | Tab | What it shows |
 |---|---|
-| Cities | The US map, and a search over cities, routes and landmarks |
+| Cities | The US map, the cities by region, and a search over cities, routes and landmarks |
 | Routes | The city's routes by color; distance, climb, steepest part, time at your pace, traffic, paved share, direction, climbs, Strava segments, weather |
 | Stops | Landmarks in order, with the height profile |
 | Export | GPX per route in the chosen direction, the import steps, and a QR code to open the route on a phone |
 
-On the map: `Fly` follows the route; `3D` raises the terrain and the buildings, with shadows for the time of day and
+On the map: `Fly` follows a small runner, or a rider on the owner's Cannondale Synapse, along the route at 1×, 2× or 4×; `3D` raises the terrain and the buildings, with shadows for the time of day and
 the route's landmark buildings in its color; `Water` shows fountains and restrooms; aerial photos; the line can be
 colored by slope or by type of road.
 
 ## Files
 
 ```
-tools/plan.mjs             the courses added since 2026-12-25: via points, stops, texts   ← edit here
+tools/plan.mjs, plan/      the courses added since 2026-12-25: via points, stops, texts   ← edit here
 tools/route.mjs            plan → routed lines with road types and heights, in tools/source/
-tools/graph.mjs, net.mjs   the router (OpenStreetMap ways, three modes) and its cached downloads
+tools/graph.mjs, net.mjs   the router (OpenStreetMap ways, three modes) and its cached downloads from three servers
 tools/ground.mjs, reground.mjs   10 m ground heights, bridges drawn straight
 tools/segments.mjs         places Strava segments on the courses → tools/source/_segments.json
 tools/source/              run cities, ride/ cities, _order, _segments, _strava
@@ -33,16 +33,22 @@ js/geo.js                  distances, line format, heights, climbs, directions, 
 js/sky.js                  sun position and building shadows
 js/style.js                light and dark base map
 js/app.js                  the app
+js/avatar.js               the runner and the rider of the fly-along (Three.js, loaded with the first flight)
+tools/avatar/              shapes both and bakes them with the bicycle into assets/avatar/*.bin.gz
 ```
 
 ```bash
 node e-labs/first-ranger/tools/route.mjs ride chicago   # after editing plan.mjs; needs the internet
 node e-labs/first-ranger/tools/build.mjs                # after editing or routing
-node --test e-labs/first-ranger/tests/data.test.mjs
+node --test e-labs/first-ranger/tests/data.test.mjs e-labs/first-ranger/tests/avatar.test.mjs
+node e-labs/first-ranger/tools/avatar/bake.mjs          # after editing tools/avatar/ or the Road Bike Project's geometry
 ```
 
-**Adding a city or a route.** Add it to `plan.mjs`, list a new city in `tools/source/_order.json`, run `route.mjs`,
-read what it prints (busy roads, unpaved parts, turn-backs) and build. The first 81 runs were drawn before `plan.mjs`;
+**Adding a city or a route.** Add it to `plan.mjs` or to a file in `plan/` (`kit.mjs` there explains the short form), list a new city in `tools/source/_order.json`, run `route.mjs`,
+read what it prints (busy roads, unpaved parts, turn-backs) and build. The router looks for ways 0.8 to 2.2 km around the
+line between two waypoints, further when they lie far apart. A trail that bends away from it needs a waypoint on the
+trail, and a short spur in the result means that a waypoint lies beside it. When a map-data server is down, `FR_MIRROR=1`
+or `2` starts with another one. The first 81 runs were drawn before `plan.mjs`;
 edit those in `tools/source/<city>.json`. The tests want 5 to 21.2 km for runs and 17.5 to 130 km for rides, a finish at
 the start, stops within reach of the line, at least 30 % of the longer of any two routes of a city on its own ground,
 and for rides no motorway or trunk road and at most 11 % on busy roads.
@@ -57,6 +63,14 @@ and for rides no motorway or trunk road and at most 11 % on busy roads.
   with the kilometre where each starts and ends. `_segments.json` adds those that run the other way round.
   Left out: segments the course only partly follows, and on rides those down hills of 3 % and more (safety).
   Do not commit activity tracks.
+
+## The figures of the fly-along
+
+- `body.js` shapes a runner and a rider (helmet, glasses, jersey, bibs, shoes) as one smooth skin over 13 bones and works out
+  24 poses of a stride and 36 of a pedal turn. `bake.js` takes the bicycle from `road-bike/js/geo` and thins it out.
+- The figure stands on a small transparent canvas in a map marker, is drawn from the side the map is seen from, and its jersey
+  takes the route's color. It is larger than life: the ring under it marks the exact place.
+- With reduced motion the camera stays still and the figure moves along the line.
 
 ## Sources and limits
 

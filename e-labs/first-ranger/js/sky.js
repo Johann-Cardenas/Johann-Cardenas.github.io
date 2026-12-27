@@ -21,9 +21,10 @@
       alt: Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(H)) / RAD
     };
   }
+  var zones = {}; // one formatter per zone: making them is slow
   /** Milliseconds a time zone is ahead of UTC at a moment. */
   function ahead(date, zone) {
-    var p = {}; new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(date).forEach(function (x) { p[x.type] = +x.value; });
+    var p = {}; (zones[zone] || (zones[zone] = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }))).formatToParts(date).forEach(function (x) { p[x.type] = +x.value; });
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(date / 6e4) * 6e4;
   }
   /** Today in a city at a local clock time, in hours. */

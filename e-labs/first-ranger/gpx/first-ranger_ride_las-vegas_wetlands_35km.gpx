@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="First Ranger, johanncardenas.com" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
-<metadata><name>Wetlands Park Loop, Las Vegas</name><desc>Desert marsh, birds and mountains on car-free paths</desc><link href="https://www.johanncardenas.com/e-labs/first-ranger/#ride/las-vegas/wetlands"><text>First Ranger</text></link><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright></metadata>
+<metadata><name>Wetlands Park Trail, Las Vegas</name><desc>Desert marsh, birds and mountains on car-free paths</desc><link href="https://www.johanncardenas.com/e-labs/first-ranger/#ride/las-vegas/wetlands"><text>First Ranger</text></link><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright></metadata>
 <wpt lat="36.10100" lon="-115.02300"><name>Clark County Wetlands Park</name><desc>km 0.0. Nature center with water and restrooms</desc></wpt>
 <wpt lat="36.09530" lon="-115.00860"><name>Las Vegas Wash</name><desc>km 4.2. Weirs and herons</desc></wpt>
 <wpt lat="36.08500" lon="-114.98500"><name>South Loop bridge</name><desc>km 10.6. Link to the southern trails</desc></wpt>
 <wpt lat="36.10100" lon="-114.94550"><name>Rainbow Gardens view</name><desc>km 17.3. Striped hills to the north</desc></wpt>
-<trk><name>Wetlands Park Loop, Las Vegas</name><type>cycling</type><trkseg>
+<trk><name>Wetlands Park Trail, Las Vegas</name><type>cycling</type><trkseg>
 <trkpt lat="36.10106" lon="-115.02279"><ele>496.7</ele></trkpt>
 <trkpt lat="36.10113" lon="-115.02284"><ele>496.7</ele></trkpt>
 <trkpt lat="36.10118" lon="-115.02291"><ele>496.7</ele></trkpt>

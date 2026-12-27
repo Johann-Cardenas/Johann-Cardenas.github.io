@@ -2,9 +2,15 @@
 //   via     points the course must pass [lat, lon]; a third value 1 keeps a turn-back there
 //   reverse the same, for the other way round, when turning `via` round does not work
 //   stops   landmarks, [lat, lon], within 200 m of the line; the first one is the start
+//   join    gates the map draws without a way through, [lat, lon, lat, lon] of the two ends; for a place known to be open
 // Order of priorities (owner): safety first (paths, lanes and quiet streets, never an interstate or an
 // expressway), then scenery, then a start that is easy to reach and to recognize.
 // Easy is 20 to 25 km, medium 30 to 50 km; long ones (over 53 km) come from the owner’s own rides. Roads are paved unless the note says so.
+// Cities added on 2026-12-26 are in plan/, in a shorter form; the end of this file joins them.
+import { RIDE as MORE } from './plan/rides.mjs';
+import { CITIES as SOUTH } from './plan/south.mjs';
+import { CITIES as NORTH } from './plan/north.mjs';
+import { CITIES as WEST } from './plan/west.mjs';
 const S = (n, lat, lon, b) => ({ n, ll: [lat, lon], ...(b ? { b } : {}) });
 
 export const RIDE = [
@@ -152,7 +158,7 @@ export const RIDE = [
       stops: [S('Midland Drive trailhead', 38.983, -94.816, 'Next to Shawnee Mission Park'), S('Shawnee', 39.015, -94.817, 'Bluffs over the creek'), S('Nelson Island', 39.0436, -94.8176, 'North end, near the Kansas River'), S('Lenexa', 38.9594, -94.8164, 'Back through the woods, going south'), S('Olathe', 38.9418, -94.8281, 'South turnaround')] },
   ] },
   { id: 'las-vegas', name: 'Las Vegas', st: 'NV', hub: 'Bellagio Fountains', terrain: 'steep', routes: [
-    { id: 'wetlands', n: 'Wetlands Park Loop', t: 'Desert marsh, birds and mountains on car-free paths', best: 'October to April, or sunrise', note: 'No shade: over 40 °C in summer. Carry two bottles.', get: 'By car: free lot at the Nature Center',
+    { id: 'wetlands', n: 'Wetlands Park Trail', t: 'Desert marsh, birds and mountains on car-free paths', best: 'October to April, or sunrise', note: 'No shade: over 40 °C in summer. Carry two bottles.', get: 'By car: free lot at the Nature Center',
       via: [[36.1010, -115.0230], [36.0850, -114.9850], [36.1010, -114.9450], [36.0850, -114.9850], [36.1010, -115.0230]],
       stops: [S('Clark County Wetlands Park', 36.101, -115.023, 'Nature center with water and restrooms'), S('Las Vegas Wash', 36.0953, -115.0086, 'Weirs and herons'), S('South Loop bridge', 36.085, -114.985, 'Link to the southern trails'), S('Rainbow Gardens view', 36.101, -114.9455, 'Striped hills to the north')] },
     { id: 'red-rock', n: 'Red Rock Canyon Loop', t: 'The scenic loop under the red sandstone cliffs', best: 'October to April, right after the gate opens', note: 'The loop road is one way: once in, you finish it. 300 m climb, no water after the visitor center, small entry fee.', get: 'Free parking at Downtown Summerlin', wide: 2600,
@@ -260,3 +266,6 @@ export const RUN = [
       stops: [S('Sparks Marina Park', 39.5343, -119.7318, 'Lake in an old gravel pit, with a beach'), S('North beach', 39.5365, -119.7305, 'Water and restrooms'), S('East shore', 39.532, -119.7242, 'View to the Sierra')] },
   ] },
 ];
+
+for (const { run, ride, ...city } of [...SOUTH, ...NORTH, ...WEST]) { if (run) RUN.push({ ...city, routes: run }); if (ride) RIDE.push({ ...city, routes: ride }); }
+RIDE.push(...MORE);

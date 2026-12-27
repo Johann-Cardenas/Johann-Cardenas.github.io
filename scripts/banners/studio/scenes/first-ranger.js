@@ -36,10 +36,13 @@ export async function build({ scene, camera }) {
   }
   const white = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .4 }), ink = new T.MeshStandardMaterial({ color: 0x17212b, roughness: .5 });
   for (const s of main.r.stops) { const q = at([s.ll[1], s.ll[0]]), o = new T.Group(), pole = new T.Mesh(new T.CylinderGeometry(4, 4, 150, 10), ink), ball = new T.Mesh(new T.SphereGeometry(30, 28, 20), ink), dot = new T.Mesh(new T.SphereGeometry(13, 20, 14), white); pole.position.y = 75; ball.position.y = 165; dot.position.set(6, 180, 24); o.add(pole, ball, dot); o.position.set(q[0], S, -q[1]); o.traverse((m) => { m.castShadow = true; }); if (!/Washington Monument/.test(s.n)) scene.add(o); }
-  const runner = new T.Mesh(new T.SphereGeometry(38, 32, 24), white), ring = new T.Mesh(new T.TorusGeometry(46, 13, 16, 40), new T.MeshStandardMaterial({ color: COLOR[LOOK], roughness: .4 })); ring.rotation.x = Math.PI / 2; for (const m of [runner, ring]) { m.castShadow = true; scene.add(m); }
+  // the runner of the app's fly-along, far larger than life, on a ring that marks the place
+  const { runner } = await import(APP + 'js/avatar.js'), man = await runner(COLOR[LOOK]), who = new T.Group(), ring = new T.Mesh(new T.TorusGeometry(100, 11, 16, 60).rotateX(Math.PI / 2), white), disc = new T.Mesh(new T.CylinderGeometry(95, 95, 6, 60), new T.MeshStandardMaterial({ color: COLOR[LOOK], roughness: .45 }));
+  man.mesh.scale.setScalar(255); who.add(man.mesh, ring, disc); man.mesh.position.y = 6; for (const m of [man.mesh, ring, disc]) m.castShadow = true; scene.add(who);
+  const at_ = (f) => { const n = main.pts.length - 1, k = Math.max(0, Math.min(n, f)), i = Math.min(n - 1, Math.floor(k)); return main.pts[i].clone().lerp(main.pts[i + 1], k - i); };
   return { update(t) {
-    const f = ((t + .47) % 1) * (main.pts.length - 1), i = Math.floor(f), v = main.pts[i].clone().lerp(main.pts[Math.min(i + 1, main.pts.length - 1)], f - i);
-    runner.position.set(v.x, S + 58, v.z); ring.position.set(v.x, S + 40, v.z);
+    const f = ((t + .47) % 1) * (main.pts.length - 1), v = at_(f), a = at_(f - 5), b = at_(f + 5);
+    who.position.set(v.x, S + 38, v.z); who.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x); man.pose(t * 6);
     place(camera, { az: -.42 + .07 * Math.sin(TAU * t), ph: .86, r: 8050, at: [0, 0, 60], shift: [190, 42] });
   } };
 }

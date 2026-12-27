@@ -163,8 +163,8 @@
     map.addLayer({ id: 'k-txt', type: 'symbol', source: 'ticks', minzoom: 10.5, layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, -1.05], 'text-padding': 1 }, paint: { 'text-color': S.route ? color(S.route.i) : '#000', 'text-halo-color': halo, 'text-halo-width': 2 } });
     map.addLayer({ id: 'k-dot', type: 'circle', source: 'ticks', minzoom: 10.5, paint: { 'circle-radius': 2.6, 'circle-color': halo, 'circle-stroke-width': 1.2, 'circle-stroke-color': S.route ? color(S.route.i) : '#000' } });
     map.addLayer({ id: 'c-dot', type: 'circle', source: 'dots', maxzoom: 8, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, ['case', ['boolean', ['feature-state', 'hot'], false], 9, 7], 3.3, ['case', ['boolean', ['feature-state', 'hot'], false], 13, 10]], 'circle-color': dark() ? '#22d3d1' : '#0b7675', 'circle-stroke-color': halo, 'circle-stroke-width': 2.5 } });
-    map.addLayer({ id: 'c-num', type: 'symbol', source: 'dots', maxzoom: 8, layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 2, 8.5, 3.3, 11], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': dark() ? '#06201f' : '#fff' } });
-    map.addLayer({ id: 'c-txt', type: 'symbol', source: 'dots', maxzoom: 8, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 2, 11, 3.3, 12.5], 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.15, 'text-justify': 'auto', 'text-max-width': 9 }, paint: { 'text-color': c.ink, 'text-halo-color': c.halo, 'text-halo-width': 1.8 } });
+    map.addLayer({ id: 'c-txt', type: 'symbol', source: 'dots', maxzoom: 8, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 2, 11, 3.3, 12.5], 'symbol-sort-key': ['-', 0, ['get', 'n']], 'text-variable-anchor': ['left', 'right', 'top', 'bottom', 'top-left', 'bottom-left', 'top-right', 'bottom-right'], 'text-radial-offset': 1.15, 'text-justify': 'auto', 'text-max-width': 9 }, paint: { 'text-color': c.ink, 'text-halo-color': c.halo, 'text-halo-width': 1.8 } });
+    map.addLayer({ id: 'c-num', type: 'symbol', source: 'dots', maxzoom: 8, layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 2, 8.5, 3.3, 11], 'text-allow-overlap': true, 'text-padding': 5 }, paint: { 'text-color': dark() ? '#06201f' : '#fff' } }); // above the names, so they are placed around the dots
     tiltLayers();
   }
   /* 3D: buildings, and the ground from open terrain tiles, loaded only when asked for */
@@ -215,9 +215,11 @@
   /* the sun of today at the chosen hour lights the walls; the shadows are painted on a canvas under the routes */
   var shade = null, cast = '';
   function zone() { return S.city && S.city.tz || 'America/Chicago'; }
+  var light = {};
   function hours() { // sunrise and sunset, to the quarter hour
+    if (light[S.city.id]) return light[S.city.id];
     var c = S.city.c, up = 24, down = 0; for (var h = 3; h < 23; h += 0.25) if (K.sun(K.clock(zone(), h), c[1], c[0]).alt > 0) { up = Math.min(up, h); down = Math.max(down, h); }
-    return [up, down];
+    return (light[S.city.id] = [up, down]);
   }
   function sunHour() { if (S.sun != null) return S.sun; var h = hours(), n = K.hourNow(zone()); return n > h[0] + 0.5 && n < h[1] - 0.5 ? n : h[1] - 2.5; }
   function sunNow() { return K.sun(K.clock(zone(), sunHour()), S.city.c[1], S.city.c[0]); }
@@ -270,14 +272,14 @@
         b.type = 'button'; b.className = 'fr-pin' + (k ? '' : ' is-start'); b.style.setProperty('--c', color(S.route.i));
         b.textContent = k + 1; b.title = s.n; b.setAttribute('aria-label', 'Stop ' + (k + 1) + ', ' + s.n);
         b.addEventListener('click', function (e) { e.stopPropagation(); toStop(k, true); });
-        markers.push(new maplibregl.Marker({ element: b }).setLngLat([s.ll[1], s.ll[0]]).addTo(map));
+        markers.push(calmPin(new maplibregl.Marker({ element: b })).setLngLat([s.ll[1], s.ll[0]]).addTo(map));
       });
       return;
     }
     var seen = {};
     shown().forEach(function (r) { var s = r.stops[0]; if (!s || seen[s.n]) return; seen[s.n] = 1;
       var d = document.createElement('div'); d.className = 'fr-start'; d.innerHTML = '<i></i><span>' + esc(r.drive ? r.name + ', ' + r.drive + ' min' : s.n) + '</span>';
-      markers.push(new maplibregl.Marker({ element: d, anchor: 'left', offset: [-7, 0] }).setLngLat(r.t.xy[0]).addTo(map)); });
+      markers.push(calmPin(new maplibregl.Marker({ element: d, anchor: 'left', offset: [-7, 0] })).setLngLat(r.t.xy[0]).addTo(map)); });
   }
   function pad() {
     if (WB.handheld() && !S.city) return { top: 60, right: 46, bottom: 40, left: 26 };
@@ -291,7 +293,7 @@
     map.fitBounds([[b[0], b[1]], [b[2], b[3]]], opt);
   }
   function fit(o) {
-    if (!S.city) return move([-124.5, 25.2, -68.5, 48.8], o);
+    if (!S.city) return move([-126.8, 25.2, -68.5, 48.8], o);
     var pts = [];
     var list = shown(), town = list.filter(function (r) { return !r.drive; });
     (S.route ? [S.route] : S.far || !town.length ? list : town).forEach(function (r) { pts = pts.concat(r.t.xy); });
@@ -301,13 +303,15 @@
   function start() {
     if (!window.maplibregl) return fail('The map library did not load. Routes and GPX files still work.');
     try {
-      map = new maplibregl.Map({ container: 'fr-map', style: window.FRStyle.make(dark()), bounds: [[-124.5, 25.2], [-68.5, 48.8]], fitBoundsOptions: { padding: 40 }, attributionControl: false, minZoom: 1, maxZoom: 18, dragRotate: true, cooperativeGestures: false });
+      map = new maplibregl.Map({ container: 'fr-map', style: window.FRStyle.make(dark()), bounds: [[-126.8, 25.2], [-68.5, 48.8]], fitBoundsOptions: { padding: 40 }, attributionControl: false, minZoom: 1, maxZoom: 18, dragRotate: true, cooperativeGestures: false });
     } catch (e) { map = null; return fail('This browser cannot draw the map (WebGL is off). Routes and GPX files still work.'); }
     window.FirstRanger.map = map;
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
     if (navigator.geolocation) map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true, fitBoundsOptions: { maxZoom: 14 } }), 'top-left');
-    map.addControl(new maplibregl.ScaleControl({ maxWidth: 90, unit: S.unit === 'mi' ? 'imperial' : 'metric' }), 'bottom-left');
+    var bar = new maplibregl.ScaleControl({ maxWidth: 90, unit: S.unit === 'mi' ? 'imperial' : 'metric' }), length = bar._onMove, read = 0;
+    if (length) bar._onMove = function () { if (!S.fly || performance.now() - read > 1000) { read = performance.now(); length(); } }; // it reads the depth buffer too
+    map.addControl(bar, 'bottom-left');
     map.on('idle', shadows);
     map.on('style.load', function () { ready = true; cast = ''; overlay(); repaint(); });
     map.once('load', function () { document.body.dataset.map = 'on'; });
@@ -338,7 +342,7 @@
       if (f && !map.queryRenderedFeatures(p, { layers: ['r-hit'] }).some(function (x) { return S.route && x.properties.i === S.route.i; })) go(S.city.id, S.city.routes[f.properties.i].id);
     });
     ['dragstart', 'wheel', 'touchstart'].forEach(function (n) { map.on(n, function () { if (S.fly) flyStop(); }); });
-    new MutationObserver(function () { if (!map) return; ready = false; map.setStyle(window.FRStyle.make(dark()), { diff: false }); render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(function () { if (!map) return; if (ready) map.setTerrain(null); ready = false; /* the map cannot draw the ground between two styles; overlay() raises it again */ map.setStyle(window.FRStyle.make(dark()), { diff: false }); render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     var ro = new ResizeObserver(function () { map.resize(); }); ro.observe($('#fr-map'));
   }
   var warm = null;
@@ -349,43 +353,65 @@
   function fail(t) { var p = $('#fr-fail'); p.textContent = t; p.hidden = false; }
   function status(t) { $('#fr-status').textContent = t || ''; }
 
+  /* with terrain every marker reads the depth buffer as the map moves, which costs a third of the frames of a flight */
+  function calmPin(m) { var u = m._updateOpacity; if (u) m._updateOpacity = function (now) { if (!S.fly) return u.call(m, now); m._element.style.opacity = '1'; }; return m; }
+
   /* ---------- a point running along the selected route ---------- */
   function cursor(d) {
     charts.forEach(function (f) { f(d); });
     if (!map) return;
     if (d == null || !S.route) { if (runner) { runner.remove(); runner = null; } return; }
-    if (!runner) { var e = document.createElement('div'); e.className = 'fr-run'; runner = new maplibregl.Marker({ element: e }).setLngLat(G.at(S.route.t, d)).addTo(map); }
+    if (!runner) { var e = document.createElement('div'); e.className = 'fr-run'; runner = calmPin(new maplibregl.Marker({ element: e })).setLngLat(G.at(S.route.t, d)).addTo(map); }
     runner.getElement().style.setProperty('--c', color(S.route.i));
     runner.setLngLat(G.at(S.route.t, d));
   }
+  /* the figure of the flight: a runner, or a rider on the Synapse (js/avatar.js, loaded with the first flight) */
+  var figures = {}, rate = 1, RATES = [1, 2, 4];
+  function figure() {
+    var k = S.sport; if (figures[k]) return figures[k];
+    return (figures[k] = import('./avatar.js').then(function (m) { return m.create({ ride: k === 'ride' }); }).catch(function () { figures[k] = null; return null; })); // without it the point flies
+  }
+  function setRate(v) { rate = v; $('#fr-rate').textContent = v + '×'; $('#fr-rate').setAttribute('aria-label', 'Flight speed ' + v + ' times'); }
   function fly() {
     if (S.fly) return flyStop();
     if (!map || !S.city) return;
-    if (!S.route) { var r = shown()[0] || S.city.routes[0]; go(S.city.id, r.id); setTimeout(fly, calm.matches ? 50 : 1300); return; }
+    if (!S.route) { var r = shown()[0] || S.city.routes[0]; go(S.city.id, r.id); figure(); setTimeout(fly, calm.matches ? 50 : 1300); return; }
     if (WB.handheld()) WB.sheet('');
-    var t = S.route.t, ms = Math.max(20, Math.min(ride() ? 80 : 48, t.len / 1000 * (ride() ? 1.8 : 2.6))) * 1000, t0 = null, said = -1;
-    var brg = G.bearing(G.at(t, 0), G.at(t, 250)), run = ++flyId; S.fly = run;
-    $('#fr-fly').textContent = 'Stop'; $('#fr-fly').setAttribute('aria-pressed', 'true');
-    var c0 = calm.matches; lent = !c0 && !S.tilt; if (lent) tilt(true);
-    if (!c0) map.easeTo({ center: G.at(t, 0), zoom: 15.6, pitch: 60, bearing: brg, duration: 1200, padding: { top: 0, right: 0, bottom: 0, left: 0 }, essential: true });
-    setTimeout(function () {
-      function step(now) {
-        if (S.fly !== run) return;
-        if (t0 == null) t0 = now;
-        var d = Math.min(1, (now - t0) / ms) * t.len, p = G.at(t, d);
-        cursor(d); set('done', fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: G.upTo(t, Math.max(1, d)) } }]));
-        if (!c0) { var want = G.bearing(p, G.at(t, Math.min(t.len, d + 260))), turn = ((want - brg + 540) % 360) - 180; if (t.len - d > 60) brg += turn * 0.022; map.jumpTo({ center: p, bearing: brg }); }
-        var k = -1; S.route.stops.forEach(function (s, i) { if (s.km * 1000 <= d + 40) k = i; });
-        if (k !== said) { said = k; mark(k); var s = S.route.stops[k]; if (s) sub(num(s.km) + ' · ' + s.n); }
-        if (d < t.len) requestAnimationFrame(step); else setTimeout(function () { if (S.fly === run) flyStop(true); }, 900);
-      }
-      requestAnimationFrame(step);
-    }, c0 ? 0 : 1250);
+    var t = S.route.t, z = S.route.z, km = t.len / 1000, ms = 1000 * (ride() ? Math.max(30, Math.min(150, km * 3)) : Math.max(25, Math.min(75, km * 4.5)));
+    var c0 = calm.matches, side = ride() ? 32 : 26, near = 60, run = ++flyId, d = 0, was = null, said = -1, man = null, pin = null, face = null, brg; S.fly = run; // `side`: the camera follows from behind and to the right
+    var way = function (d) { return G.bearing(G.at(t, Math.max(0, d - near / 2)), G.at(t, Math.min(t.len, d + near))); }, turn = function (a, b) { return ((b - a + 540) % 360) - 180; }, slope = function (d) { var a = Math.max(0, d - 90), b = Math.min(t.len, d + 90); return (G.height(z, t.len, b) - G.height(z, t.len, a)) / Math.max(1, b - a); };
+    brg = G.bearing(G.at(t, 0), G.at(t, 250)) - side;
+    $('#fr-fly').textContent = 'Stop'; $('#fr-fly').setAttribute('aria-pressed', 'true'); $('#fr-rate').hidden = false;
+    lent = !c0 && !S.tilt; if (lent) tilt(true);
+    if (!c0) map.easeTo({ center: G.at(t, 0), zoom: 16.1, pitch: 60, bearing: brg, duration: 1200, padding: { top: 0, right: 0, bottom: 0, left: 0 }, essential: true });
+    function stand(f) { // the figure takes the place of the point
+      if (!f || S.fly !== run) return;
+      cursor(null); man = f; f.paint(color(S.route.i)); f.canvas.className = 'fr-man'; f.canvas.setAttribute('aria-hidden', 'true');
+      pin = flown = calmPin(new maplibregl.Marker({ element: f.canvas, offset: [0, -(f.base - 0.5) * f.size], subpixelPositioning: true })).setLngLat(G.at(t, d)).addTo(map); pose(0, true);
+    }
+    function pose(dt, still) {
+      var h = way(d), by = face == null ? 0 : turn(face, h) * (1 - Math.exp(-dt * 7)); face = face == null ? h : face + by;
+      man.draw({ heading: face, bearing: map.getBearing(), pitch: map.getPitch(), slope: slope(d), bend: dt ? by / dt : 0, dt: dt, still: still || c0, sun: S.tilt ? sunNow() : null, dark: dark() }); pin.setLngLat(G.at(t, d));
+    }
+    function step(now) {
+      if (S.fly !== run) return;
+      var dt = was == null ? 0 : Math.min(0.25, (now - was) / 1000); was = now; d = Math.min(t.len, d + t.len / ms * 1000 * dt * rate); var p = G.at(t, d);
+      if (man) charts.forEach(function (f) { f(d); }); else cursor(d);
+      set('done', fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: G.upTo(t, Math.max(1, d)) } }]));
+      if (!c0) { if (t.len - d > 60) brg += turn(brg, G.bearing(p, G.at(t, Math.min(t.len, d + 260))) - side) * (1 - Math.exp(-dt * 1.3 * Math.sqrt(rate))); map.jumpTo({ center: p, bearing: brg }); }
+      if (man) pose(dt, d >= t.len);
+      var k = -1; S.route.stops.forEach(function (s, i) { if (s.km * 1000 <= d + 40) k = i; });
+      if (k !== said) { said = k; mark(k); var s = S.route.stops[k]; if (s) sub(num(s.km) + ' · ' + s.n); }
+      if (d < t.len) requestAnimationFrame(step); else setTimeout(function () { if (S.fly === run) flyStop(true); }, 1400);
+    }
+    var ready = figure(), late = function (v) { return new Promise(function (ok) { setTimeout(ok, v); }); };
+    ready.then(stand); cursor(0); late(c0 ? 0 : 1250).then(function () { return Promise.race([ready, late(4000)]); }).then(function () { requestAnimationFrame(step); });
   }
-  var flyId = 0, lent = false; // lent: 3D was switched on for the flight only
+  var flyId = 0, lent = false, flown = null; // lent: 3D was switched on for the flight only
   function flyStop(back) {
     if (!S.fly) return;
-    S.fly = 0; $('#fr-fly').textContent = 'Fly'; $('#fr-fly').setAttribute('aria-pressed', 'false');
+    S.fly = 0; $('#fr-fly').textContent = 'Fly'; $('#fr-fly').setAttribute('aria-pressed', 'false'); $('#fr-rate').hidden = true; setRate(1);
+    if (flown) { flown.remove(); flown = null; }
     cursor(null); set('done', fc([])); mark(-1); titles(); if (lent) { lent = false; tilt(true); if (!back) map.easeTo({ pitch: 0, bearing: 0, duration: calm.matches ? 0 : 500 }); } if (back) fit();
   }
   function mark(k) {
@@ -461,10 +487,14 @@
   }
   function shape(r, i, w, h) { return '<svg class="fr-shape" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><path d="' + r + '" stroke="' + color(i) + '"/></svg>'; }
 
+  var REGION = { Midwest: 'IL IN IA KS MI MN MO NE ND OH SD WI', Northeast: 'CT DC DE MA MD ME NH NJ NY PA RI VT', South: 'AL AR FL GA KY LA MS NC OK SC TN TX VA WV', West: 'AK AZ CA CO HI ID MT NM NV OR UT WA WY' };
+  function region(c) { return Object.keys(REGION).filter(function (k) { return REGION[k].split(' ').indexOf(c.st) >= 0; })[0]; }
   function drawCities() {
-    var q = S.q.trim().toLowerCase(), out = '', list = S.index.cities.slice(), away = function (c) { return G.dist(S.near, c.c); };
+    var q = S.q.trim().toLowerCase(), out = '', part = null, list = S.index.cities.slice(), away = function (c) { return G.dist(S.near, c.c); }, by = !q && !S.near, order = Object.keys(REGION);
     if (S.near) list.sort(function (a, b) { return away(a) - away(b); });
+    if (by) list.sort(function (a, b) { return order.indexOf(region(a)) - order.indexOf(region(b)) || a.name.localeCompare(b.name); });
     list.forEach(function (c) {
+      if (by && region(c) !== part) { part = region(c); out += '<h3 class="fr-region">' + part + '</h3>'; }
       var hits = [];
       if (q && (c.name + ' ' + c.st).toLowerCase().indexOf(q) < 0) {
         c.routes.forEach(function (r) { if (r.name.toLowerCase().indexOf(q) >= 0) hits.push([r, r.name]); else r.stops.some(function (s) { if (s.toLowerCase().indexOf(q) >= 0) { hits.push([r, s]); return true; } return false; }); });
@@ -702,6 +732,8 @@
   $('#fr-wc').addEventListener('click', water);
   $('#fr-air').addEventListener('click', air);
   $('#fr-fly').addEventListener('click', fly);
+  ['pointerenter', 'focus'].forEach(function (n) { $('#fr-fly').addEventListener(n, function () { if (map && S.city) figure(); }); });
+  $('#fr-rate').addEventListener('click', function () { setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]); });
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
     var k = e.key.toLowerCase();

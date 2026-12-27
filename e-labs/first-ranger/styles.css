@@ -50,6 +50,9 @@ body.FirstRanger .fr-sport .wb-btn span { color: inherit; font-size: inherit; }
 .fr-start i { width: 14px; height: 14px; border-radius: 50%; background: var(--wb-bg2); border: 4px solid var(--wb-ink); }
 .fr-start span { padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--wb-bg2) 92%, transparent); color: var(--wb-ink); font: 650 11.5px/1.4 var(--wb-font); white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
 .fr-run { width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 4px solid #fff; box-shadow: 0 0 0 2px var(--c), 0 2px 8px rgba(0, 0, 0, .4); pointer-events: none; z-index: 4; }
+.fr-man { width: 150px; height: 150px; pointer-events: none; z-index: 4; }
+#fr-rate { min-width: 38px; }
+#fr-rate[hidden] { display: none; }
 .fr-tip { position: absolute; z-index: 5; left: 0; top: 0; pointer-events: none; display: flex; gap: 8px; padding: 5px 10px; border-radius: 7px; border: 1px solid var(--wb-line); background: var(--wb-bg2); box-shadow: var(--wb-shadow); font-size: 12.5px; white-space: nowrap; }
 .fr-fail { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 320px; margin: 0; padding: 12px 16px; border: 1px solid var(--wb-line); border-radius: 8px; background: var(--wb-bg2); text-align: center; }
 
@@ -62,7 +65,9 @@ body.FirstRanger #fr-q { width: 100%; height: 36px; margin: 0; padding: 0 12px; 
 .fr-shape { flex: none; width: 34px; height: 26px; }
 .fr-shape path { fill: none; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
 .fr-city { border-top: 1px solid var(--wb-line2); }
-.fr-city:first-child { border-top: 0; }
+.fr-city:first-child, .fr-region + .fr-city { border-top: 0; }
+.fr-region { position: sticky; top: 0; z-index: 1; margin: 0 -8px; padding: 14px 8px 5px; background: var(--wb-bg); color: var(--wb-ink3); font-size: 12px; font-weight: 600; }
+.fr-region:first-child { padding-top: 6px; }
 body.FirstRanger .fr-city button { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 9px 8px; border: 0; border-radius: 8px; background: none; color: var(--wb-ink); text-align: left; cursor: pointer; }
 body.FirstRanger .fr-city button:hover { background: var(--wb-bg3); }
 .fr-city b { font-size: 14.5px; font-weight: 650; line-height: 1.35; }

@@ -45,7 +45,7 @@ function despike(g, joints) {
 /** Places where the line turns back on itself, in metres from the start. */
 function turns(g) { const t = G.track(g.map((p) => [p[1], p[0]])), out = []; for (let d = 60, last = -999; d < t.len - 60; d += 10) if (G.dist(G.at(t, d - 60), G.at(t, d + 60)) < 12 && d - last > 200) { last = d; out.push([d, G.at(t, d)]); } return { t, out }; }
 async function route(name, r, run) {
-  const find = await graph(r.via, get, !run || r.road ? 'ride' : r.drive ? 'trail' : 'run', r.wide);
+  const find = await graph(r.via, get, !run || r.road ? 'ride' : r.drive ? 'trail' : 'run', r.wide, r.join);
   // `via`: points; a third value 1 keeps the turn-back at that point
   function line(via) {
     let g = [], prev = null; const joints = [];

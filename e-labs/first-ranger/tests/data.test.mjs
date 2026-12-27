@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), G = createRequire(import.meta.url)('../js/geo.js');
-const read = (f) => JSON.parse(readFileSync(path.join(HERE, f), 'utf8'));
+const seen = new Map(), read = (f) => { if (!seen.has(f)) seen.set(f, JSON.parse(readFileSync(path.join(HERE, f), 'utf8'))); return seen.get(f); };
 const K = createRequire(import.meta.url)('../js/sky.js'), index = read('data/cities.json');
 const open = (list, sport, dir) => list.flatMap((c) => read(`data/${dir}${c.id}.json`).routes.map((r) => ({ c, r, sport, t: G.track(G.decode(r.line)) })));
 const runs = open(index.cities, 'run', ''), rides = open(index.ride.cities, 'ride', 'ride/'), all = [...runs, ...rides];
@@ -29,7 +29,7 @@ test('runs are 5 to 21.2 km, rides 17.5 to 130 km, and all return to their start
   for (const { c, r, t, sport } of all) {
     const id = `${sport}/${c.id}/${r.id}`, [min, max] = sport === 'ride' ? [17500, 130000] : [5000, 21200];
     assert.ok(t.len >= min && t.len <= max, `${id} ${t.len}`);
-    assert.ok(Math.abs(t.len / 1000 - r.km) < Math.max(0.02, r.km * 0.003), `${id} length`);
+    assert.ok(Math.abs(t.len / 1000 - r.km) < Math.max(0.02, r.km * 0.004), `${id} length`); // stored to 1 m, which adds a little on lines with many points
     const gap = G.dist(t.xy[0], t.xy[t.xy.length - 1]);
     assert.ok(gap < 130 || /point to point/i.test(r.tag + r.note), `${id} ends ${Math.round(gap)} m from its start`);
   }
