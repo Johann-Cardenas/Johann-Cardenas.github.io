@@ -22,13 +22,12 @@ async function pack(name) {
 }
 const load = (n) => packs[n] || (packs[n] = pack(n).catch((e) => { delete packs[n]; throw e; }));
 
-/** Paint, roughness and metal per vertex; `tint` colours the jersey or singlet. */
-function material(tint) {
+/** Paint, roughness and metal per vertex. */
+function material() {
   const m = new T.MeshStandardMaterial();
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTint = tint;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 paint, look; varying vec3 vPaint, vLook;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint.rgb * paint.rgb; vLook = look.rgb;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; varying vec3 vPaint, vLook;').replace('#include <color_fragment>', 'diffuseColor.rgb = vPaint * mix(vec3(1.0), uTint, vLook.z);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLook.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLook.x;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 paint, look; varying vec3 vPaint; varying vec2 vLook;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint.rgb * paint.rgb; vLook = look.rg;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPaint; varying vec2 vLook;').replace('#include <color_fragment>', 'diffuseColor.rgb *= vPaint;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLook.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLook.x;');
   };
   return m;
 }
@@ -55,15 +54,15 @@ class Body {
 }
 
 /** The runner alone, for another scene (the E-Labs card): `mesh`, and `pose(u)` for a point of the stride. */
-export async function runner(color) { const b = new Body(await load('runner'), material({ value: new T.Color(color) })); return { mesh: b.mesh, pose: (u) => b.pose(u) }; }
+export async function runner() { const b = new Body(await load('runner'), material()); return { mesh: b.mesh, pose: (u) => b.pose(u) }; }
 
-/** A canvas with one figure on it. `o`: { ride, tint, ring }. */
+/** A canvas with one figure on it. `o`: { ride }. */
 export async function create(o) {
   const names = o.ride ? ['rider', 'bike'] : ['runner'], got = await Promise.all(names.map(load));
   const canvas = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1) * (window.devicePixelRatio > 1 ? 1 : 1.5);
   const gl = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   gl.setPixelRatio(dpr); gl.setSize(SIZE, SIZE, false); gl.toneMapping = T.NeutralToneMapping; gl.toneMappingExposure = 1.05; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
-  const scene = new T.Scene(), tint = { value: new T.Color() }, mat = material(tint), turn = new T.Group(), lean = new T.Group(); scene.add(turn); turn.add(lean);
+  const scene = new T.Scene(), mat = material(), turn = new T.Group(), lean = new T.Group(); scene.add(turn); turn.add(lean);
   // light: a studio of three soft panels for the reflections, and the sun of the map
   const env = new T.Scene(), panel = (c, k, x, y, z, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
   env.background = new T.Color(0x8d99a6); panel(0xffffff, 5, 0, 9, 0, 12, 12); panel(0xeaf2ff, 3, -9, 4, 3, 7, 7); panel(0xfff4e6, 3, 9, 3, 4, 6, 7); panel(0x3b3a36, 1, 0, -6, 0, 30, 30);
@@ -81,7 +80,8 @@ export async function create(o) {
   let u = 0, wheel = 0, roll = 0, nose = 0, last = null;
   const api = {
     canvas, size: SIZE, base, get turns() { return u; },
-    paint(route) { tint.value.set(route); disc.material.color.set(route); rim.material.color.set(route); },
+    /** The ground ring takes the route's color; the figures wear their team's. */
+    paint(route) { disc.material.color.set(route); rim.material.color.set(route); },
     /** One picture. s: heading and view bearing (degrees), pitch, slope (rise over run), bend (degrees a second), dt (s), sun { az, alt }, still, dark. */
     draw(s) {
       const dt = Math.min(0.1, s.dt || 0), soft = (a, b, k) => a + (b - a) * (1 - Math.exp(-dt * k)), first = last === null; last = 1;

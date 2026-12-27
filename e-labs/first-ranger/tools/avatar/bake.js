@@ -138,12 +138,14 @@ function pack(meshes, extra) {
   }
   const h = new TextEncoder().encode(JSON.stringify(head)), hl = h.length + (4 - h.length % 4) % 4, all = new Uint8Array(4 + hl + off); new DataView(all.buffer).setUint32(0, hl, true); all.fill(32, 4, 4 + hl); all.set(h, 4); let at = 4 + hl; for (const b of bufs) { all.set(b, at); at += b.length; } return all;
 }
+const FINE = 0.0042; // metres between the points of a body: fine enough for the lettering of the kits
 const size = (o) => Object.entries(o).map(([k, g]) => `${k} ${g.pos.length / 3}/${g.idx.length / 3}`).join('  '), b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
-export async function bake() {
-  const out = {}, log = [];
-  const { out: bike, crank, heavy } = await bicycle(); log.push(heavy); log.push('bike ' + size(bike)); out.bike = b64(pack(bike, { crank }));
-  const lightly = { weights: [0.004, 0.004, 0.004, 0.16, 0.16, 0.16, 0.16] };
-  const R = { body: simplify({ ...sculpt(riderBind(crank), 'ride', 0.0062), ...lightly }, 0.0016) }; log.push('rider ' + size(R)); out.rider = b64(pack(R, { bind: flat(riderBind(crank)), poses: Array.from({ length: 36 }, (_, i) => flat(rider(i * 10, crank))) }));
-  const { bind, poses } = runner(), U = { body: simplify({ ...sculpt(bind, 'run', 0.0062), ...lightly }, 0.0016) }; log.push('runner ' + size(U)); out.runner = b64(pack(U, { stride: GAIT, bind: flat(bind), poses: poses.map(flat) }));
+/** `only`: the packs to make; all of them by default. */
+export async function bake(only = ['bike', 'rider', 'runner']) {
+  const out = {}, log = [], want = (k) => only.includes(k); let crank = 0.17;
+  if (want('bike')) { const b = await bicycle(); crank = b.crank; log.push(b.heavy, 'bike ' + size(b.out)); out.bike = b64(pack(b.out, { crank })); }
+  const lightly = { weights: [0.004, 0.004, 0.004, 0.34, 0.34, 0.34, 0] };
+  if (want('rider')) { const R = { body: simplify({ ...sculpt(riderBind(crank), 'ride', FINE), ...lightly }, 0.0016) }; log.push('rider ' + size(R)); out.rider = b64(pack(R, { bind: flat(riderBind(crank)), poses: Array.from({ length: 36 }, (_, i) => flat(rider(i * 10, crank))) })); }
+  if (want('runner')) { const { bind, poses } = runner(), U = { body: simplify({ ...sculpt(bind, 'run', FINE), ...lightly }, 0.0016) }; log.push('runner ' + size(U)); out.runner = b64(pack(U, { stride: GAIT, bind: flat(bind), poses: poses.map(flat) })); }
   return { out, log };
 }

@@ -66,10 +66,14 @@ and for rides no motorway or trunk road and at most 11 % on busy roads.
 
 ## The figures of the fly-along
 
-- `body.js` shapes a runner and a rider (helmet, glasses, jersey, bibs, shoes) as one smooth skin over 13 bones and works out
-  24 poses of a stride and 36 of a pedal turn. `bake.js` takes the bicycle from `road-bike/js/geo` and thins it out.
-- The figure stands on a small transparent canvas in a map marker, is drawn from the side the map is seen from, and its jersey
-  takes the route's color. It is larger than life: the ring under it marks the exact place.
+- `body.js` shapes a runner and a rider (helmet, glasses, jersey, bibs, shoes) as one smooth skin over 13 bones; `bake.js` works out
+  24 poses of a stride and 36 of a pedal turn, takes the bicycle from `road-bike/js/geo` and thins it out.
+- `kits.js` holds their clothes, painted from photographs: the rider wears the 2026 kit of UAE Team Emirates-XRG, the runner the
+  adidas kit of the 2026 London Marathon (first official marathon under two hours). The lettering is simplified and drawn by hand;
+  names and marks belong to their owners, and nobody here is sponsored. For a new season, change `kits.js` and run
+  `node tools/avatar/bake.mjs rider runner`. The back of the singlet was not in the photographs: it is left plain.
+- The figure stands on a small transparent canvas in a map marker, is drawn from the side the map is seen from. It is larger
+  than life: the ring under it marks the exact place and takes the route's color.
 - With reduced motion the camera stays still and the figure moves along the line.
 
 ## Sources and limits

@@ -1,6 +1,7 @@
 // The runner and the rider of the fly-along: round cones and ellipsoids blended into one signed-distance
-// surface, meshed by surface nets, painted by where each point lies on its bone, and weighted to the bones.
+// surface, meshed by surface nets, dressed by kits.js and weighted to the bones.
 // Metres; +X forward, +Y up, +Z the right side.
+import { dress, COL, ROUGH } from './kits.js';
 export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1);
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a), unit = (a) => { const l = len(a) || 1; return a.map((v) => v / l); };
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
@@ -32,8 +33,6 @@ export function bones(J) {
   return BONES.map((n) => B[n]);
 }
 
-const COL = { skin: 0xb98158, hair: 0x17120f, black: 0x15181d, dark: 0x23272e, white: 0xf2f3f4, sole: 0xf4f4f2, shoe: 0xff5a26, glove: 0x1b1e24, lens: 0x0f1a24, helmet: 0xf4f5f6, vent: 0x14161a, tint: 0xffffff, seam: 0xd9dbde, grip: 0x2c3038 };
-const ROUGH = { skin: 0.58, hair: 0.75, helmet: 0.26, lens: 0.12, shoe: 0.5, sole: 0.6, vent: 0.7, white: 0.7 };
 
 /** Sculpts a body in its bind joints. `kit`: 'run' or 'ride'. */
 export function sculpt(J, kit, h = 0.007) {
@@ -45,6 +44,7 @@ export function sculpt(J, kit, h = 0.007) {
   ball('pelvis', 'low', 0.09, add(add(hipC, pf, -0.012), pu, 0.02), [0.1, 0.1, 0.148], pf, pu);
   for (const s of [-1, 1]) ball('pelvis', 'low', 0.06, add(add(add(hipC, pf, -0.045), pu, -0.02), ps, 0.058 * s), [0.082, 0.088, 0.076], pf, pu); // glutes
   ball('pelvis', 'top', 0.1, add(add(W, pf, 0.004), pu, -0.02), [0.084, 0.12, 0.118], pf, pu);
+  if (!ride) for (const [d, r] of [[0.05, [0.113, 0.084, 0.15]], [0.15, [0.1, 0.15, 0.134]]]) ball('pelvis', 'top', 0.03, add(hipC, pu, d), r, pf, pu); // the singlet hangs loose over the hips
   ball('chest', 'top', 0.1, add(add(W, cu, chestL * 0.42), cf, 0.004), [0.098, 0.17, 0.14], cf, cu);
   ball('chest', 'top', 0.09, add(add(W, cu, chestL * 0.68), cf, 0.012), [0.104, 0.13, 0.156], cf, cu);
   for (const s of [-1, 1]) ball('chest', 'top', 0.06, add(add(add(W, cu, chestL * 0.74), cf, -0.03), cs, 0.082 * s), [0.075, 0.12, 0.078], cf, cu); // shoulder blades and lats
@@ -78,7 +78,6 @@ export function sculpt(J, kit, h = 0.007) {
     ball('shank' + s, 'leg', 0.045, add(add(mix(K, F, 0.3), sf, -0.021), [0, 0, 0.004 * z]), [0.045, sl * 0.27, 0.046], ...fr(sd, sf));
     // shoe: fd along the sole, fu up from it; the ankle is 0.075 above the sole
     const fd = unit(sub(T, F)), at = J['sole' + s] ? unit(J['sole' + s]) : fd, fu = unit(cross([0, 0, 1], at)), heel = add(add(F, at, -0.045), fu, -0.044), toe = add(add(F, at, 0.168), fu, -0.05);
-    if (!ride) for (const w of [-1, 1]) seg('thigh' + s, 'leg', 0.03, add(H, [0, 0, 0.012 * z]), add(add(mix(H, K, 0.4), tf, 0.004 * w), [0, 0, 0.008 * w]), 0.086, 0.081); // loose shorts
     seg('foot' + s, 'shoe', 0.03, heel, mix(heel, toe, 0.55), 0.034, 0.034); seg('foot' + s, 'shoe', 0.03, mix(heel, toe, 0.5), toe, 0.035, 0.025); seg('foot' + s, 'shoe', 0.03, add(heel, fu, 0.02), F, 0.035, 0.033); seg('foot' + s, 'shoe', 0.02, F, mix(heel, toe, 0.6), 0.03, 0.028);
     const sole = ride ? 0.009 : 0.015, so = (u, w) => add(add(mix(heel, toe, u), fu, -0.024 - (ride ? 0 : 0.004)), [0, 0, w]);
     seg('foot' + s, 'sole', 0.006, so(-0.08, -0.012), so(1.02, -0.008), sole, sole); seg('foot' + s, 'sole', 0.006, so(-0.08, 0.012), so(1.02, 0.008), sole, sole); seg('foot' + s, 'sole', 0.006, so(0.35, 0.024 * z), so(0.86, 0.022 * z), sole, sole); seg('foot' + s, 'sole', 0.006, so(0.35, -0.02 * z), so(0.86, -0.02 * z), sole, sole);
@@ -105,29 +104,19 @@ export function sculpt(J, kit, h = 0.007) {
   const field = (p) => { let d = 1; for (const q of P) { if (len(sub(p, q.c)) > q.r + q.k + 0.02) continue; const e = q.f(p); d = d > 0.5 ? e : smin(d, e, q.k); } return d; };
   const rad = { pelvis: 0.13, chest: 0.13, head: 0.1, uarm: 0.045, farm: 0.036, thigh: 0.08, shank: 0.045, foot: 0.045 }, segs = BONES.map((b) => { const [a, c] = B[b], ab = sub(c, a); return { b, a, ab, l2: dot(ab, ab), r: rad[b.replace(/[LR]$/, '')] }; });
   const along = (p, s) => { const t = dot(sub(p, s.a), s.ab) / s.l2; return [t, len(sub(p, add(s.a, s.ab, Math.min(1, Math.max(0, t))))) / s.r]; };
-  function paint(p, near, L) {
-    const t = L.t, b = near.bone.replace(/[LR]$/, ''), kind = near.kind, d = sub(p, C), y = dot(d, hu), x = dot(d, hf), z = dot(d, hs);
-    if (['hair', 'lens', 'sole', 'watch', 'strap'].includes(kind)) return { watch: 'black', strap: 'black' }[kind] || (kind === 'sole' && ride ? 'black' : kind);
-    if (kind === 'helmet') return y > 0.05 && Math.abs(z) < 0.088 && x > -0.13 && x < 0.095 && Math.abs(((Math.abs(z) + 0.0165) / 0.033) % 1 - 0.5) < 0.23 && Math.abs(((x + 0.02 * Math.abs(z / 0.05) + 0.2) / 0.085) % 1 - 0.5) < 0.4 ? 'vent' : 'helmet';
-    if (kind === 'shoe') return ride ? 'black' : 'shoe';
-    if (kind === 'hand') return ride ? 'glove' : 'skin';
-    if (b === 'head') return 'skin';
-    if (ride) {
-      if (b === 'thigh') return t < 0.7 ? 'black' : t < 0.74 ? 'grip' : 'skin'; if (b === 'shank') return t > 0.66 ? 'white' : 'skin'; if (b === 'uarm') return t < 0.62 ? 'tint' : t < 0.68 ? 'white' : 'skin'; if (b === 'farm') return t > 0.93 ? 'glove' : 'skin';
-      const q = sub(p, hipC), up = dot(q, pu), back = dot(sub(p, W), cf) < -0.03, v = dot(sub(p, W), cu); if (b === 'pelvis' && kind === 'low' && up < 0.075) return 'black'; if (len(sub(p, N)) < 0.082) return 'white';
-      if (back && Math.abs(dot(q, ps)) < 0.1) { const w = dot(q, unit(mix(pu, cu, 0.5))); if (Math.abs(w - 0.205) < 0.005 || (w < 0.2 && w > 0.09 && Math.abs(Math.abs(dot(q, ps)) - 0.034) < 0.004)) return 'seam'; } return 'tint';
-    }
-    if (b === 'thigh') return t < 0.44 ? 'black' : 'skin'; if (b === 'shank') return t > 0.8 ? 'white' : 'skin'; if (b === 'uarm' || b === 'farm') return 'skin';
-    const q = sub(p, hipC), up = dot(q, pu), v = dot(sub(p, W), cu), w = Math.abs(dot(sub(p, W), cs)); if (kind === 'low' || up < 0.07) return 'black'; if (v > chestL * 0.86 && w > 0.115) return 'skin'; if (v > chestL * 0.97 && w < 0.07) return 'skin'; if (v > chestL * 0.8 && dot(sub(p, W), cf) > 0.05 && w < 0.055) return 'skin'; if (Math.abs(up - 0.076) < 0.006) return 'white'; return 'tint';
-  }
+  const wear = dress(ride, { J, hipC, W, N, C, pf, pu, ps, cf, cu, cs, hf, hu, hs });
   const lin = (c) => [16, 8, 0].map((s) => { const v = (c >> s & 255) / 255; return v < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   for (let i = 0; i < count; i++) {
     const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], e = 0.004, g = unit([0, 1, 2].map((c) => { const a = [...p], b = [...p]; a[c] += e; b[c] -= e; return field(a) - field(b); })); nor.set(g, i * 3);
     let near = P[0], m = 1e9; for (const q of P) { if (len(sub(p, q.c)) > q.r + 0.06) continue; const d = q.f(p); if (d < m - 1e-4) { m = d; near = q; } }
-    const sb = segs[BONES.indexOf(near.bone)], name = paint(p, near, { t: along(p, sb)[0] }); col.set(lin(COL[name]), i * 3); mr.set([0, ROUGH[name] ?? 0.82, name === 'tint' ? 1 : 0], i * 3);
+    const sb = segs[BONES.indexOf(near.bone)], at = (q) => wear(q, g, near, dot(sub(q, sb.a), sb.ab) / sb.l2), name = at(p), tu = unit(cross(g, Math.abs(g[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), tv = cross(g, tu); // colour averaged over the point's own patch of skin, so that edges run straight
+    let c = [0, 0, 0], m2 = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (a ? 1 : 2) * (b ? 1 : 2); c = add(c, lin(COL[at(add(add(p, tu, a * h * 0.45), tv, b * h * 0.45))]), k); m2 += k; } col.set(c.map((v) => v / m2), i * 3); mr.set([0, ROUGH[name] ?? 0.82, 0], i * 3);
     // weights: the bone of the closest part and its neighbours, by distance in units of their thickness
     const list = [near.bone, ...NEXT[near.bone]].map((b) => { const s = segs[BONES.indexOf(b)], [t, d] = along(p, s); return [BONES.indexOf(b), Math.max(0, d) + (b === near.bone ? 0 : 0.12), t]; }), best = Math.min(...list.map((l) => l[1]));
-    const w = list.map(([b, d]) => [b, Math.exp(-(d * d - best * best) * 3.2)]).sort((a, b) => b[1] - a[1]).slice(0, 4).filter((l) => l[1] > 0.03), sum = w.reduce((s, l) => s + l[1], 0); w.forEach(([b, v], c) => { bi[i * 4 + c] = b; bw[i * 4 + c] = v / sum; });
+    const raw = list.map(([b, d]) => [b, Math.exp(-(d * d - best * best) * 3.2)]), ip = raw.find((l) => l[0] === 0), ic = raw.find((l) => l[0] === 1);
+    if (ip && ic) { const d = sub(p, W), k = smooth(-0.1, 0.1, (dot(d, pu) + dot(d, cu)) / 2), sum = ip[1] + ic[1]; ip[1] = sum * (1 - k); ic[1] = sum * k; } // the trunk twists evenly along the waist
+    if (!ride) { const pel = raw.find((l) => l[0] === 0), k = smooth(-0.19, -0.1, dot(sub(p, W), pu)); if (pel) for (const l of raw) if (l[0] === 7 || l[0] === 10) { pel[1] += l[1] * k; l[1] *= 1 - k; } } // the singlet hangs from the hips, whatever the thighs do
+    const w = raw.sort((a, b) => b[1] - a[1]).slice(0, 4).filter((l) => l[1] > 0.03), sum = w.reduce((s, l) => s + l[1], 0); w.forEach(([b, v], c) => { bi[i * 4 + c] = b; bw[i * 4 + c] = v / sum; });
   }
   return { pos: new Float32Array(pos), nor, col, mr, bi, bw, idx: new Uint32Array(idx) };
 }
