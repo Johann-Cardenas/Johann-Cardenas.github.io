@@ -190,6 +190,32 @@ body.FirstRanger #fr-export h2:first-child { margin-top: 0; }
 .fr-send p { margin: 0 0 10px; }
 .fr-qr { flex: none; width: 116px; height: 116px; border-radius: 6px; }
 
+/* KOM targets */
+.fr-title > div > * { overflow: hidden; text-overflow: ellipsis; }
+body.FirstRanger[data-tab='koms'] #fr-ttl { max-width: 340px; white-space: nowrap; }
+.fr-head small { color: var(--wb-ink3); font-size: 12px; }
+.fr-form { display: flex; flex-wrap: wrap; gap: 3px 16px; margin: 0 0 12px; padding: 8px 11px; border: 1px solid var(--wb-line2); border-radius: 8px; background: var(--wb-bg3); color: var(--wb-ink2); font-size: 12.5px; line-height: 1.5; }
+.fr-form b { color: var(--wb-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.fr-sift { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 6px; }
+body.FirstRanger .fr-sift select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.fr-komlist { margin: 0; padding: 0; list-style: none; }
+.fr-kom { margin: 0; padding: 0; border-top: 1px solid var(--wb-line2); }
+.fr-kom:first-child { border-top: 0; }
+body.FirstRanger .fr-kom > button { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 10px 8px; border: 0; border-radius: 8px; background: none; color: var(--wb-ink); text-align: left; cursor: pointer; }
+body.FirstRanger .fr-kom > button:hover { background: var(--wb-bg3); }
+.fr-kom > button i { color: var(--c); font: 750 15px/1 var(--wb-font); font-variant-numeric: tabular-nums; }
+.fr-kom > button b { display: block; font-size: 14px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.fr-kom > button small { display: block; margin-top: 1px; color: var(--wb-ink2); font-size: 12px; line-height: 1.4; }
+.fr-need { text-align: right; font-variant-numeric: tabular-nums; }
+.fr-bars { display: grid; gap: 5px; margin: 12px 0 0; font-size: 12px; }
+.fr-bars > div { display: grid; grid-template-columns: 58px minmax(0, 1fr) 74px; gap: 10px; align-items: center; color: var(--wb-ink2); }
+.fr-bars i { height: 7px; border-radius: 4px; background: var(--wb-bg3); overflow: hidden; }
+.fr-bars u { display: block; height: 100%; border-radius: 4px; background: var(--wb-ink3); }
+.fr-bars .k u { background: var(--wb-ink); }
+.fr-bars .e u { background: var(--c); }
+.fr-bars b { color: var(--wb-ink); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fr-kom dl { grid-template-columns: 52px minmax(0, 1fr); }
+
 /* handhelds: the route chips take the place of the title */
 .fr-strip { display: none; }
 @media (max-width: 719.98px), (max-width: 1180px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) {

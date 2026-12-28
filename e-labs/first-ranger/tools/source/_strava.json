@@ -130,6 +130,7 @@
 "run/urbana-champaign/west-champaign": {"id":"3571701638807037828","km":15.454,"seg":[[3908728,"The land down under (the interstate)",8.704,8.919]]},
 "run/urbana-champaign/quads-and-lakes": {"id":"3571701638807707524","km":16.196,"seg":[[36259623,"Greenway EB",1.113,1.889],[36317079,"I Got Lost On My Way To Grandmother's House Again",6.084,6.892],[9831444,"200m Secret Sprint",11.827,12.189]]},
 "run/urbana-champaign/greenbelt": {"id":"3571713520479379416","km":20.977,"seg":[[23779463,"Heritage Park Greenway",5.502,6.309],[24073619,"Heritage Park Greenway South",6.905,7.915]]},
+"run/urbana-champaign/lake-of-the-woods-trails": {"id":"3572334767636879592","km":13.55,"seg":[]},
 "run/urbana-champaign/lake-of-the-woods": {"id":"3571718513618543286","km":8.456,"seg":[]},
 "run/urbana-champaign/homer-lake": {"id":"3571701638806283140","km":10.279,"seg":[[5871022,"Prairie Stretch",4.289,5.648],[33524113,"West Lake Trail (lakeside)",5.648,7.498],[15557188,"Morgul March",8.252,9.193]]},
 "run/urbana-champaign/kickapoo-rail-trail": {"id":"3571701638808424324","km":10.077,"seg":[[30651796,"Trestle Trail Segment",5.038,6.141]]},

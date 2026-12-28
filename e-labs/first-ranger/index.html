@@ -11,7 +11,7 @@
     <title>First Ranger | Running and cycling routes for US cities</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Scenic runs of 5 to 21 km and road rides of 18 to 127 km in 50 US cities, on a 3D map with elevation, climbs, Strava segments and GPX files.">
+    <meta name="description" content="Scenic runs of 5 to 21 km and road rides of 18 to 127 km in 50 US cities, on a 3D map with elevation, climbs, Strava segments and GPX files. KOM targets around Champaign-Urbana.">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
 
     <!-- Social Sharing: Open Graph -->
@@ -42,7 +42,7 @@
         <nav class="wb-tabs" aria-label="Panel">
             <button data-tab="cities" aria-selected="true">Cities</button>
             <button data-tab="routes">Routes</button>
-            <button data-tab="stops">Stops</button>
+            <button data-tab="stops">Stops</button><button type="button" data-tab="koms" title="Strava segments near Champaign-Urbana that Johann could win">KOMs</button>
             <button data-tab="export">Export</button>
         </nav>
         <a class="wb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>First</b><span>Ranger</span></a>
@@ -86,6 +86,7 @@
                 </section>
                 <section class="wb-sec" data-wb="routes"><div id="fr-routes"></div></section>
                 <section class="wb-sec" data-wb="stops"><div id="fr-stops"></div></section>
+                <section class="wb-sec" data-wb="koms"><div id="fr-koms"></div></section>
                 <section class="wb-sec" data-wb="export"><div id="fr-export"></div></section>
             </div>
         </aside>
@@ -104,6 +105,7 @@
 <script src="js/style.js" defer></script>
 <script src="../../assets/js/theme-toggle.js" defer></script>
 <script src="../shared/workbench.js" defer></script>
+<script src="js/kom.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

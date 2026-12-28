@@ -4,7 +4,7 @@
  * data/cities.json lists the cities of both sports and a summary of every route;
  * data/<city>.json and data/ride/<city>.json hold the lines, heights and stops, loaded
  * when a city opens. These, and gpx/, are written by tools/build.mjs. The address
- * (#city/route, #ride/city/route) is the whole view state.
+ * (#city/route, #ride/city/route) is the whole view state. #koms is the KOMs tab (js/kom.js).
  */
 (function () {
   'use strict';
@@ -157,6 +157,7 @@
     map.addLayer({ id: 'r-pick-c', type: 'line', source: 'pick', layout: join, paint: { 'line-color': halo, 'line-width': wide(8, 13, 20) } }, before);
     map.addLayer({ id: 'r-pick', type: 'line', source: 'pick', layout: join, paint: { 'line-color': ['get', 'c'], 'line-width': wide(5, 8.5, 14) } }, before);
     map.addLayer({ id: 'r-arrow', type: 'symbol', source: 'routes', filter: ['==', ['get', 'on'], 2], minzoom: 11.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 92, 'icon-image': 'arrow', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 16, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-rotation-alignment': 'map' } }, before);
+    Kom.layers(map, halo, before);
     map.addLayer({ id: 'r-hit', type: 'line', source: 'routes', layout: join, paint: { 'line-color': '#000', 'line-opacity': 0.001, 'line-offset': apart, 'line-width': 20 } });
     map.addLayer({ id: 'w-dot', type: 'circle', source: 'taps', minzoom: 11, paint: { 'circle-color': ['match', ['get', 'k'], 'W', dark() ? '#2f86b5' : '#2477a8', dark() ? '#5d6b7a' : '#5b6876'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3, 14, 8], 'circle-stroke-color': halo, 'circle-stroke-width': 1.5 } });
     map.addLayer({ id: 'w-txt', type: 'symbol', source: 'taps', minzoom: 13.2, layout: { 'text-field': ['get', 'k'], 'text-font': ['Noto Sans Bold'], 'text-size': 8.5, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
@@ -255,10 +256,10 @@
   function set(id, data) { var s = map && map.getSource && map.getSource(id); if (s) s.setData(data); }
   function repaint() {
     if (!ready) return;
-    set('routes', lines()); set('tint', tint()); set('dots', dots()); set('ticks', ticks()); set('taps', taps()); set('done', fc([])); set('pick', fc([]));
+    set('koms', Kom.lines()); set('kstart', Kom.starts()); set('routes', lines()); set('tint', tint()); set('dots', dots()); set('ticks', ticks()); set('taps', taps()); set('done', fc([])); set('pick', fc([]));
     if (S.route && map.getLayer('k-txt')) { map.setPaintProperty('k-txt', 'text-color', color(S.route.i)); map.setPaintProperty('k-dot', 'circle-stroke-color', color(S.route.i)); }
     landmarks(); sunlight();
-    var inCity = !!S.city;
+    var inCity = !!S.city || S.koms;
     ['c-dot', 'c-num', 'c-txt'].forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', inCity ? 'none' : 'visible'); });
     pins();
   }
@@ -293,6 +294,7 @@
     map.fitBounds([[b[0], b[1]], [b[2], b[3]]], opt);
   }
   function fit(o) {
+    if (S.koms) { var kb = Kom.bounds(); if (kb) move(kb, o); return; }
     if (!S.city) return move([-126.8, 25.2, -68.5, 48.8], o);
     var pts = [];
     var list = shown(), town = list.filter(function (r) { return !r.drive; });
@@ -322,6 +324,7 @@
     var last = null;
     map.on('mousemove', function (e) {
       if (S.fly) return;
+      if (S.koms) { var g = under(e.point, 5), k = g && Kom.name(g); map.getCanvas().style.cursor = k ? 'pointer' : ''; if (k) hot(e, '<b style="color:' + k.c + '">' + esc(k.n) + '</b><span>' + k.t + '</span>'); else tip.hidden = true; return; }
       var f = map.getLayer('r-hit') && S.city ? map.queryRenderedFeatures(e.point, { layers: ['r-hit'] }).sort(function (a, b) { return b.properties.on - a.properties.on; })[0] : null;
       if (f) {
         var r = S.city.routes[f.properties.i]; map.getCanvas().style.cursor = 'pointer';
@@ -337,6 +340,7 @@
     map.getCanvas().addEventListener('mouseleave', function () { tip.hidden = true; if (last != null) { last = null; cursor(null); } });
     map.on('click', function (e) {
       var p = e.point, box = [[p.x - 6, p.y - 6], [p.x + 6, p.y + 6]];
+      if (S.koms) { var g = under(p, 8); if (g) go('koms', g); return; }
       if (!S.city) { var c = map.queryRenderedFeatures(box, { layers: ['c-dot', 'c-txt'] })[0]; if (c) go(c.properties.id); return; }
       var f = map.queryRenderedFeatures(box, { layers: ['r-hit'] }).filter(function (x) { return !S.route || x.properties.i !== S.route.i; })[0];
       if (f && !map.queryRenderedFeatures(p, { layers: ['r-hit'] }).some(function (x) { return S.route && x.properties.i === S.route.i; })) go(S.city.id, S.city.routes[f.properties.i].id);
@@ -345,6 +349,8 @@
     new MutationObserver(function () { if (!map) return; if (ready) map.setTerrain(null); ready = false; /* the map cannot draw the ground between two styles; overlay() raises it again */ map.setStyle(window.FRStyle.make(dark()), { diff: false }); render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     var ro = new ResizeObserver(function () { map.resize(); }); ro.observe($('#fr-map'));
   }
+  /* the KOM segment under a point: the best placed one where several share a street */
+  function under(p, d) { var f = map.getLayer('m-hit') ? map.queryRenderedFeatures([[p.x - d, p.y - d], [p.x + d, p.y + d]], { layers: ['m-num', 'm-hit'] }) : []; f.sort(function (a, b) { return Math.abs(a.properties.k) - Math.abs(b.properties.k); }); return f[0] ? f[0].properties.id : null; }
   var warm = null;
   function heat(id) {
     if (warm === id || !ready) return;
@@ -441,8 +447,8 @@
   }
   function setSport(sport) {
     if (S.sport === sport) return;
-    var c = S.city && has(sport, S.city.id) ? S.city.id : null;
-    S.sport = sport; keep(); go(c);
+    var c = S.koms ? 'koms' : S.city && has(sport, S.city.id) ? S.city.id : null;
+    S.sport = sport; keep(); Kom.sport(); go(c);
   }
   function load(id) {
     var key = S.sport + '/' + id, dir = ride() ? 'data/ride/' : 'data/', index = S.index;
@@ -457,8 +463,11 @@
   function apply(user) {
     var h = hash(), n = ++turn;
     flyStop(); cursor(null);
+    if (h.city === 'koms' && S.city) S.from = [S.city.id, S.route && S.route.id, S.route && S.route.rev];
     if (h.sport !== S.sport || S.index !== sets(h.sport)) { S.sport = h.sport; S.index = sets(h.sport); S.band = 0; S.city = S.route = null; warm = null; keep(); }
     document.body.dataset.sport = S.sport;
+    if (h.city === 'koms') return hunt(h.route, n);
+    S.koms = false;
     var known = h.city && has(S.sport, h.city);
     if (!known) { var had = S.city; if (h.city) history.replaceState(null, '', location.pathname + location.search); S.city = S.route = null; S.band = 0; render(); repaint(); fit({ now: !user && !had }); WB.tab('cities'); return; }
     status('Loading ' + h.city.replace(/-/g, ' '));
@@ -469,15 +478,34 @@
       S.city = c; S.route = r; S.leg = null; status(''); face(r, h.rev);
       render(); repaint(); fit({ ms: same ? 900 : 2200 });
       var tab = WB.current();
-      if (r) { if (tab === 'cities') WB.tab('routes'); } else if (!same || tab !== 'routes') WB.tab('routes');
+      if (S.want) { WB.tab(S.want); S.want = null; } else if (r) { if (tab === 'cities') WB.tab('routes'); } else if (!same || tab !== 'routes') WB.tab('routes');
       if (r && was !== r) { var el = document.querySelector('.fr-card.is-on'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
     }).catch(function () { if (n === turn) status('Could not load this city. Check the connection and try again.'); });
   }
+
+  /* ---------- the KOMs tab: segments instead of routes on the map ---------- */
+  function hunt(id, n) {
+    var fresh = !S.koms; S.city = S.route = null; S.koms = true; status('Loading KOM targets');
+    if (WB.current() !== 'koms') WB.tab('koms');
+    Kom.load().then(function () {
+      if (n !== turn) return;
+      if (id && !Kom.open(id)) history.replaceState(null, '', link('koms')); if (!id) Kom.open(null);
+      status(''); render(); repaint(); fit({ ms: fresh ? 1800 : 800 });
+      var el = document.querySelector('.fr-kom.is-on'); if (el) { if (WB.handheld() && !fresh) WB.sheet('panel'); el.scrollIntoView({ block: 'nearest' }); }
+    }).catch(function () { if (n === turn) { status('Could not load the KOM targets. Check the connection and try again.'); } });
+  }
+  document.addEventListener('wb:tab', function (e) {
+    var t = e.detail.tab; if (!e.detail.user || !S.all) return;
+    if (t === 'koms') { if (!S.koms) go('koms'); return; }
+    if (!S.koms) return;
+    var f = S.from || (t === 'cities' ? [] : ['urbana-champaign']); S.want = f[0] ? t : null; go(f[0], f[1], f[2]);
+  });
 
   /* ---------- panel ---------- */
   function sub(t) { $('#fr-sub').textContent = t; }
   function titles() {
     var a = S.index.cities, n = a.reduce(function (s, c) { return s + c.routes.length; }, 0);
+    if (S.koms) { var k0 = Kom.title(); $('#fr-ttl').textContent = k0[0]; sub(k0[1]); document.title = k0[0] + ' | First Ranger'; return; }
     if (!S.city) { $('#fr-ttl').textContent = ride() ? 'US cycling routes' : 'US running routes'; sub(a.length + ' cities · ' + n + ' routes'); document.title = 'First Ranger | ' + (ride() ? 'Cycling' : 'Running') + ' routes for US cities'; return; }
     if (S.route) { $('#fr-ttl').textContent = S.route.name; sub(S.city.name + ' · ' + num(S.route.km) + ' · ' + high(S.route.gain) + ' climb'); document.title = S.route.name + ', ' + S.city.name + ' | First Ranger'; return; }
     var k = shown().map(function (r) { return r.km; });
@@ -675,7 +703,7 @@
     var on = $('#fr-strip .is-on'); if (on) $('#fr-strip').scrollLeft = on.offsetLeft - 60;
   }
   function render() {
-    titles(); drawCities(); drawRoutes(); drawStops(); drawExport(); drawStrip();
+    titles(); drawCities(); drawRoutes(); drawStops(); drawExport(); drawStrip(); Kom.draw();
     document.querySelectorAll('#fr-unit [data-unit]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.unit === S.unit)); });
     document.querySelectorAll('[data-sport][type]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.sport === S.sport)); });
     legend();
@@ -685,7 +713,7 @@
   function legend() {
     var el = $('#fr-legend'), way = S.city && (S.route ? [S.route] : shown()).some(function (r) { return r.way; });
     $('#fr-color').value = S.color; $('#fr-color').options[2].disabled = !!S.city && !way;
-    var rows = !S.city || S.color === 'route' ? [] : S.color === 'grade' ? GRADE.map(function (g) { return [g[0], pal(g)]; }) : way ? ROAD.slice(0, 4).map(function (x) { return [x[1], pal(x)]; }) : [];
+    var rows = S.koms ? Kom.legend() : !S.city || S.color === 'route' ? [] : S.color === 'grade' ? GRADE.map(function (g) { return [g[0], pal(g)]; }) : way ? ROAD.slice(0, 4).map(function (x) { return [x[1], pal(x)]; }) : [];
     el.hidden = !rows.length; el.innerHTML = rows.map(function (x) { return '<span><i style="background:' + x[1] + '"></i>' + x[0] + '</span>'; }).join('');
   }
   function paintBy(v) { S.color = v; legend(); set('routes', lines()); set('tint', tint()); }
@@ -745,8 +773,9 @@
     else if (/^[1-9]$/.test(k)) { var r = S.city.routes[+k - 1]; if (r) go(S.city.id, r.id); }
   });
   window.addEventListener('popstate', function () { apply(true); });
-  window.addEventListener('hashchange', function () { var h = hash(); if (S.sport !== h.sport || (S.city ? S.city.id : undefined) !== h.city || (S.route ? S.route.id : undefined) !== h.route || (S.route && !!S.route.rev !== h.rev && sides(S.route))) apply(true); });
+  window.addEventListener('hashchange', function () { var h = hash(); if (S.sport !== h.sport || (S.koms ? 'koms' : S.city ? S.city.id : undefined) !== h.city || S.koms || (S.route ? S.route.id : undefined) !== h.route || (S.route && !!S.route.rev !== h.rev && sides(S.route))) apply(true); });
 
+  var Kom = window.FRKom({ state: S, esc: esc, dark: dark, icon: ICON, fc: fc, go: go, refresh: function () { render(); repaint(); fit(); } });
   window.FirstRanger = { state: S, go: go, map: null };
   fetch('data/cities.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     S.all = d; S.index = d; S.index = sets(hash().sport); start(); apply(false);

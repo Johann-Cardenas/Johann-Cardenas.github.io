@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { targets } from './kom.mjs';
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SRC = path.join(HERE, 'tools/source');
 const G = createRequire(import.meta.url)('../js/geo.js'), check = process.argv.includes('--check');
 const ORDER = JSON.parse(readFileSync(path.join(SRC, '_order.json'), 'utf8'));
@@ -84,6 +85,7 @@ for (const [sport, id] of [...ORDER.cities.map((c) => ['run', c]), ...ORDER.ride
   out.set(path.join('data', ride ? 'ride' : '', id + '.json'), JSON.stringify({ id, routes }) + '\n');
 }
 out.set(path.join('data', 'cities.json'), JSON.stringify({ checked: ORDER.checked, zones: ORDER.zones, cities: sets.run, ride: { cities: sets.ride } }) + '\n');
+if (existsSync(path.join(SRC, '_kom.json'))) out.set(path.join('data', 'kom.json'), JSON.stringify(targets(JSON.parse(readFileSync(path.join(SRC, '_kom.json'), 'utf8')))) + '\n');
 
 let bad = 0;
 for (const dir of ['data', path.join('data', 'ride'), 'gpx']) {

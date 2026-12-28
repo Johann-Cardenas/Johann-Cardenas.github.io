@@ -3,13 +3,15 @@
 Running routes (5 to 21 km) and road rides (18 to 127 km) in US cities: pick a city, compare its routes by
 color, see each one in 3D with its climbs and Strava segments, and take the GPX to Strava or Garmin Connect.
 Buildless; serve the repository root and open `/e-labs/first-ranger/`. A link can name a sport, a city, a route
-and the turned direction: `#washington-dc/monuments`, `#ride/chicago/montrose`, `#ride/chicago/montrose/reverse`.
+and the turned direction: `#washington-dc/monuments`, `#ride/chicago/montrose`, `#ride/chicago/montrose/reverse`;
+`#koms` and `#ride/koms` open the KOM targets.
 
 | Tab | What it shows |
 |---|---|
 | Cities | The US map, the cities by region, and a search over cities, routes and landmarks |
 | Routes | The city's routes by color; distance, climb, steepest part, time at your pace, traffic, paved share, direction, climbs, Strava segments, weather |
 | Stops | Landmarks in order, with the height profile |
+| KOMs | Strava segments around Champaign-Urbana that the owner could win, best chance first: time and pace to beat, his own times, estimate, streets, wind and a map |
 | Export | GPX per route in the chosen direction, the import steps, and a QR code to open the route on a phone |
 
 On the map: `Fly` follows a small runner, or a rider on the owner's Cannondale Synapse, along the route at 1×, 2× or 4×; `3D` raises the terrain and the buildings, with shadows for the time of day and
@@ -24,7 +26,8 @@ tools/route.mjs            plan → routed lines with road types and heights, in
 tools/graph.mjs, net.mjs   the router (OpenStreetMap ways, three modes) and its cached downloads from three servers
 tools/ground.mjs, reground.mjs   10 m ground heights, bridges drawn straight
 tools/segments.mjs         places Strava segments on the courses → tools/source/_segments.json
-tools/source/              run cities, ride/ cities, _order, _segments, _strava
+tools/kom.mjs              estimate and chance per KOM target → data/kom.json (called by build.mjs)
+tools/source/              run cities, ride/ cities, _order, _segments, _strava, _kom
 tools/build.mjs            writes data/ and gpx/
 data/cities.json           index: cities, routes, shapes, stop names; rides under `ride`
 data/<city>.json, data/ride/<city>.json    loaded when a city opens
@@ -33,6 +36,7 @@ js/geo.js                  distances, line format, heights, climbs, directions, 
 js/sky.js                  sun position and building shadows
 js/style.js                light and dark base map
 js/app.js                  the app
+js/kom.js                  the KOMs tab
 js/avatar.js               the runner and the rider of the fly-along (Three.js, loaded with the first flight)
 tools/avatar/              shapes both and bakes them with the bicycle into assets/avatar/*.bin.gz
 ```
@@ -63,6 +67,18 @@ and for rides no motorway or trunk road and at most 11 % on busy roads.
   with the kilometre where each starts and ends. `_segments.json` adds those that run the other way round.
   Left out: segments the course only partly follows, and on rides those down hills of 3 % and more (safety).
   Do not commit activity tracks.
+
+## KOM targets
+
+- `_kom.json` holds the owner's best efforts (`me`) and, for each segment, what its Strava page said on the `checked` date:
+  record time and date, number of athletes, his times, line and heights. No names of other athletes.
+- **Estimate.** `me.*.good` is an optimistic time per distance, set a little ahead of his recent bests. Runs: each segment
+  counts as its flat equivalent (Minetti's energy cost, with about half the credit downhill). Rides: the power he can hold
+  for that long, ridden over the segment's heights, with a helpful wind (`tail`, m/s at rider height) when it is mostly straight. A faster time of his own replaces the estimate.
+- **Chance.** The estimate against the record on a bell curve, 5 % wide on runs and 9 % on rides, wider on short segments, where GPS
+  decides a second or two. Targets under 3 % are left out, as are segments Strava flags as hazardous and steep descents on rides.
+- `read` in `_kom.json` counts the segment pages read, out of some 1,350 in the area; the app says so.
+- It is a guess to choose targets by, not a forecast. Records change: read the pages again before relying on one.
 
 ## The figures of the fly-along
 
