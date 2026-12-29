@@ -305,6 +305,7 @@ app.on('palette', () => openPalette(app));
 app.on('capture', (o) => captureDialog(app, o || {}));
 app.on('voiceover', () => voiceoverDialog(app));
 app.on('beat-layout', async (id) => (await import('./src/ui/beat-layout.js')).beatLayoutDialog(app, id));
+app.on('year-reel', async () => (await import('./src/ui/year-reel.js')).yearReelDialog(app));
 app.on('fit-timeline', () => requestAnimationFrame(() => timeline.fit()));
 app.on('tts', (id) => ttsDialog(app, id));
 app.on('import', async () => { const fs = await pickFiles({ accept: ACCEPT }); if (fs.length) app.importAny(fs); });
@@ -591,6 +592,7 @@ tabBar.addEventListener('dblclick', () => side.classList.toggle('is-collapsed'))
     syncTop();
     showPanel('media');
     if (!app.p.clips.length) timeline.fit();
+    if (location.hash === '#year') app.emit('year-reel');        // a link straight to the year reel
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 

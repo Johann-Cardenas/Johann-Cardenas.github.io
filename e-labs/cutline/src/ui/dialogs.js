@@ -300,5 +300,5 @@ export const SHORTCUTS = [
 export function shortcutsDialog() {
     modal('Keyboard shortcuts', h('div', null,
         h('table.cl-table.cl-keys', null, SHORTCUTS.map(([k, v]) => h('tr', null, h('th', null, h('kbd', null, k)), h('td', null, v)))),
-        h('p.cl-note', null, 'Cutline v1.8. Everything stays in this browser; nothing is uploaded. ', h('a', { href: 'features.html' }, 'What is built and what is not'), '.')));
+        h('p.cl-note', null, 'Cutline v1.9. Everything stays in this browser; nothing is uploaded. ', h('a', { href: 'features.html' }, 'What is built and what is not'), '.')));
 }

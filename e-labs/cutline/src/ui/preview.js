@@ -50,7 +50,8 @@ export class Preview {
             h('div.cl-welcome__acts', null,
                 btn('Import', () => app.emit('import'), { icon: 'file-import', primary: true }),
                 btn('Record', () => app.emit('capture'), { icon: 'video' }),
-                btn('Templates', () => app.emit('panel', { tab: 'templates' }), { icon: 'th-large' })),
+                btn('Templates', () => app.emit('panel', { tab: 'templates' }), { icon: 'th-large' }),
+                btn('Year in sport', () => app.emit('year-reel'), { icon: 'running', title: 'A 30 s reel of your year, from your Strava activities' })),
             h('p.cl-welcome__note', null, icon('lock'), ' Files stay in this browser.'));
         this.stageWrap = h('div.cl-preview__wrap', null, this.stage, this.welcome);
         this.playBtn = iconBtn('play', 'Play / pause (Space)', () => app.toggle(), { cls: 'cl-transport__play' });

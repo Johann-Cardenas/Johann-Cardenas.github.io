@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Cutline | Back from Strava</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <style>body { font: 16px/1.5 system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; color: #17212b; background: #f3f5f7; }</style>
+</head>
+<body>
+    <p id="msg">Going back to Cutline…</p>
+    <!-- Strava returns here after its permission window (src/media/strava.js). Hands the answer to the editor's tab and closes. -->
+    <script>
+        (function () {
+            'use strict';
+            var q = new URLSearchParams(location.search);
+            history.replaceState(null, '', location.pathname);
+            if (q.get('state') && 'BroadcastChannel' in window) {
+                new BroadcastChannel('cutline-strava').postMessage({ state: q.get('state'), code: q.get('code'), scope: q.get('scope'), error: q.get('error') });
+                setTimeout(function () { window.close(); document.getElementById('msg').textContent = 'Done. You can close this window.'; }, 250);
+            } else document.getElementById('msg').textContent = 'Nothing to do here. Open Cutline to make a reel.';
+        }());
+    </script>
+</body>
+</html>

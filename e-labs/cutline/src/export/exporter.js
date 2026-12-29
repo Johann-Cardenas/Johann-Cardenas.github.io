@@ -84,9 +84,6 @@ async function encodeAudio(channels, sr, conf) {
             const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
             chunks.push({ data, pts: chunk.timestamp, duration: chunk.duration || Math.round(1024 / sr * 1e6), key: true });
             if (meta && meta.decoderConfig && meta.decoderConfig.description && !description) description = new Uint8Array(meta.decoderConfig.description);
-            // what the encoder wrote into the stream (Chrome: hardware full range, software limited range);
-            // the container must say the same or Apple players and some transcoders show the wrong levels
-            if (meta && meta.decoderConfig && meta.decoderConfig.colorSpace && !colorSpace) { const c = meta.decoderConfig.colorSpace; colorSpace = c.toJSON ? c.toJSON() : { ...c }; }
         },
         error: (e) => { throw e; }
     });
@@ -244,6 +241,41 @@ export async function exportVideo(p0, lib, opts) {
     };
 }
 
+/**
+ * Encode frames drawn by something other than a project (the Year in sport
+ * reel): same encoder choice, checks and software retry as exportVideo.
+ * opts: { W, H, fps, seconds, renderer: () => { canvas, render(T) -> release, server: { stats }, close }, sound: [L, R] at 48 kHz or null, bitrate, onProgress, signal, comment }
+ * With sound, two files come back from ONE encode, so their pictures are identical: { silent, sound }.
+ */
+export async function exportFrames(opts) {
+    const { W, H, fps } = opts, N = Math.round(opts.seconds * fps), bitrate = opts.bitrate || recommendedBitrate(W, H, fps);
+    if (!capabilities().webcodecs) throw new Error('This browser cannot encode video (no WebCodecs). Use a current Chrome, Edge, Safari or Firefox.');
+    const t0 = performance.now();
+    let vconf = await pickVideoConfig(W, H, fps, bitrate, 'avc', opts.encoder || {});
+    if (!vconf) throw new Error(`This browser's video encoder does not accept ${W}x${H} at ${fps} fps.`);
+    const o = { ...opts, a: 0, N };
+    let video;
+    try { video = await encodeFrames(null, null, { ...o, vconf }); }
+    catch (e) {
+        if (opts.signal && opts.signal.aborted) throw e;
+        const sw = await pickVideoConfig(W, H, fps, bitrate, 'avc', { hardwareAcceleration: 'prefer-software' });
+        if (!sw || (sw.cfg.hardwareAcceleration === vconf.cfg.hardwareAcceleration && sw.cfg.bitrateMode === vconf.cfg.bitrateMode)) throw e;
+        console.warn('export: encoder failed, retrying in software', e);
+        vconf = sw;
+        video = await encodeFrames(null, null, { ...o, vconf });
+    }
+    let audio = null;
+    if (opts.sound) {
+        const aconf = await pickAudioConfig();
+        if (!aconf) throw new Error('This browser cannot encode audio (AAC or Opus).');
+        const n = Math.round((N / fps) * 48000);
+        audio = await encodeAudio(opts.sound.map((c) => { const x = new Float32Array(n); x.set(c.subarray(0, n)); return x; }), 48000, aconf);
+    }
+    const v = { codec: vconf.kind, width: W, height: H, description: video.description, colorSpace: video.colorSpace, samples: video.samples };
+    const file = (a) => new Blob([muxMP4({ video: v, audio: a, comment: opts.comment || '' })], { type: 'video/mp4' });
+    return { silent: file(null), sound: audio ? file(audio) : null, width: W, height: H, fps, frames: N, audioCodec: audio ? audio.codec : null, codec: vconf.cfg.codec, encoder: `${vconf.cfg.hardwareAcceleration}, ${vconf.cfg.bitrateMode}`, colorSpace: video.colorSpace, bitrate, seconds: (performance.now() - t0) / 1000 };
+}
+
 /** Constant-quality QP for H.264/HEVC (0-51, lower is better; ~18 is visually lossless). */
 export const QUALITY_QP = 18;
 
@@ -253,7 +285,7 @@ const ENCODER_STALL_MS = 8000;
 /** Render and encode N frames; verifies the encoder returned every one of them. */
 async function encodeFrames(p, lib, o) {
     const { W, H, fps, a, N, vconf } = o;
-    const renderer = new FrameRenderer(p, lib, { W, H, fps, cutout: o.cutout, mix: o.mix });
+    const renderer = o.renderer ? o.renderer() : new FrameRenderer(p, lib, { W, H, fps, cutout: o.cutout, mix: o.mix });
     let sources = null;
     const samples = [];
     let description = null, colorSpace = null, encError = null, lastOut = performance.now();
@@ -263,6 +295,9 @@ async function encodeFrames(p, lib, o) {
             const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
             samples.push({ data, pts: chunk.timestamp, duration: Math.round(1e6 / fps), key: chunk.type === 'key' });
             if (meta && meta.decoderConfig && meta.decoderConfig.description && !description) description = new Uint8Array(meta.decoderConfig.description);
+            // what the encoder wrote into the stream (Chrome: hardware full range, software limited range);
+            // the container must say the same or Apple players and some transcoders show the wrong levels
+            if (meta && meta.decoderConfig && meta.decoderConfig.colorSpace && !colorSpace) { const c = meta.decoderConfig.colorSpace; colorSpace = c.toJSON ? c.toJSON() : { ...c }; }
         },
         error: (e) => { encError = e; }
     });

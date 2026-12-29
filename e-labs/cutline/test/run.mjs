@@ -11,7 +11,8 @@ const suites = [
     './multicam.test.mjs',
     './library.test.mjs',
     './songs.test.mjs',
-    './bundle.test.mjs'
+    './bundle.test.mjs',
+    './year.test.mjs'
 ];
 
 for (const s of suites) {

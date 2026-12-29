@@ -1,0 +1,130 @@
+/* Year in sport: reading activities, totals, route shapes, the schedule, the
+   counters, the pulse, and finding the bass hit. No real activities here:
+   everything is made up in this file. */
+import { group, check, checkNear, throwsCheck } from './harness.mjs';
+import { REEL, readActivities, sumYear, formatTotals, decodePolyline, enclosingCircle, routeShape, buildYear, yearAt, pulseAt, stillTimes, bassHits, pulseFor, suggestExtracts, cutSound, yearFraction, sunflower, sportName } from '../src/engine/year.js';
+import { fetchYear } from '../src/media/strava.js';
+import { rng } from '../src/engine/util.js';
+import { kick, generateTrack } from '../src/engine/music.js';
+
+/** Encoder (the inverse of the decoder under test), so shapes can be made from known points. */
+function encode(pts) {
+    let out = '', la = 0, lo = 0;
+    const one = (v) => { v = v < 0 ? ~(v << 1) : v << 1; let s = ''; while (v >= 32) { s += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+    for (const [a, b] of pts) { const x = Math.round(a * 1e5), y = Math.round(b * 1e5); out += one(x - la) + one(y - lo); la = x; lo = y; }
+    return out;
+}
+const loop = (R, size = 0.02) => { const n = 24, p = []; for (let i = 0; i <= n; i++) { const a = (i / n) * 2 * Math.PI, r = size * (0.6 + 0.4 * R()); p.push([12 + r * Math.cos(a), -71 + r * Math.sin(a)]); } return encode(p); };
+export function madeUpYear(n = 200, seed = 3) {
+    const R = rng(seed), list = [];
+    for (let i = 0; i < n; i++) {
+        const day = new Date(Date.UTC(2026, 0, 1 + Math.floor((i / n) * 364), 7, i % 60)).toISOString().slice(0, 19);
+        const gps = i % 4 !== 0;
+        list.push({ id: 1000 + i, sport_type: gps ? (i % 3 ? 'Run' : 'Ride') : 'WeightTraining', start_date_local: day + 'Z', distance: gps ? 3000 + 9000 * R() : 0, moving_time: 1200 + Math.floor(3000 * R()), total_elevation_gain: gps ? 80 * R() : 0, map: { summary_polyline: gps ? loop(R) : '' } });
+    }
+    return list;
+}
+
+export default async function run() {
+    group('year: activities and totals');
+    const raw = madeUpYear();
+    const { activities } = readActivities(raw, 2026);
+    check('every activity is read', activities.length === raw.length);
+    check('pages join, an id counts once', readActivities([{ activities: raw.slice(0, 120) }, raw.slice(100)], 2026).activities.length === raw.length);
+    check('order is by start, whatever the pages', readActivities([raw.slice(100), raw.slice(0, 100)]).activities.every((a, i, l) => !i || l[i - 1].start <= a.start));
+    const edge = [{ id: 1, start_date_local: '2025-12-31T23:59:00Z', distance: 1 }, { id: 2, start_date_local: '2026-01-01T00:00:10Z', distance: 2 }, { id: 3, start_date_local: '2026-12-31T23:59:59Z', distance: 4 }, { id: 4, start_date_local: '2027-01-01T00:00:00Z', distance: 8 }];
+    check('the year is the athlete\'s local year', sumYear(readActivities(edge, 2026).activities).distance === 6);
+    const conn = readActivities({ activities: [{ id: '9', sport_type: 'Swim', start_local: '2026-03-01T08:00:00', summary: { distance: 500, moving_time: 600, elevation_gain: 0 }, reduced_polyline: 'abc' }] }).activities[0];
+    check('the connector\'s field names are read too', conn.distance === 500 && conn.movingTime === 600 && conn.polyline === 'abc' && conn.sport === 'Swim');
+    throwsCheck('another kind of file is refused', () => readActivities({ schema: 'cutline/1' }));
+    const T = sumYear(activities), sum = (k) => raw.reduce((a, x) => a + x[k], 0);
+    checkNear('distance is the plain sum', T.distance, sum('distance'), 1e-6);
+    check('moving time is the plain sum', T.movingTime === sum('moving_time'));
+    check('sports add up to the total', T.sports.reduce((a, s) => a + s.count, 0) === T.count && T.sports.length === 3);
+    const f = formatTotals({ distance: 2190589, movingTime: 686372, elevation: 11857.4 }, 'km');
+    check('numbers as shown', f.distance[0].join(' ') === '2,191 km' && f.time.map((x) => x.join(' ')).join(' ') === '190 h 39 min' && f.elevation[0].join(' ') === '11,857 m', JSON.stringify(f));
+    check('miles and feet', formatTotals({ distance: 1609344, movingTime: 60, elevation: 304.8 }, 'mi').distance[0].join(' ') === '1,000 mi' && formatTotals({ distance: 0, movingTime: 60, elevation: 304.8 }, 'mi').elevation[0].join(' ') === '1,000 ft');
+    check('unknown sports keep a readable name', sportName('BackcountrySki') === 'Backcountry ski' && sportName('Run', 1) === 'Run');
+    check('day of the year', yearFraction('2026-01-01T10:00:00') === 0 && Math.abs(yearFraction('2026-07-02T10:00:00') - 182 / 365) < 1e-9);
+
+    group('year: routes');
+    const g = decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@');      // the example in Google's description of the format
+    check('polyline decodes', [38.5, -120.2, 40.7, -120.95, 43.252, -126.453].every((v, i) => Math.abs(g[i] - v) < 1e-9));
+    check('a damaged polyline stops, it does not throw', decodePolyline('_p~iF~ps|U_ulL').length === 2 && decodePolyline('\u0001').length === 0);
+    const R = rng(8);
+    let worst = 0, touch = 0;
+    for (let k = 0; k < 200; k++) {
+        const n = 3 + Math.floor(R() * 60), p = new Float64Array(n * 2).map(() => R() * 100 - 50), c = enclosingCircle(p);
+        let far = 0, on = 0; for (let i = 0; i < n; i++) { const d = Math.hypot(p[2 * i] - c.x, p[2 * i + 1] - c.y); far = Math.max(far, d); if (Math.abs(d - c.r) < 1e-6) on++; }
+        worst = Math.max(worst, far - c.r); if (on >= 2) touch++;
+    }
+    check('the circle holds every point and rests on at least two', worst < 1e-6 && touch === 200, `${worst}, ${touch}`);
+    const shapes = activities.filter((a) => a.polyline).map((a) => routeShape(a.polyline));
+    check('every route fits the same circle exactly', shapes.every((s) => { let m = 0; for (let i = 0; i < s.n; i++) m = Math.max(m, Math.hypot(s.shape[2 * i], s.shape[2 * i + 1])); return Math.abs(m - 1) < 1e-4; }));
+    check('rays start in the middle and reach the top', shapes.every((s) => { let m = 0, at = 0; for (let i = 0; i < s.n; i++) { const d = Math.hypot(s.ray[2 * i], s.ray[2 * i + 1]); if (d > m) { m = d; at = i; } } return s.ray[0] === 0 && s.ray[1] === 0 && Math.abs(s.ray[2 * at]) < 1e-4 && Math.abs(s.ray[2 * at + 1] + 1) < 1e-4; }));
+    const north = routeShape(encode([[10, 20], [10.01, 20], [10.01, 20.02]]));
+    check('north is up, east is right, nothing is mirrored', north.shape[3] < north.shape[1] && north.shape[4] > north.shape[2]);
+    check('a drifting watch is not a route', routeShape(encode([[10, 20], [10.0001, 20], [10, 20.0001]])) === null && routeShape('') === null);
+
+    group('year: the schedule');
+    const y = buildYear(activities);
+    check('routes start in order of date', y.routes.every((x, i) => !i || (x.t0 >= y.routes[i - 1].t0 && x.a.start >= y.routes[i - 1].a.start)));
+    check('everything is drawn at 25.5 s, the last route exactly then', Math.max(...y.items.map((x) => x.t1)) <= REEL.to + 1e-9 && Math.abs(y.routes[y.routes.length - 1].t1 - REEL.to) < 1e-9);
+    let few = Infinity, many = 0;
+    for (let t = 1; t <= 25; t += 0.1) { const a = yearAt(y, t).active; few = Math.min(few, a); many = Math.max(many, a); }
+    check('always several at once', few >= 3 && many <= 20, `${few} to ${many}`);
+    const thin = buildYear(readActivities(madeUpYear(16), 2026).activities);
+    let least = Infinity; for (let t = 5; t <= 22; t += 0.1) least = Math.min(least, yearAt(thin, t).active);
+    check('several at once in a thin year too', least >= 2, String(least));
+    check('one route, no route, no activity', buildYear(activities.slice(1, 2)).routes[0].t1 === REEL.to && buildYear(activities.filter((a) => !a.polyline)).routes.length === 0 && yearAt(buildYear([]), 10).count === 0);
+    const beats = Array.from({ length: 60 }, (_, i) => 0.13 + i * 0.5), yb = buildYear(activities, { beats });
+    const off = yb.routes.slice(1, -1).map((x) => { const u = (x.t0 - 0.13) / 0.125; return Math.abs(u - Math.round(u)) * 0.125; });
+    check('with a beat, routes start on it', Math.max(...off) < 1e-6 && yb.routes.every((x, i) => !i || x.t0 >= yb.routes[i - 1].t0));
+
+    group('year: the numbers on screen');
+    let mono = true, prev = yearAt(y, 0);
+    for (let n = 1; n < 900; n++) { const s = yearAt(y, n / 30); for (const k of ['count', 'distance', 'movingTime', 'elevation', 'date']) if (s[k] < prev[k] - 1e-6) mono = false; prev = s; }
+    check('counters only ever go up', mono);
+    const end = yearAt(y, 25.5), zero = yearAt(y, 0);
+    check('they start at zero', zero.count === 0 && zero.distance === 0 && zero.months === '');
+    check('and end on the exact totals', end.count === T.count && end.movingTime === T.movingTime && Math.abs(end.distance - T.distance) < 1e-6 && Math.abs(end.elevation - T.elevation) < 1e-6);
+    check('sports end on their exact counts', T.sports.every((s) => end.sports.get(s.sport) === s.count));
+    check('the months grow to the last one', yearAt(y, 0.6).months === 'JAN' && end.months === 'JAN–DEC');
+
+    group('year: the pulse');
+    check('nothing before, full at the pulse, nothing 1.5 s later', pulseAt(26.19) === 0 && Math.abs(pulseAt(26.3) - 1) < 1e-9 && pulseAt(27.8) === 0);
+    let falls = true; for (let t = 26.3; t < 27.8; t += 0.02) if (pulseAt(t + 0.02) > pulseAt(t)) falls = false;
+    check('one pulse: it only fades', falls);
+    check('every route has cooled before it', y.routes.every((x) => x.t1 + x.cool <= y.pulse + 1e-9));
+    check('stills fall on frames', stillTimes(y).every(([, , t]) => Math.abs(t * 30 - Math.round(t * 30)) < 1e-6 && t < REEL.seconds));
+    check('the field is a disc', Math.max(...sunflower(158).map(([a, b]) => Math.hypot(a, b))) < Math.sqrt(158));
+
+    group('year: finding the bass hit');
+    const sr = 48000, K = kick(sr), song = [new Float32Array(sr * 60), new Float32Array(sr * 60)], put = (t, gain) => { const s = Math.round(t * sr); for (let i = 0; i < K.length && s + i < song[0].length; i++) { song[0][s + i] += K[i] * gain; song[1][s + i] += K[i] * gain; } };
+    for (let t = 0.25; t < 59; t += 0.5) put(t, 0.25);
+    put(37.25, 0.7);                                              // one hit clearly above the rest
+    const p = pulseFor(song, sr, 11);
+    check('the pulse lands on the strongest hit near the end', p.hit && Math.abs(p.t - 26.25) < 0.02, String(p.t));
+    check('hits are found on their attack', bassHits(song, sr, { from: 5, to: 15 }).every((h) => Math.abs((h.t - 0.25) / 0.5 - Math.round((h.t - 0.25) / 0.5)) * 0.5 < 0.02));
+    const ideas = suggestExtracts(song, sr, { downbeats: Array.from({ length: 29 }, (_, i) => 0.25 + 2 * i) });
+    check('the best extract puts that hit in the pulse window', Math.abs(ideas[0].start + ideas[0].t - 37.25) < 0.03 && ideas[0].t >= REEL.pulseMin && ideas[0].t <= REEL.pulseMax, JSON.stringify(ideas[0]));
+    const quiet = [new Float32Array(sr * 40), new Float32Array(sr * 40)];
+    check('silence keeps the default pulse', pulseFor(quiet, sr, 2).t === REEL.pulse && !pulseFor(quiet, sr, 2).hit);
+    const cut = cutSound(song, sr, 11), short = cutSound([song[0].subarray(0, sr * 10)], sr, 0);
+    check('the sound is exactly 30 s, padded if short, and ends in silence', cut[0].length === 30 * sr && short[1].length === 30 * sr && cut[0][30 * sr - 1] === 0 && short[0][20 * sr] === 0);
+    const made = generateTrack({ mood: 'house', bars: 33, seed: 7 }), best = suggestExtracts(made.channels, made.sr, { downbeats: made.downbeats })[0];
+    check('Cutline\'s own music gives a hit on a beat', best.hit && Math.min(...made.beats.map((b) => Math.abs(b - best.start - best.t))) < 0.03, JSON.stringify(best));
+
+    group('year: paging through Strava');
+    const pages = [raw.slice(0, 120), raw.slice(120, 121), raw.slice(121), []], asked = [], real = globalThis.fetch;
+    globalThis.fetch = async (url, init) => { asked.push([url, init.headers.Authorization]); const n = +new URL(url).searchParams.get('page'); return new Response(JSON.stringify(pages[n - 1]), { status: 200 }); };
+    try {
+        const got = await fetchYear('T', 2026);
+        check('pages are read until one is empty, short ones do not end it', asked.length === 4 && got.length === raw.length, `${asked.length} pages, ${got.length}`);
+        const q = new URL(asked[0][0]).searchParams;
+        check('200 a page, the whole year with a day to spare, token in the header only', q.get('per_page') === '200' && +q.get('after') <= Date.UTC(2025, 11, 31) / 1000 && +q.get('before') >= Date.UTC(2027, 0, 1) / 1000 && asked.every(([u, a]) => a === 'Bearer T' && !u.includes('T=') && !/token/.test(u)));
+        globalThis.fetch = async () => new Response('{}', { status: 429 });
+        let msg = ''; try { await fetchYear('T', 2026); } catch (e) { msg = e.message; }
+        check('a full request limit is said, not returned as a short year', /limit/.test(msg));
+    } finally { globalThis.fetch = real; }
+}

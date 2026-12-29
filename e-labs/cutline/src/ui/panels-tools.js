@@ -130,6 +130,7 @@ export function templatesPanel(app, root) {
         }, { icon: 'play' }),
         btn('', async () => { app.templates = mine.filter((x) => x.id !== t.id); await store.set('templates', app.templates); app.emit('panel-refresh'); }, { icon: 'trash-alt', title: 'Delete template' }))) : [h('p.cl-note', null, 'Save the current edit as a template: media become numbered slots; text, timing, effects and transitions are kept.')];
     clear(root).append(
+        section('Year in sport', [btn('Make my year reel', () => app.emit('year-reel'), { icon: 'running', primary: true }), h('p.cl-note', null, 'Your Strava year as a 30 s reel: every route draws itself, every number counts up.')]),
         section('Beat-sync templates', [beatTiles, h('p.cl-note', null, 'Replaces the main track with slots cut from the selected (or all) videos and photos, timed to the beats.')]),
         section('My templates', [...mineList, btn('Save this edit as a template', async () => {
             const name = await promptBox('Template name', app.p.name);

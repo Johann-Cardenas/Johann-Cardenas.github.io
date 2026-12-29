@@ -838,3 +838,55 @@
 @media (max-width: 719px) { .Cutline .cl-top .cl-top__keys { display: none !important; } }
 /* multicam: the program angle beside the shuttle speed */
 .Cutline .cl-transport__angle { color: var(--cl-accent); }
+
+/* year in sport (v1.9, D49-D51): details, stills, reel; the preview stays beside all three */
+.Cutline .cl-year { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 1.2em; align-items: start; }
+.Cutline .cl-year__left, .Cutline .cl-year__form { display: flex; flex-direction: column; gap: 0.8em; min-width: 0; }
+.Cutline .cl-year__head { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; }
+.Cutline .cl-year__right { position: sticky; top: 0; display: flex; flex-direction: column; gap: 0.4em; }
+.Cutline .cl-year__screen { width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 10px; border: 1px solid var(--cl-line); display: block; }
+.Cutline .cl-year__bar2 { display: flex; align-items: center; gap: 0.4em; }
+.Cutline .cl-year__clock { font-size: 0.8em; font-variant-numeric: tabular-nums; color: var(--cl-ink2); min-width: 3.6em; text-align: right; }
+.Cutline .cl-year__next { display: flex; justify-content: flex-end; gap: 0.5em; }
+.Cutline .cl-year__status { display: flex; align-items: center; gap: 0.6em; position: relative; overflow: hidden; border: 1px solid var(--cl-line); border-radius: 8px; padding: 0.5em 0.7em; font-size: 0.88em; }
+.Cutline .cl-year__status[hidden] { display: none; }
+.Cutline .cl-year__status .cl-linkbtn { margin-left: auto; }
+.Cutline .cl-year__bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--cl-accent); }
+.Cutline .cl-year__main[inert], .Cutline .cl-year__next[inert] { opacity: 0.55; }
+.Cutline .cl-year__strava { border: 1px solid var(--cl-line); border-radius: 8px; padding: 0.55em 0.7em; font-size: 0.9em; }
+.Cutline .cl-year summary { cursor: pointer; font-weight: 600; color: var(--cl-ink); }
+.Cutline .cl-year__strava ol { margin: 0.5em 0; padding-left: 1.3em; color: var(--cl-ink2); }
+.Cutline .cl-year__strava li { padding: 0; margin: 0 0 0.2em; }
+.Cutline .cl-year__strava a { color: var(--cl-accent); }
+.Cutline .cl-year__strava code { font-family: var(--cl-mono); font-size: 0.92em; background: var(--cl-bg3); border: 0; border-radius: 4px; padding: 0.05em 0.35em; color: var(--cl-ink); }
+.Cutline .cl-year__pair { display: grid; grid-template-columns: 1fr 1.6fr; gap: 0.5em; margin-bottom: 0.5em; }
+.Cutline .cl-year__sums { font-size: 0.86em; margin-top: 0.4em; }
+.Cutline .cl-year__scroll { overflow-x: auto; }
+.Cutline .cl-year__sums :is(td, th) { white-space: nowrap; font-variant-numeric: tabular-nums; width: auto; }
+.Cutline .cl-year__sums :is(td, th):not(:first-child) { text-align: right; }
+.Cutline .cl-year__sums tr:last-child td { font-weight: 700; }
+.Cutline .cl-year .cl-seg { justify-self: start; align-self: flex-start; width: fit-content; flex: none; }
+.Cutline .cl-year__pic { display: flex; gap: 0.8em; align-items: center; }
+.Cutline .cl-year__picctl { flex: 1 1 auto; min-width: 0; }
+.Cutline .cl-year__face { width: 72px; height: 72px; border-radius: 50%; flex: none; cursor: grab; touch-action: none; border: 1px solid var(--cl-line); }
+.Cutline .cl-year__sound { display: flex; flex-direction: column; gap: 0.4em; min-width: 0; }
+.Cutline .cl-year__designs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6em; }
+.Cutline .cl-modal-back button.cl-year__design,
+[data-theme="dark"] .Cutline .cl-modal-back button.cl-year__design { flex-direction: row; justify-content: flex-start; gap: 0.7em; padding: 0.5em; border: 1px solid var(--cl-line); border-radius: 10px; background: var(--cl-bg2); color: var(--cl-ink) !important; font-weight: 600; }
+.Cutline .cl-modal-back button.cl-year__design[aria-checked="true"],
+[data-theme="dark"] .Cutline .cl-modal-back button.cl-year__design[aria-checked="true"] { border-color: var(--cl-accent); box-shadow: 0 0 0 1px var(--cl-accent); }
+.Cutline .cl-year__design canvas { width: 54px; height: 96px; border-radius: 5px; flex: none; }
+.Cutline .cl-year__stills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6em; }
+.Cutline .cl-year__stills figure { margin: 0; }
+.Cutline .cl-modal-back button.cl-year__still,
+[data-theme="dark"] .Cutline .cl-modal-back button.cl-year__still { display: block; width: 100%; padding: 0; border: 1px solid var(--cl-line); border-radius: 8px; overflow: hidden; background: none; }
+.Cutline .cl-year__still canvas { width: 100%; height: auto; display: block; }
+.Cutline .cl-year__stills figcaption { display: flex; justify-content: space-between; font-size: 0.8em; color: var(--cl-ink); margin-top: 0.25em; }
+.Cutline .cl-year__stills figcaption span { color: var(--cl-muted); font-variant-numeric: tabular-nums; }
+.Cutline .cl-year__files { display: flex; flex-wrap: wrap; gap: 0.4em; margin-top: 0.5em; }
+@media (max-width: 719px) {
+    .Cutline .cl-year { grid-template-columns: 1fr; }
+    .Cutline .cl-year__right { position: static; order: -1; width: min(190px, 60%); margin-inline: auto; }
+    .Cutline .cl-year__stills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .Cutline .cl-modal-back button.cl-year__design { flex-direction: column; }
+}

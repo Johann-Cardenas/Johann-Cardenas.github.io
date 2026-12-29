@@ -20,6 +20,7 @@ export function commands(app) {
         ['Export…', 'download', () => app.emit('export')],
         ['Projects…', 'folder-open', () => app.emit('projects')],
         ['Version history…', 'history', () => app.emit('versions')],
+        ['Year in sport reel…', 'running', () => app.emit('year-reel')],
         ['Import media…', 'file-import', () => app.emit('import')],
         ['Record with camera…', 'video', () => app.emit('capture')],
         ['Record voiceover…', 'microphone', () => app.emit('voiceover')],
