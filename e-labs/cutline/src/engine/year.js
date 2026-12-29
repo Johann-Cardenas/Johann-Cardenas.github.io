@@ -88,6 +88,10 @@ export function sportName(sport, count = 2) {
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** The kinds of route told apart in the picture. Indoor and virtual rides are rides, a trail run is a run. */
+export const GROUPS = { run: ['run', 'runs'], ride: ['ride', 'rides'], walk: ['walk', 'walks'], more: ['other', 'other'] };
+export const sportGroup = (sport) => (/Run$/.test(sport) ? 'run' : /Ride$|^Velomobile$|^Handcycle$/.test(sport) ? 'ride' : /^(Walk|Hike|Snowshoe)$/.test(sport) ? 'walk' : 'more');
+
 /** The screen's own numbers. Distance and height are rounded, time is cut to the minute (a minute not finished is not claimed). */
 export function formatTotals({ distance, movingTime, elevation }, units = 'km') {
     const group = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ',');
@@ -264,7 +268,11 @@ export function buildYear(activities, { from = REEL.from, to = REEL.to, pulse = 
         i = j;
     }
     routes.forEach((x, k) => { x.k = k; x.cool = Math.max(0.5, Math.min(1.25, pulse - 0.15 - x.t1)); });
-    return { items, routes, totals, from, to, pulse };
+    // which kinds are drawn, the most frequent first
+    const drawn = {};
+    for (const x of routes) { x.group = sportGroup(x.a.sport); drawn[x.group] = (drawn[x.group] || 0) + 1; }
+    const groups = Object.keys(drawn).sort((a, b) => drawn[b] - drawn[a]);
+    return { items, routes, totals, groups, drawn, from, to, pulse };
 }
 
 function quarterBeats(beats, from, to) {
@@ -290,17 +298,19 @@ export function pulseAt(t, pulse = REEL.pulse, { attack = REEL.attack, fade = RE
 /** Everything the picture needs at time t. The counters add each activity in proportion to what has been drawn of it. */
 export function yearAt(y, t) {
     let count = 0, distance = 0, movingTime = 0, elevation = 0, launched = 0, date = 0, month = -1, active = 0;
-    const sports = new Map();
+    const sports = new Map(), groups = {};
     for (const x of y.items) {
         if (t < x.t0) continue;
         const p = t >= x.t1 ? 1 : travel((t - x.t0) / x.dur);
         distance += x.a.distance * p; movingTime += x.a.movingTime * p; elevation += x.a.elevation * p;
-        if (p >= 0.5) { count++; sports.set(x.a.sport, (sports.get(x.a.sport) || 0) + 1); }
+        const g = groups[sportGroup(x.a.sport)] ||= { count: 0, distance: 0 };
+        g.distance += x.a.distance * p;
+        if (p >= 0.5) { g.count++; count++; sports.set(x.a.sport, (sports.get(x.a.sport) || 0) + 1); }
         if (x.route) { launched++; if (p < 1) active++; }
         date = Math.max(date, x.date); month = Math.max(month, x.month);
     }
     const first = y.items.length ? y.items[0].month : 0;
-    return { count, distance, movingTime, elevation, sports, launched, active, date, months: month < 0 ? '' : month === first ? MONTHS[first] : `${MONTHS[first]}–${MONTHS[month]}`, pulse: pulseAt(t, y.pulse) };
+    return { count, distance, movingTime, elevation, sports, groups, launched, active, date, months: month < 0 ? '' : month === first ? MONTHS[first] : `${MONTHS[first]}–${MONTHS[month]}`, pulse: pulseAt(t, y.pulse) };
 }
 
 /** Moments worth a still: a few routes in, halfway, the peak of the pulse, the last frame. */
@@ -314,6 +324,56 @@ export function sunflower(n) {
     const golden = Math.PI * (3 - Math.sqrt(5)), pts = [];
     for (let k = 0; k < n; k++) { const r = Math.sqrt(k + 0.5), a = k * golden; pts.push([r * Math.sin(a), -r * Math.cos(a)]); }
     return pts;          // in units where the disc of n seeds has radius sqrt(n)
+}
+
+/**
+ * Circles of the given sizes packed together, as large as they go in a box that
+ * reaches w / 2 and h / 2 from its middle: each next one touches two others, then
+ * the group is turned to its best angle. Returns [{ x, y, r }] in the order given
+ * (largest first packs best).
+ */
+export function packCircles(sizes, w, h, gap = 0.04) {
+    if (!sizes.length) return [];
+    const out = [];
+    for (const r of sizes) {
+        if (!out.length) { out.push({ x: 0, y: 0, r }); continue; }
+        if (out.length === 1) { out.push({ x: out[0].r + r, y: 0, r }); continue; }
+        let best = null;
+        for (let i = 0; i < out.length; i++) for (let j = 0; j < out.length; j++) {
+            if (i === j) continue;
+            const a = out[i], b = out[j], d = Math.hypot(b.x - a.x, b.y - a.y), p = a.r + r, q = b.r + r;
+            if (d > p + q || d < 1e-9) continue;
+            const u = (p * p - q * q + d * d) / (2 * d), v = Math.sqrt(Math.max(0, p * p - u * u)), ex = (b.x - a.x) / d, ey = (b.y - a.y) / d;
+            const c = { x: a.x + u * ex - v * ey, y: a.y + u * ey + v * ex, r };
+            if (out.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < o.r + r - 1e-6)) continue;
+            const far = Math.max(...[...out, c].map((o) => Math.hypot(o.x - out[0].x / 2 - c.x / 2, o.y - out[0].y / 2 - c.y / 2) + o.r));
+            if (!best || far < best.far) best = { c, far };
+        }
+        out.push(best.c);
+    }
+    // turned to the angle at which they come out largest in the box, then centred in it
+    let best = null;
+    for (let d = 0; d < 180; d += 2) {
+        const a = (d * Math.PI) / 180, c = Math.cos(a), q = Math.sin(a), P = out.map((o) => [o.x * c - o.y * q, o.x * q + o.y * c, o.r]);
+        const x0 = Math.min(...P.map((o) => o[0] - o[2])), x1 = Math.max(...P.map((o) => o[0] + o[2])), y0 = Math.min(...P.map((o) => o[1] - o[2])), y1 = Math.max(...P.map((o) => o[1] + o[2]));
+        const k = Math.min(w / (x1 - x0), h / (y1 - y0));
+        if (!best || k > best.k * 1.0001) best = { k, P, x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+    }
+    return best.P.map(([x, y, r]) => ({ x: (x - best.x) * best.k, y: (y - best.y) * best.k, r: r * best.k * (1 - gap) }));
+}
+
+/** A route as a ring: how far it was from its start, all the way round (0 at both ends, whatever the route). `m` points. */
+export function ringProfile(route, m = 180) {
+    const { ray, s, n } = route, d = new Float32Array(m + 1);
+    for (let i = 0, k = 0; i <= m; i++) {
+        const p = i / m;
+        while (k < n - 2 && s[k + 1] < p) k++;
+        const f = s[k + 1] > s[k] ? clamp((p - s[k]) / (s[k + 1] - s[k]), 0, 1) : 0;
+        d[i] = lerp(Math.hypot(ray[2 * k], ray[2 * k + 1]), Math.hypot(ray[2 * k + 2], ray[2 * k + 3]), f);
+    }
+    const end = d[m];
+    for (let i = 0; i <= m; i++) d[i] = Math.max(0, d[i] - end * (i / m));
+    return d;
 }
 
 /* ---------------- 5. sound ---------------- */

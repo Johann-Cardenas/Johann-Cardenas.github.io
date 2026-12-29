@@ -876,12 +876,18 @@
 [data-theme="dark"] .Cutline .cl-modal-back button.cl-year__facebtn[aria-checked="true"] { box-shadow: 0 0 0 2px var(--cl-bg1), 0 0 0 4px var(--cl-accent); }
 .Cutline .cl-year__facebtn canvas { width: 40px; height: 40px; border-radius: 50%; display: block; }
 .Cutline .cl-year__sound { display: flex; flex-direction: column; gap: 0.4em; min-width: 0; }
-.Cutline .cl-year__designs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6em; }
+.Cutline .cl-year__designs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5em; }
 .Cutline .cl-modal-back button.cl-year__design,
-[data-theme="dark"] .Cutline .cl-modal-back button.cl-year__design { flex-direction: row; justify-content: flex-start; gap: 0.7em; padding: 0.5em; border: 1px solid var(--cl-line); border-radius: 10px; background: var(--cl-bg2); color: var(--cl-ink) !important; font-weight: 600; }
+[data-theme="dark"] .Cutline .cl-modal-back button.cl-year__design { flex-direction: column; justify-content: flex-start; gap: 0.35em; padding: 0.35em 0.35em 0.45em; min-width: 0; font-size: 0.82em; border: 1px solid var(--cl-line); border-radius: 10px; background: var(--cl-bg2); color: var(--cl-ink) !important; font-weight: 600; }
 .Cutline .cl-modal-back button.cl-year__design[aria-checked="true"],
 [data-theme="dark"] .Cutline .cl-modal-back button.cl-year__design[aria-checked="true"] { border-color: var(--cl-accent); box-shadow: 0 0 0 1px var(--cl-accent); }
-.Cutline .cl-year__design canvas { width: 54px; height: 96px; border-radius: 5px; flex: none; }
+.Cutline .cl-year__design canvas { width: 100%; height: auto; border-radius: 6px; flex: none; }
+.Cutline .cl-year__themes { display: flex; flex-wrap: wrap; gap: 0.4em; }
+.Cutline .cl-modal-back button.cl-year__theme,
+[data-theme="dark"] .Cutline .cl-modal-back button.cl-year__theme { display: inline-flex; align-items: center; gap: 0.45em; min-height: 0; padding: 0.3em 0.7em 0.3em 0.35em; border: 1px solid var(--cl-line); border-radius: 999px; background: var(--cl-bg2); color: var(--cl-ink) !important; font-size: 0.85em; }
+.Cutline .cl-modal-back button.cl-year__theme[aria-checked="true"],
+[data-theme="dark"] .Cutline .cl-modal-back button.cl-year__theme[aria-checked="true"] { border-color: var(--cl-accent); box-shadow: 0 0 0 1px var(--cl-accent); }
+.Cutline .cl-year__theme i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.45); flex: none; }
 .Cutline .cl-year__stills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6em; }
 .Cutline .cl-year__stills figure { margin: 0; }
 .Cutline .cl-modal-back button.cl-year__still,
@@ -894,5 +900,5 @@
     .Cutline .cl-year { grid-template-columns: 1fr; }
     .Cutline .cl-year__right { position: static; order: -1; width: min(190px, 60%); margin-inline: auto; }
     .Cutline .cl-year__stills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .Cutline .cl-modal-back button.cl-year__design { flex-direction: column; }
+    .Cutline .cl-year__designs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

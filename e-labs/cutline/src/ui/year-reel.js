@@ -2,14 +2,15 @@
 
    Three steps in one dialog: the details (activities, picture, name,
    label, line, units, sound), stills of the start, middle, pulse and end
-   in three designs, and only then the render: the reel with sound, the
+   in the chosen design, colours and lines, and only then the render: the reel with sound, the
    same picture without, and the pulse as a cover. What is typed or
    opened stays in this browser and can be forgotten with one button. */
 
 import { h, icon, btn, clear, toast, modal, pickFiles, download, select, segmented, slider, toggle, tip, fmtBytes } from './dom.js';
 import { REEL, readActivities, sumYear, sportName, formatTotals, buildYear, stillTimes, suggestExtracts, pulseFor, cutSound } from '../engine/year.js';
-import { YearPainter, DESIGNS, loadYearFonts, yearFace } from '../render/year-canvas.js';
+import { YearPainter, DESIGNS, loadYearFonts, loadYearIcons, yearFace } from '../render/year-canvas.js';
 import { FACES, DEFAULT_FACE, faceOf, longestRoute } from '../render/year-faces.js';
+import { THEMES, DEFAULT_THEME, swatch } from '../render/year-themes.js';
 import { MOODS, generateTrack } from '../engine/music.js';
 import { measureLoudness, normalizationGain, applyGainDb } from '../engine/loudness.js';
 import { limit } from '../engine/dsp.js';
@@ -25,7 +26,7 @@ const fresh = () => {
     const d = new Date();
     return {
         year: d.getMonth() < 1 ? d.getFullYear() - 1 : d.getFullYear(), docs: null, source: '', name: '', label: 'Cross-Training', line: 'Swim, Bike, Run and Have Fun', units: 'km',
-        picture: null, face: DEFAULT_FACE, crop: { zoom: 1, x: 0.5, y: 0.5 }, sound: { kind: 'none', id: '', name: '', start: null }, design: 'stack', sports: {}, virtual: true
+        picture: null, face: DEFAULT_FACE, crop: { zoom: 1, x: 0.5, y: 0.5 }, sound: { kind: 'none', id: '', name: '', start: null }, design: 'stack', theme: DEFAULT_THEME, lines: 'sport', icons: true, sports: {}, virtual: true
     };
 };
 
@@ -43,10 +44,12 @@ export async function yearReelDialog(app) {
         rt.painter = null;
         if (rt.year && rt.t === at) rt.t = rt.year.pulse;          // the preview rests on the pulse: follow it when the sound moves it
     };
-    const look = (design = st.design) => {
+    // v: a design with its colours and lines (by default the chosen ones)
+    const variant = (design = st.design) => ({ design, theme: st.theme, lines: DESIGNS[design].lines || st.lines });
+    const look = (v = variant()) => {
         const im = rt.image, size = im ? Math.min(im.width, im.height) / st.crop.zoom : 0;
         return {
-            design, face: st.face, name: st.name, label: st.label, line: st.line, units: st.units, year: st.year, sports: st.sports[design] ?? DESIGNS[design].sports,
+            ...v, face: st.face, icons: st.icons ? rt.icons : null, name: st.name, label: st.label, line: st.line, units: st.units, year: st.year, sports: st.sports[v.design] ?? DESIGNS[v.design].sports,
             picture: im ? { image: im, size, x: clamp(st.crop.x * im.width - size / 2, 0, im.width - size), y: clamp(st.crop.y * im.height - size / 2, 0, im.height - size) } : null
         };
     };
@@ -272,60 +275,69 @@ export async function yearReelDialog(app) {
     }
 
     /* ---------------- step 2: stills ---------------- */
-    const still = (design, t, scale) => {
-        const c = h('canvas', { width: Math.round(REEL.W * scale), height: Math.round(REEL.H * scale) });
-        new YearPainter(scale).set(rt.year, look(design)).draw(c.getContext('2d', { alpha: false }), t);
-        return c;
-    };
+    const drawStill = (c, v, t, scale) => { new YearPainter(scale).set(rt.year, look(v)).draw(c.getContext('2d', { alpha: false }), t); return c; };
+    const blank = (scale) => h('canvas', { width: Math.round(REEL.W * scale), height: Math.round(REEL.H * scale) });
+    // drawn one per frame, so a click answers at once; a newer page drops what an older one still had to draw
+    let queue = [];
+    const later = (v, t, scale) => { const c = blank(scale); queue.push(() => drawStill(c, v, t, scale)); return c; };
+    const drain = () => { const mine = queue; const next = () => { if (mine !== queue || rt.closed) return; const f = mine.shift(); if (f) { f(); requestAnimationFrame(next); } }; requestAnimationFrame(next); };
     function stills() {
-        const times = stillTimes(rt.year);
-        return h('div.cl-year__form', null,
-            h('div.cl-year__designs', { role: 'radiogroup', 'aria-label': 'Design' }, Object.entries(DESIGNS).map(([k, D]) => h('button.cl-year__design', { type: 'button', role: 'radio', 'aria-checked': k === st.design ? 'true' : 'false', title: D.note, onclick: () => { stop(); st.design = k; rt.painter = null; save(); render(); } }, still(k, times[2][2], 0.16), h('span', null, D.label)))),
+        const times = stillTimes(rt.year), pick = (o) => { stop(); Object.assign(st, o); rt.painter = null; save(); render(); };
+        const page = h('div.cl-year__form', null,
+            h('div.cl-year__stills', null, times.map(([k, label, t]) => h('figure', null, h('button.cl-year__still', { type: 'button', title: `Show ${label.toLowerCase()} in the preview`, 'aria-label': `Show ${label.toLowerCase()} in the preview`, onclick: () => { stop(); rt.t = t; paint(); } }, later(variant(), t, 0.3)), h('figcaption', null, label, h('span', null, `${t.toFixed(1)} s`))))),
+            h('div.cl-year__designs', { role: 'radiogroup', 'aria-label': 'Design' }, Object.entries(DESIGNS).map(([k, D]) => h('button.cl-year__design', { type: 'button', role: 'radio', 'aria-checked': k === st.design ? 'true' : 'false', title: D.note, onclick: () => pick({ design: k }) }, later(variant(k), times[3][2], 0.16), h('span', null, D.label)))),
             h('p.cl-note', null, DESIGNS[st.design].note),
-            h('div.cl-year__stills', null, times.map(([k, label, t]) => h('figure', null, h('button.cl-year__still', { type: 'button', title: `Show ${label.toLowerCase()} in the preview`, 'aria-label': `Show ${label.toLowerCase()} in the preview`, onclick: () => { stop(); rt.t = t; paint(); } }, still(st.design, t, 0.3)), h('figcaption', null, label, h('span', null, `${t.toFixed(1)} s`))))),
+            h('div.cl-form', null,
+                h('label', null, 'Colours'), h('div.cl-year__themes', { role: 'radiogroup', 'aria-label': 'Colours' }, Object.entries(THEMES).map(([k, T]) => h('button.cl-year__theme', { type: 'button', role: 'radio', 'aria-checked': k === st.theme ? 'true' : 'false', title: T.dark ? `${T.label} (dark)` : T.label, onclick: () => pick({ theme: k }) }, h('i', { style: { background: swatch(T) } }), h('span', null, T.label)))),
+                ...(DESIGNS[st.design].lines ? [] : [h('label', null, 'Lines'), segmented([['sport', 'By sport, with legend'], ['one', 'One colour']], st.lines, (v) => pick({ lines: v }))])),
             h('div.cl-row', null,
-                toggle('Counts by sport', look().sports, (on) => { st.sports = { ...st.sports, [st.design]: on }; save(); render(); }),
+                rt.icons ? toggle('Bike and shoe', st.icons, (on) => pick({ icons: on }), { title: 'A Cannondale Synapse and an adidas Adios Pro 4 under the numbers. They turn until the pulse.' }) : null,
+                variant().lines === 'one' ? toggle('Counts by sport', look().sports, (on) => pick({ sports: { ...st.sports, [st.design]: on } })) : null,
                 rt.activities.some((a) => a.polyline && /^Virtual/.test(a.sport)) ? toggle('Draw virtual rides', st.virtual, (on) => { st.virtual = on; rebuild(); save(); render(); }, { title: 'Courses ridden on a trainer. They count in the numbers either way.' }) : null));
+        drain();
+        return page;
     }
 
     /* ---------------- step 3: the reel ---------------- */
     // a finished reel is offered only while it still shows what the details say
-    const madeOf = (d) => JSON.stringify([rt.activities.length, look(d).sports, st.year, st.name, st.label, st.line, st.units, st.virtual, st.face, st.crop, st.sound, st.picture && [st.picture.size, st.picture.type]]);
-    const names = (d, what) => `year-in-sport-${st.year}-${d}-${what}`;
+    const madeOf = (v) => { const L = look(v); return JSON.stringify([rt.activities.length, L.lines === 'one' && L.sports, !!L.icons, st.year, st.name, st.label, st.line, st.units, st.virtual, st.face, st.crop, st.sound, st.picture && [st.picture.size, st.picture.type]]); };
+    const keyOf = (v) => `${v.design}-${v.theme}${v.lines === 'sport' && !DESIGNS[v.design].lines ? '-by-sport' : ''}`;
+    const titleOf = (v) => `${DESIGNS[v.design].label}, ${THEMES[v.theme].label}${v.lines === 'sport' && !DESIGNS[v.design].lines ? ', by sport' : ''}`;
+    const names = (v, what) => `year-in-sport-${st.year}-${keyOf(v)}-${what}`;
     async function renderReels(designs) {
         stop();
         rt.abort = new AbortController();
         await work('Rendering…', async (say, bar) => {
             const { exportFrames } = await import('../export/exporter.js');
             for (const [i, d] of designs.entries()) {
-                const L = look(d), year = rt.year;
+                const v = variant(d), L = look(v), year = rt.year;
                 const r = await exportFrames({
                     W: REEL.W, H: REEL.H, fps: REEL.fps, seconds: REEL.seconds, sound: rt.snd ? rt.snd.channels : null, signal: rt.abort.signal, comment: `Year in sport ${st.year}`,
                     renderer: () => {
                         const c = new OffscreenCanvas(REEL.W, REEL.H), g = c.getContext('2d', { alpha: false }), p = new YearPainter(1).set(year, L);
                         return { canvas: c, render: async (t) => { p.draw(g, t); return () => {}; }, server: { stats: {} }, close() {} };
                     },
-                    onProgress: (p) => { bar((i + p.done / p.total) / designs.length); say(`${DESIGNS[d].label}: frame ${p.done} of ${p.total}`); }
+                    onProgress: (p) => { bar((i + p.done / p.total) / designs.length); say(`${DESIGNS[d].label}${designs.length > 1 ? ` (${i + 1} of ${designs.length})` : ''}: frame ${p.done} of ${p.total}`); }
                 });
-                const cover = await new Promise((res, rej) => still(d, stillTimes(year)[2][2], 1).toBlob((b) => (b ? res(b) : rej(new Error('The cover could not be saved.'))), 'image/png'));
-                rt.results = rt.results.filter((x) => x.design !== d); rt.results.push({ design: d, madeOf: madeOf(d), ...r, cover, url: URL.createObjectURL(r.sound || r.silent), poster: URL.createObjectURL(cover) });
+                const cover = await new Promise((res, rej) => drawStill(blank(1), v, stillTimes(year)[2][2], 1).toBlob((b) => (b ? res(b) : rej(new Error('The cover could not be saved.'))), 'image/png'));
+                rt.results = rt.results.filter((x) => keyOf(x.v) !== keyOf(v)); rt.results.unshift({ v, madeOf: madeOf(v), ...r, cover, url: URL.createObjectURL(r.sound || r.silent), poster: URL.createObjectURL(cover) });
             }
         }, () => rt.abort.abort());
     }
     function reel() {
         const all = Object.keys(DESIGNS);
-        rt.results = rt.results.filter((r) => r.madeOf === madeOf(r.design));
+        rt.results = rt.results.filter((r) => r.madeOf === madeOf(r.v));
         return h('div.cl-year__form', null,
-            h('div.cl-row', null, btn(`Render ${DESIGNS[st.design].label}`, () => renderReels([st.design]), { icon: 'film', primary: true }), btn('Render all three', () => renderReels(all), { icon: 'clone' })),
+            h('div.cl-row', null, btn(`Render ${titleOf(variant())}`, () => renderReels([st.design]), { icon: 'film', primary: true }), btn(`Render all ${all.length} designs`, () => renderReels(all), { icon: 'clone', title: `Every design in ${THEMES[st.theme].label}` })),
             h('p.cl-note', null, `${REEL.W} x ${REEL.H}, ${REEL.fps} fps, ${REEL.seconds} s, MP4. ${rt.snd ? 'With and without sound, from one encode, and the pulse as a cover.' : 'Choose a sound under Details to also get a version with sound.'}`),
             rt.results.map((r) => h('div.cl-result', null, h('video.cl-result__video', { src: r.url, poster: r.poster, preload: 'metadata', controls: true, playsInline: true, loop: true }), h('div', null,
-                h('strong', null, DESIGNS[r.design].label),
+                h('strong', null, titleOf(r.v)),
                 h('p.cl-note', null, `${r.frames} frames, all checked. ${fmtBytes((r.sound || r.silent).size)}, ${r.seconds.toFixed(0)} s to make.`),
                 h('div.cl-year__files', null,
-                    r.sound ? btn('Reel with sound', () => download(r.sound, names(r.design, 'sound.mp4')), { icon: 'volume-up', primary: true }) : null,
-                    btn('Reel without sound', () => download(r.silent, names(r.design, 'silent.mp4')), { icon: 'volume-mute', primary: !r.sound }),
-                    btn('Cover (PNG)', () => download(r.cover, names(r.design, 'cover.png')), { icon: 'image' }),
-                    btn('Add to the edit', async () => { const f = new File([r.sound || r.silent], names(r.design, 'reel.mp4'), { type: 'video/mp4' }); dlg.close(); await app.importFiles([f]); }, { icon: 'plus', title: 'Put this reel on the timeline of the open project' }))))));
+                    r.sound ? btn('Reel with sound', () => download(r.sound, names(r.v, 'sound.mp4')), { icon: 'volume-up', primary: true }) : null,
+                    btn('Reel without sound', () => download(r.silent, names(r.v, 'silent.mp4')), { icon: 'volume-mute', primary: !r.sound }),
+                    btn('Cover (PNG)', () => download(r.cover, names(r.v, 'cover.png')), { icon: 'image' }),
+                    btn('Add to the edit', async () => { const f = new File([r.sound || r.silent], names(r.v, 'reel.mp4'), { type: 'video/mp4' }); dlg.close(); await app.importFiles([f]); }, { icon: 'plus', title: 'Put this reel on the timeline of the open project' }))))));
     }
 
     /* ---------------- frame ---------------- */
@@ -356,7 +368,7 @@ export async function yearReelDialog(app) {
     const dlg = modal('Year in sport', body, { wide: true, onClose: () => { stop(); rt.closed = true; if (rt.abort) rt.abort.abort(); clearTimeout(saveT); if (st.docs || st.picture || st.name) store.set(KEY, st).catch(() => {}); setTimeout(() => rt.results.forEach((r) => { URL.revokeObjectURL(r.url); URL.revokeObjectURL(r.poster); }), 60000); } });
     if (app.playing && app.toggle) app.toggle();
 
-    await Promise.all([loadShelf(app).catch(() => []), loadYearFonts(), setPicture(st.picture)]);
+    await Promise.all([loadShelf(app).catch(() => []), loadYearFonts(), setPicture(st.picture), loadYearIcons().then((x) => { rt.icons = x; }, () => {})]);
     try { readDocs(); } catch { st.docs = null; }
     rebuild(); render();
     if (st.sound.kind !== 'none') await work('Listening to the sound…', loadSound);

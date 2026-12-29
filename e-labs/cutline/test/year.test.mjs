@@ -2,8 +2,10 @@
    counters, the pulse, and finding the bass hit. No real activities here:
    everything is made up in this file. */
 import { group, check, checkNear, throwsCheck } from './harness.mjs';
-import { REEL, readActivities, sumYear, formatTotals, decodePolyline, enclosingCircle, routeShape, buildYear, yearAt, pulseAt, stillTimes, bassHits, pulseFor, suggestExtracts, cutSound, yearFraction, sunflower, sportName } from '../src/engine/year.js';
+import { REEL, readActivities, sumYear, formatTotals, decodePolyline, enclosingCircle, routeShape, buildYear, yearAt, pulseAt, stillTimes, bassHits, pulseFor, suggestExtracts, cutSound, yearFraction, sunflower, sportName, sportGroup, packCircles, ringProfile } from '../src/engine/year.js';
 import { FACES, faceOf, longestRoute } from '../src/render/year-faces.js';
+import { THEMES } from '../src/render/year-themes.js';
+import { readFileSync } from 'node:fs';
 import { fetchYear } from '../src/media/strava.js';
 import { rng } from '../src/engine/util.js';
 import { kick, generateTrack } from '../src/engine/music.js';
@@ -101,6 +103,32 @@ export default async function run() {
     check('the field is a disc', Math.max(...sunflower(158).map(([a, b]) => Math.hypot(a, b))) < Math.sqrt(158));
 
     check('the longest route is the longest, and its background needs one', longestRoute(y).a.distance === Math.max(...y.routes.map((x) => x.a.distance)) && faceOf('route', y) === 'route' && faceOf('route', buildYear([])) !== 'route' && faceOf('gone', y) in FACES);
+
+    group('year: kinds of sport, layouts and colours');
+    check('sports fall into four kinds', ['Run', 'TrailRun', 'VirtualRun', 'Ride', 'GravelRide', 'VirtualRide', 'EBikeRide', 'Walk', 'Hike', 'Swim', 'WeightTraining'].map(sportGroup).join() === 'run,run,run,ride,ride,ride,ride,walk,walk,more,more');
+    check('the legend ends on the exact totals', ['count', 'distance'].every((k) => Math.abs(Object.values(end.groups).reduce((a, g) => a + g[k], 0) - T[k]) < 1e-6));
+    check('its kinds are those that are drawn, most routes first', y.groups.reduce((a, g) => a + y.drawn[g], 0) === y.routes.length && y.groups.every((g, i) => !i || y.drawn[y.groups[i - 1]] >= y.drawn[g]));
+    for (const sizes of [[1], [1, 0.5], [1, 0.6, 0.55], [1, 0.9, 0.5, 0.42], [1, 1, 1, 1]]) {
+        const c = packCircles(sizes, 900, 820, 0.05), bad = c.some((a, i) => Math.abs(a.x) + a.r > 450.01 || Math.abs(a.y) + a.r > 410.01 || c.some((b, j) => j > i && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r));
+        const fills = Math.max(...c.map((a) => (Math.abs(a.x) + a.r / 0.95) / 450), ...c.map((a) => (Math.abs(a.y) + a.r / 0.95) / 410));
+        check(`${sizes.length} circles fit the box, apart, and touch its edge`, c.length === sizes.length && !bad && Math.abs(fills - 1) < 0.01, fills.toFixed(3));
+    }
+    check('no circles for no sports', packCircles([], 900, 820).length === 0);
+    check('a ring closes and stays between 0 and 1', y.routes.every((x) => { const d = ringProfile(x.route); return Math.abs(d[0]) < 1e-6 && Math.abs(d[d.length - 1]) < 1e-6 && d.every((v) => v >= -1e-6 && v <= 1 + 1e-6); }));
+
+    const lin = (c) => c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)), lum = (c) => { const [r, g, b] = lin(c); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, ratio = (a, b) => { const [x, z] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (z + 0.05); };
+    // red-green colour blindness, complete (Machado et al. 2009); distance in OKLab
+    const see = { full: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]] };
+    const lab = (c, M) => { const p = lin(c), [r, g, b] = M.map((q) => Math.max(0, q[0] * p[0] + q[1] * p[1] + q[2] * p[2])), l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b); return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; };
+    for (const [k, C] of Object.entries(THEMES)) {
+        const text = Math.min(...C.stops.map((q) => ratio(C.ink, q.slice(1)))), apart = Math.min(...Object.values(see).map((M) => { const a = lab(C.sport.run, M), b = lab(C.sport.ride, M); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }));
+        check(`${k}: text reads on the whole background`, text >= 4.5, text.toFixed(1)); check(`${k}: runs and rides stay apart, colour-blind too`, apart >= 0.18, apart.toFixed(2));
+    }
+    const icons = JSON.parse(readFileSync(new URL('../assets/icons/icons.json', import.meta.url)));
+    for (const [k, m] of Object.entries(icons)) {
+        const b = readFileSync(new URL(`../assets/icons/${k}.webp`, import.meta.url)), w = 1 + b.readUIntLE(24, 3), hh = 1 + b.readUIntLE(27, 3);
+        check(`the ${k}'s turntable is the size its description says, with transparency`, b.toString('latin1', 12, 16) === 'VP8X' && (b[20] & 16) > 0 && w === m.w * m.cols && hh === m.h * Math.ceil(m.frames / m.cols), `${w} x ${hh}`);
+    }
 
     group('year: finding the bass hit');
     const sr = 48000, K = kick(sr), song = [new Float32Array(sr * 60), new Float32Array(sr * 60)], put = (t, gain) => { const s = Math.round(t * sr); for (let i = 0; i < K.length && s + i < song[0].length; i++) { song[0][s + i] += K[i] * gain; song[1][s + i] += K[i] * gain; } };
