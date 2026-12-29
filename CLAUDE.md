@@ -202,7 +202,7 @@ Every page `<head>` also carries a `<script type="speculationrules">` block (hov
 
 ### Blog posts (`blog/`) — 15 entries
 ASCE2025, ATLAS, BCRRA2026, CCAT2026, Datathon2024, Fulbright, Graduation, ISAP2024, TRB2022-2027, Visit_FAA
-- **TRB2027** (2026-12-29) was written before the meeting: a plan by day (8 AM to 6 PM) and reception tables, with its styles in the page head (`trb-*`). Teal marks the owner's posters, indigo the papers coauthored by Prof. Al-Qadi. Facts are from the TRB online program and the hosts' pages as of that date.
+- **TRB2027** (2026-12-29) was written before the meeting. The entry stays short and links to two detail pages (owner request): `TRB2027_Itinerary.html` (sessions by day, 8 AM to 6 PM) and `TRB2027_Social.html` (receptions), each with arrow buttons back to the entry. They are not in `blog-posts.json`. Shared styles: `assets/css/trb2027.css` (`trb-*`). Teal marks the owner's posters, indigo the papers coauthored by Prof. Al-Qadi. Facts are from the TRB online program and the hosts' pages as of that date.
 
 ### Project pages (`projects/`) — 6 entries
 IDOT_Traffic, CCAT_Hydroplaning, ACRP_FEM (password-protected), EV_Trucks, FAA_Data, MS_Thesis
