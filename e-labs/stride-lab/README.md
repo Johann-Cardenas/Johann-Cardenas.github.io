@@ -2,8 +2,8 @@
 
 Client-side running-form and gait analysis. A short clip is decoded, pose-tracked
 and measured entirely in the browser: 25 landmarks, a 14-segment whole-body
-center-of-mass model, a 14-degree-of-freedom rigid-body skeleton fitted to every
-frame, 55 biomechanical measurements each with the confidence interval that goes
+center-of-mass model, a 26-degree-of-freedom skeleton fitted to the whole clip at
+once, 55 biomechanical measurements each with the confidence interval that goes
 with it, a segmental mechanical-work analysis with a cadence sweep, and a
 rule-based corrective plan. Nothing is uploaded, because there is no server to
 upload to.
@@ -26,9 +26,9 @@ python -m http.server 8000        # from the repository root
 ## Test it
 
 ```bash
-npm test          # node test/run.mjs — 221 checks, no dependencies
+npm test          # node test/run.mjs — 232 checks, no dependencies
 npm run test:release      # engine + Chrome/Firefox browser and real-video checks
-npm run benchmark:model  # compare framewise and adaptive temporal IK
+npm run benchmark:model  # 26 against 14 degrees of freedom, on a 3-D runner
 npm run benchmark:pipeline  # warmed timings + exact whole-result equivalence
 npm run banner    # regenerate the E-Labs card image from the engine
 ```
@@ -67,12 +67,14 @@ src/engine/         PURE. No DOM, no fetch, no framework. This is the product.
   calib/scale.js      view, direction of travel, per-frame pixels-to-meters
   calib/ground.js     which way is level (D68)
   calib/slowmo.js     does the clip play slower than life?
+  calib/plane.js      was the camera square to the runner? (D71)
   events/detect.js    six strike detectors, three toe-off detectors, a vote
   events/stage2.js    the learned model's inference path (no model ships)
   metrics/            angle series, the catalog, per-stride computation
   metrics/com.js      14-segment center of mass, Morin spring-mass stiffness
-  model/kinematic.js  14-DOF rigid-body skeleton, fitted per frame (inverse kinematics)
-  model/temporal.js   robust cubic trajectories for noisy fits, preserving occlusion masks
+  model/kinematic.js  26-DOF movement model: geometry, freedoms, what is known (D70)
+  model/wholeclip.js  the solver: every frame at once, as one narrow band
+  model/temporal.js   the local cubic smoother of v1.2; the model no longer uses it
   model/energetics.js segment energies; external and internal mechanical work
   model/efficiency.js work breakdown, calibrated cadence sweep, evidence-ranked levers
   scoring/            normative bands, references, dimension scores
@@ -83,8 +85,9 @@ src/ui/overlay.js   the annotated player: skeleton, angle arcs, construction
 src/ui/display.js   the skeleton as drawn: steady, no lag, never measured from
 src/ui/             browser glue: pipeline, charts, IndexedDB, format
 src/synth/gait.js   the synthetic runner — test oracle and demo mode
-workers/            pose inference
-test/               validation suite
+src/ui/engine.js    runs the engine in a worker, or here if there is none (D72)
+workers/            pose inference; the engine
+test/               validation suite; spatial-runner.mjs is a runner in three dimensions
 tools/              banner generator
 ```
 

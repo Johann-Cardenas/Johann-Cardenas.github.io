@@ -1,4 +1,49 @@
-# Movement model evaluation — v1.2
+# Movement model evaluation — v1.5
+
+26 degrees of freedom per frame, solved over the whole clip, plus a camera plane
+found from limb lengths. Decisions: D70 and D71 in `DECISIONS.md`. Benchmark:
+`npm run benchmark:model`, against `test/spatial-runner.mjs`, a runner built in
+three dimensions, seen in perspective, that shares no code with the model.
+
+This revises the v1.2 note below, which held that more freedom could not be
+validated with the synthetic runner of the time. That runner was flat, and it was
+right for it. The new one turns, so the error of a flat model can be measured: it
+is there without any noise, and larger than the noise error of an ordinary clip.
+
+| Question | Tried | Kept |
+| --- | --- | --- |
+| Freedom frame by frame | Not enough in one picture; turn and hip error look alike | One solve for the clip |
+| Noise per landmark, each on its own | A point on a flexible joint always looks accurate, was trusted more, and took over the fit | Half of each estimate is shared by all points |
+| Toe bend, 5 to 11° of usual range | 5° costs the knee, 11° lets the foot follow noise | 9° |
+| Following angles from frame to frame | A heel and toe that trade places added a full turn (footR ranged 676° on the filmed demo) | Angles about their own middle |
+| Tighter arms and wrists for a body that does not turn | No effect on its 0.7° elbow cost | Cost stated |
+
+Held-out landmarks on the filmed demo (one landmark hidden for a sixth of a second
+at a time; distance from where the model put it, % of leg length, median / 90th
+percentile). There is no motion capture for this clip; this asks only whether the
+model predicts what it was not shown.
+
+| Hidden | v1.4 | v1.5 |
+| --- | --- | --- |
+| Knee, left | 10.2 / 16.5 | 5.6 / 11.5 |
+| Knee, right | 9.4 / 17.1 | 5.7 / 16.1 |
+| Ankle, left | 5.3 / 21.1 | 4.5 / 10.8 |
+| Ankle, right | 6.8 / 19.9 | 5.5 / 12.0 |
+| Heel, left | 5.9 / 26.7 | 6.2 / 11.5 |
+| Toe, left | 9.7 / 31.8 | 6.9 / 15.1 |
+| Elbow, left | 9.1 / 20.9 | 6.2 / 13.5 |
+| Hip, left | 4.1 / 8.4 | 2.8 / 5.2 |
+| Shoulder, left | 6.8 / 11.9 | 3.6 / 5.8 |
+
+Median misfit of the landmarks it was shown: 5.4% before, 3.8% now. Still above 3%, so
+the model-based values of this clip stay at low confidence.
+
+Limits: still a side view. Turn and list rest on average hip and shoulder widths,
+which scale their size and touch no other angle. Legs leaving the plane are not
+modeled, because they cannot be seen. Validation needs synchronized video and
+motion capture of real runners.
+
+# Movement model evaluation — v1.2 (replaced in v1.5)
 
 The selected extension is an adaptive temporal trajectory layer over the existing
 14-DOF rigid-body inverse-kinematics fit. v1.3 adds bounded solver steps,

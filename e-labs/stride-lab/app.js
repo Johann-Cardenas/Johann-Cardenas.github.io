@@ -8,7 +8,8 @@
    ============================================================ */
 
 import { analyzeFile, STAGES } from './src/ui/pipeline.js';
-import { runPipeline, gaitCycleCurves } from './src/engine/analyze.js';
+import { gaitCycleCurves } from './src/engine/analyze.js';
+import { runEngine } from './src/ui/engine.js';
 import { synthGait } from './src/synth/gait.js';
 import { METRICS, METRIC_BY_ID, DIMENSIONS } from './src/engine/metrics/catalog.js';
 import { REFERENCE_BY_ID } from './src/engine/scoring/references.js';
@@ -20,6 +21,7 @@ import { playbackReliability, poseTrail } from './src/ui/pose-reliability.js';
 import { displayPose } from './src/ui/display.js';
 import { EXERCISE_BY_ID } from './src/engine/recommend/exercises.js';
 import { CANONICAL, ASYMMETRY_ATTENTION, ASYMMETRY_NOTABLE, indexAtTime, meetsFps } from './src/engine/types.js';
+import { toImage } from './src/engine/calib/plane.js';
 import { adaptFrame } from './src/engine/pose/skeleton.js';
 import { APP_VERSION } from './src/engine/version.js';
 import * as store from './src/ui/store.js';
@@ -1118,7 +1120,7 @@ async function runSyntheticDemo(demo) {
         noiseFrac: 0.008, dropout: 0.01, asymmetry: 0.05, physical: true
     });
     await new Promise(r => setTimeout(r, 120));
-    const result = runPipeline(g.series, {
+    const result = await runEngine(g.series, {
         heightM: h, massKg: massKg(), surface: 'treadmill', speedMs: g.params.speedMs,
         backend: 'synthetic', cutoffHz: Number($('sl-cutoff').value)
     });
@@ -1567,7 +1569,7 @@ const GROUPS = [
     { id: 'spatial', label: 'Stride and displacement' },
     { id: 'contact', label: 'Impact and foot contact' },
     { id: 'posture', label: 'Posture and alignment' },
-    { id: 'mechanics', label: 'Rigid-body model — segment kinematics and mechanical work' }
+    { id: 'mechanics', label: 'Movement model — segment kinematics and mechanical work' }
 ];
 
 /**
@@ -1594,12 +1596,16 @@ function renderMechanics(r) {
         chips.appendChild(c);
     };
     chip('Model', `${mdl.dof || 14} DOF`);
+    if (Number.isFinite(mdl.measured)) chip('Measured', `${mdl.measured} of ${mdl.dof}`);
     if (Number.isFinite(mdl.residualPct)) chip('Fit', `${mdl.residualPct.toFixed(2)}%`);
     const seg = mdl.segmentLengthsM || {};
     if (seg.thighL && seg.shankL) chip('Thigh/shank', `${(seg.thighL * 100).toFixed(0)}/${(seg.shankL * 100).toFixed(0)} cm`);
+    if (mdl.camera?.applied) chip('Camera', `corrected ${Math.abs(mdl.camera.slantDeg).toFixed(0)}°`);
     chips.appendChild(tip([
-        'A 14-degree-of-freedom rigid skeleton (pelvis, trunk, head, and thigh, shank, foot, upper arm, forearm per side) is fitted to every frame with segment lengths held constant.',
-        'Fit = median distance between model and landmarks, as % of leg length. Above 1.5% the model-based values are downgraded.'
+        'A 26-degree-of-freedom skeleton is fitted to the whole clip at once, with segment lengths held constant: trunk, head, thighs, shanks, feet and arms, plus pelvis and shoulder turn and list, toe bend, wrists, and arms that reach out of the plane.',
+        'Measured = how many of the 26 this clip really shows. The rest are held near neutral and not reported.',
+        'Fit = median distance between model and landmarks, as % of leg length. Above 1.5% the model-based values are downgraded.',
+        'Camera = how far the plane of travel was slanted in the picture. Corrected when the legs keep a steadier length after it.'
     ], 'About the model'));
     host.appendChild(chips);
 
@@ -1815,13 +1821,15 @@ const CYCLE_SERIES = [
     { key: 'shank', label: 'Shank angle', unit: '°', blurb: 'Shin from vertical. Positive means the knee is behind the ankle.' },
     { key: 'ankleDf', label: 'Ankle angle', unit: '°', blurb: 'Relative to an assumed neutral, so read the shape rather than the offset.' },
     { key: 'elbow', label: 'Elbow angle', unit: '°', blurb: 'Interior shoulder-elbow-wrist angle.' },
-    /* from the 14-degree-of-freedom rigid-body model */
+    /* from the 26-degree-of-freedom movement model */
     { key: 'mHipFlex', label: 'Hip flexion (model)', unit: '°', blurb: 'Fitted thigh relative to the trunk. Positive is in front of you. Fitted with every segment at its own constant length, so landmark noise does not make the limbs breathe.' },
     { key: 'mKneeFlex', label: 'Knee flexion (model)', unit: '°', blurb: 'Fitted thigh minus fitted shank. The swing peak is how tightly the leg folds.' },
     { key: 'mAnkle', label: 'Ankle, foot plane (model)', unit: '°', blurb: 'Shin against the fitted sole line. Zero is a flat foot under a vertical shin, positive is toes up — no assumed neutral.' },
     { key: 'mThighVel', label: 'Thigh angular velocity (model)', unit: '°/s', blurb: 'Rate of the fitted thigh. Negative is sweeping backward; where it crosses zero before contact is when retraction begins.' },
     { key: 'mKneeVel', label: 'Knee angular velocity (model)', unit: '°/s', blurb: 'Positive is bending. The fold-and-extend of swing is the largest part of the internal work.' },
-    { key: 'mShoulder', label: 'Shoulder flexion (model)', unit: '°', blurb: 'Upper arm relative to the trunk. Should mirror the OPPOSITE leg\'s hip curve.' }
+    { key: 'mShoulder', label: 'Shoulder flexion (model)', unit: '°', blurb: 'Upper arm relative to the trunk. Should mirror the OPPOSITE leg\'s hip curve.' },
+    { key: 'mPelvisTurn', label: 'Pelvis turn (model)', unit: '°', blurb: 'Rotation about the long axis of the body; positive is this side forward. Uses an average hip width, so read the shape and the timing before the size.' },
+    { key: 'mShoulderTurn', label: 'Shoulder turn (model)', unit: '°', blurb: 'Rotation of the shoulders; positive is this side forward. It should run against the pelvis. Uses an average shoulder width.' }
 ];
 
 function renderCycles(r) {
@@ -1832,7 +1840,7 @@ function renderCycles(r) {
         return;
     }
     const intro = el('p', 'sl-empty-note', 'Mean of all strides ± 1 SD. Left solid, right dashed. ');
-    intro.appendChild(tip('Each stride is resampled to 0–100% of the gait cycle. The shaded left region is stance. "(model)" curves come from the fitted rigid-body skeleton.'));
+    intro.appendChild(tip('Each stride is resampled to 0–100% of the gait cycle. The shaded left region is stance. "(model)" curves come from the fitted skeleton.'));
     host.appendChild(intro);
     const grid = el('div', 'sl-charts');
     for (const s of CYCLE_SERIES) {
@@ -2333,7 +2341,8 @@ function mechAt(result, f) {
     const P = (name) => {
         const t = (model.measurementTracks || model.tracks)[name];
         if (!t || !Number.isFinite(t.x[f])) return null;
-        return toPicture(result, t.x[f], t.y[f]);
+        const p = toImage(model.camera, t.x[f], t.y[f]);
+        return toPicture(result, p.x, p.y);
     };
     const bones = [];
     for (const [a, b] of MODEL_BONES) { const pa = P(a), pb = P(b); if (pa && pb) bones.push([pa, pb]); }
@@ -2345,7 +2354,7 @@ function mechAt(result, f) {
         }
         const mpp = scale.mPerPxMedian;
         const cx = energy.com.x[f] / mpp, cy = energy.com.y[f] / mpp;
-        if (Number.isFinite(cx) && Number.isFinite(cy)) out.com = toPicture(result, cx, cy);
+        if (Number.isFinite(cx) && Number.isFinite(cy)) { const p = toImage(model.camera, cx, cy); out.com = toPicture(result, p.x, p.y); }
         const dh = (energy.com.y[f] - energy._means.y) * 100;
         const dv = energy.com.vx[f] - energy._means.vx;
         let limbs = 0;

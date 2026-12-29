@@ -56,6 +56,7 @@ import { playbackTests } from './playback.mjs';
 import { treadmillTests } from './treadmill.mjs';
 import { poseReliabilityTests } from './pose-reliability.mjs';
 import { captureTests, lookerTests } from './capture.mjs';
+import { modelTests } from './model.mjs';
 import { RULES, MAX_FINDINGS, recommend } from '../src/engine/recommend/rules.js';
 import { EXERCISES, EXERCISE_BY_ID } from '../src/engine/recommend/exercises.js';
 import { parseMp4, displaySize, measuredFps } from '../src/engine/decode/mp4.js';
@@ -1836,7 +1837,7 @@ test('the stage-2 hook accepts a model when one is supplied', () => {
    efficiency report, and strike detection under noise.
    ============================================================ */
 
-group('Rigid-body model — fit and accuracy (v1.1)');
+group('Movement model — fit and accuracy (v1.1)');
 
 const rmsBetween = (a, b, skip = 60) => {
     let s = 0, n = 0;
@@ -1851,12 +1852,12 @@ test('a clean rigid runner is explained almost exactly, with its own segment len
     const c = condition(g.series, { fps: 120 });
     const m = fitKinematicModel(c, { view: 'sagittal' });
     assert(m.available, m.reason);
-    assertEqual(m.fit.dof, 14, 'fourteen degrees of freedom');
+    assertEqual(m.fit.dof, 26, 'twenty-six degrees of freedom');
     assert(m.fit.residualPct < 0.1, `clean residual ${m.fit.residualPct.toFixed(3)}% of leg length`);
     const pxPerM = (g.params.fillFrac * g.params.imageH) / g.params.heightM;
     assertClose(m.geom.lengths.thighL / pxPerM, 0.245 * g.params.heightM, 0.005, 'thigh length recovered');
     assertClose(m.geom.lengths.shankL / pxPerM, 0.246 * g.params.heightM, 0.005, 'shank length recovered');
-    note(`residual ${m.fit.residualPct.toFixed(3)}%, ${m.fit.meanIterations.toFixed(1)} Gauss-Newton iterations per frame`);
+    note(`residual ${m.fit.residualPct.toFixed(3)}%, ${m.fit.iterations} rounds over the whole clip`);
 });
 
 test('under landmark noise the model beats three-landmark angles', () => {
@@ -2085,45 +2086,6 @@ test('centered trajectory model preserves phase and reduces noisy motion error',
     }
     assertEqual(lag, 0);
 });
-test('adaptive IK preserves clean fits and improves a noisy held-out runner', () => {
-    const options = { fps: 120, durationS: 4, seed: 23, rigidLegs: true };
-    const clean = condition(synthGait(options).series, { fps: 120 });
-    const c = fitKinematicModel(clean);
-    assertEqual(c.temporal.method, 'framewise');
-    const noisy = condition(synthGait({ ...options, noiseFrac: 0.04 }).series, { fps: 120 });
-    const baseline = fitKinematicModel(noisy, { temporal: false });
-    const candidate = fitKinematicModel(noisy);
-    assertEqual(candidate.temporal.method, 'robust-local-cubic');
-    assert(candidate.temporal.changed > 0);
-    const truth = kneeFlexionSeries(clean, 'L');
-    const before = rmsBetween(baseline.angles.L.kneeFlex, truth, 30);
-    const after = rmsBetween(candidate.angles.L.kneeFlex, truth, 30);
-    assert(after < before, `knee error ${before} -> ${after}`);
-    // Forward reconstruction, not independent point smoothing: rigid lengths.
-    const tr = candidate.tracks;
-    for (let f = 30; f < noisy.n - 30; f += 10) {
-        assertClose(Math.hypot(tr.kneeL.x[f] - tr.ankleL.x[f], tr.kneeL.y[f] - tr.ankleL.y[f]),
-            candidate.geom.lengths.shankL, 1e-6);
-    }
-    note(`held-out knee RMS ${before.toFixed(2)} -> ${after.toFixed(2)} deg`);
-});
-
-test('temporal IK keeps long missing segments unavailable', () => {
-    const cond = condition(synthGait({ fps: 120, durationS: 4, seed: 31, rigidLegs: true, noiseFrac: 0.02 }).series, { fps: 120 });
-    for (let f = 100; f < 130; f++) {
-        cond.kp.ankleL.x[f] = NaN;
-        cond.kp.ankleL.y[f] = NaN;
-    }
-    const model = fitKinematicModel(cond, { temporal: true });
-    assert(model.available);
-    for (let f = 100; f < 130; f++) {
-        assertEqual(model.held.shankL[f], 1);
-        assert(Number.isNaN(model.coord.shankL[f]));
-        assert(Number.isNaN(model.angles.L.kneeFlex[f]));
-    }
-    assert(Number.isFinite(model.angles.L.kneeFlex[140]));
-});
-
 group('Playback movement scores');
 test('completed cycles only, bounded scores and deterministic backward seeking', () => {
     assert(GTR.movementSamples.length > 0);
@@ -2200,6 +2162,7 @@ test('oversized sample counts, invalid byte ranges and decode runs are rejected'
     }
 });
 robustnessTests();
+modelTests();
 playbackTests();
 treadmillTests();
 poseReliabilityTests();

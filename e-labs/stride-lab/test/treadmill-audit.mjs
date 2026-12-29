@@ -77,7 +77,7 @@ export function auditTreadmill(record, review) {
     }
     require(cadence >= 170 && cadence <= 200, 'raw motion cadence');
     require(Math.abs(record.metrics.cadence.combined.value - cadence) < 10, 'cadence disagrees with raw motion');
-    require(record.model.available && record.model.dof === 14 && record.model.coverage >= 0.95 && record.model.coverage <= 1, 'kinematic fit coverage');
+    require(record.model.available && record.model.dof === 26 && record.model.coverage >= 0.95 && record.model.coverage <= 1, 'kinematic fit coverage');
     require(Number.isFinite(record.model.residualPct) && record.model.residualPct >= 0 && record.model.residualPct < 12
         && Number.isFinite(record.model.residualP90Pct) && record.model.residualP90Pct >= record.model.residualPct
         && record.model.residualP90Pct < 20, 'kinematic fit residual');

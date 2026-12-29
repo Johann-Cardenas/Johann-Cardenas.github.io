@@ -13,10 +13,12 @@
         dropped frames. Used for WebM, fragmented MP4, or any browser
         without WebCodecs. Marked `timingConfidence: 'reduced'`.
 
-   What is NOT used, on purpose: <video> with currentTime seeking.
-   The specification does not guarantee a frame-accurate seek, and
-   every timing metric in this app is a difference between two frame
-   timestamps.
+   What is NOT trusted, on purpose: a bare currentTime seek. The
+   specification does not guarantee a frame-accurate one, and every
+   timing metric in this app is a difference between two frame
+   timestamps. Path 2 does seek, for frames playback skipped, and
+   checks each picture it gets: by the time the browser reports for
+   it, or by its pixels where that time is only an echo (D69).
 
    Frames are streamed, never accumulated. A 6 s clip at 240 fps is
    1440 decoded frames; holding them would exhaust a phone long
@@ -79,7 +81,8 @@ export async function probe(file) {
         durationS: shown.reduce((end, s) => Math.max(end, s.pts + s.dur), 0),
         slowMotion: slowMotionFactor(filmedFps(head), fps)
     };
-    const fallback = reason => ({ path: 'video-element', reason, timingConfidence: 'reduced', ...about });
+    /* a clip that has to be played still says when each of its frames is */
+    const fallback = reason => ({ path: 'video-element', reason, timingConfidence: 'reduced', samples, ...about });
     if (!supported) return fallback('no-webcodecs');
 
     /* Hardware first, software if the hardware will not take it: a laptop may
@@ -165,7 +168,16 @@ export async function extractFrames(file, opts) {
     const info = opts.probe || await probe(file);
     return info.path === 'webcodecs'
         ? decodeWithWebCodecs(file, info, opts)
-        : decodeWithVideoElement(file, opts);
+        : decodeWithVideoElement(file, { ...opts, times: frameTimes(info.samples) });
+}
+
+/** When each shown frame is due, seconds, in order; empty when the file did not say. */
+function frameTimes(samples) {
+    const out = [];
+    for (const t of (samples || []).filter(s => s.shown).map(s => s.pts).sort((a, b) => a - b)) {
+        if (!out.length || t - out[out.length - 1] > 1e-4) out.push(t);
+    }
+    return out;
 }
 
 async function decodeWithWebCodecs(file, info, opts) {
@@ -193,7 +205,7 @@ async function decodeWithWebCodecs(file, info, opts) {
             if (a < attempts.length - 1) continue;
             if (typeof document === 'undefined') throw error;
             const rest = await decodeWithVideoElement(file, {
-                ...opts,
+                ...opts, times: frameTimes(info.samples),
                 startS: Number.isFinite(state.lastPts) ? state.lastPts + 1e-4 : opts.startS,
                 maxFrames: total - state.emitted, firstIndex: state.emitted
             });
@@ -300,6 +312,16 @@ function showFrameAt(video, t) {
     });
 }
 
+/** The time of the picture on show now, where the browser can say; NaN elsewhere. */
+function pictureTime(video) {
+    if (typeof VideoFrame === 'undefined') return NaN;
+    try {
+        const frame = new VideoFrame(video), t = frame.timestamp / 1e6;
+        frame.close();
+        return t;
+    } catch { return NaN; }
+}
+
 /**
  * Fallback: play the clip and take a callback per presented frame.
  * `mediaTime` is a real presentation timestamp, so this is materially better
@@ -333,8 +355,28 @@ async function decodeWithVideoElement(file, opts) {
         const endS = opts.endS ?? video.duration;
         const total = opts.maxFrames ?? Infinity;
 
+        /* Does the time reported after a seek belong to the picture, or is it the
+           time that was asked for? Chrome gives the frame's own. Firefox moves
+           the frame's time to the seek target, so two targets inside one frame
+           come back as two times, and a search that trusts them finds a new
+           frame wherever it looks: the 30 fps demo came out as 480 (D69). */
+        let sought = startS, echoes = true;
+        const seekTo = async t => {
+            sought = t;
+            const said = await showFrameAt(video, t), on = echoes ? NaN : pictureTime(video);
+            return Number.isFinite(on) ? on : said;
+        };
+        const echoed = async t => Math.abs(await seekTo(t) - t) < 1e-4 && Math.abs(await seekTo(t + 0.0007) - t - 0.0007) < 1e-4;
         video.currentTime = startS;
-        await new Promise(res => { video.onseeked = res; });
+        await seeked(video);
+        const saidStart = await seekTo(startS + 0.0005);      // may still name the frame shown on loading
+        echoes = await echoed(startS + 0.0011);
+
+        /* Where times are echoed, start a little early: the first frame after a
+           seek carries the seek's time, and only the ones played after it their own. */
+        sought = echoes ? Math.max(0, startS - 0.2) : startS;
+        video.currentTime = sought;
+        await seeked(video);
 
         let emitted = 0, dropped = 0, lastPresented = 0;
         // Firefox can expose coded, unrotated pixels through
@@ -344,8 +386,25 @@ async function decodeWithVideoElement(file, opts) {
             ? new OffscreenCanvas(video.videoWidth, video.videoHeight) : document.createElement('canvas');
         copy.width = video.videoWidth; copy.height = video.videoHeight;
         const copyContext = copy.getContext('2d', { alpha: false });
+        const grab = () => { copyContext.drawImage(video, 0, 0, copy.width, copy.height); return createImageBitmap(copy); };
+        /* One frame always draws the same pixels, and two frames of a filmed
+           clip never do: that tells frames apart where times cannot. */
+        const small = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(48, 48) : Object.assign(document.createElement('canvas'), { width: 48, height: 48 });
+        const smallContext = small.getContext('2d', { alpha: false, willReadFrequently: true });
+        const signature = () => {
+            smallContext.drawImage(video, 0, 0, 48, 48);
+            const px = smallContext.getImageData(0, 0, 48, 48).data;
+            let h = 5381;
+            for (let i = 0; i < px.length; i++) h = (Math.imul(h, 33) ^ px[i]) >>> 0;
+            return h;
+        };
         let firstMediaTime = null, lastMediaTime = null, closest = Infinity, checked = 0;
-        let resolveDone, completed = false, decodeError = null;
+        /* Last frame time seen, wanted or not. Playback often names its first
+           frame late, so where the start is certain the search begins there. */
+        let before = opts.times && opts.times.length > 1 || !echoes && Number.isFinite(saidStart) ? startS - 1e-3 : null;
+        let picture = null;                    // what `before` looks like, where that is needed
+        let known = opts.times && opts.times.length > 1 ? opts.times : null;
+        let resolveDone, completed = false, busy = false, decodeError = null;
         const done = new Promise(res => { resolveDone = res; });
         const finish = error => {
             if (completed) return;
@@ -354,8 +413,14 @@ async function decodeWithVideoElement(file, opts) {
             resolveDone();
         };
         video.onerror = () => finish(new Error('video-playback-failed'));
-        video.onended = () => finish();
+        /* playback can end with the last frames never named */
+        video.onended = async () => {
+            if (busy) return;                  // the frame in hand is finished first
+            try { if (known && before != null) await fetchKnown(before, Infinity); finish(); }
+            catch (error) { finish(error); }
+        };
 
+        const wanted = t => t >= startS - 1e-6 && t <= endS + 1e-6;
         const emit = async (bmp, mediaTime) => {
             const index = (opts.firstIndex || 0) + emitted++;
             if (firstMediaTime == null) firstMediaTime = mediaTime;
@@ -368,32 +433,109 @@ async function decodeWithVideoElement(file, opts) {
             }
             if (opts.onProgress) opts.onProgress(emitted, Number.isFinite(total) ? total : 0);
         };
-        /* The frames between two frames, in order. A seek alone proves nothing;
-           the time used is the one the browser reports for the picture shown. */
+        const stopped = () => {
+            if (opts.canceled && opts.canceled()) finish();
+            return completed || emitted >= total;
+        };
+        /* The frames between two frames, in order, from the file's own times. */
+        const fetchKnown = async (from, to) => {
+            for (let i = 0; i < known.length; i++) {
+                const t = known[i];
+                if (t <= from + 1e-4 || t >= to - 1e-4 || !wanted(t)) continue;
+                if (stopped()) return;
+                const lasts = Math.min(1 / 30, (known[i + 1] ?? t + 1 / 60) - t);
+                let right = false;
+                for (const part of [0.4, 0.7, 0.2]) {
+                    const shown = await seekTo(t + part * lasts);
+                    if ((right = echoes || Math.abs(shown - t) < 2e-3)) break;
+                }
+                if (right) await emit(await grab(), t); else dropped++;
+            }
+        };
+        /* The same, told apart by their pictures. The first gaps are looked into
+           at eight places to learn how many frames they hold; later ones are
+           divided by the closest two frames seen. */
+        const fetchByPicture = async (from, to) => {
+            const gap = to - from;
+            let parts = Math.min(64, Math.round(gap / closest)), last = picture;
+            if (last == null) {
+                await seekTo(from + Math.min(0.001, 0.1 * gap));
+                last = signature();
+            }
+            if (checked < 4) {
+                checked++;
+                let seen = last; parts = 1;
+                for (let j = 0; j < 8; j++) {
+                    if (stopped()) return;
+                    await seekTo(from + gap * (j + 0.5) / 8);
+                    const next = signature();
+                    if (next !== seen) { parts++; seen = next; }
+                }
+            }
+            for (let k = 1; k < parts; k++) {
+                if (stopped()) return;
+                const t = from + k * gap / parts;
+                if (!wanted(t)) continue;
+                await seekTo(t + 0.3 * gap / parts);
+                const next = signature();
+                if (next === last) continue;
+                last = next;
+                await emit(await grab(), t);
+            }
+        };
+        /* The same, by the time the browser reports for each picture shown.
+           A seek alone proves nothing. */
         const recover = async (from, to, depth) => {
-            if (depth > 5 || to - from < 0.0035 || completed) return;
-            if (opts.canceled && opts.canceled()) { finish(); return; }
-            const time = await showFrameAt(video, (from + to) / 2);
-            if (!(time > from + 1e-4 && time < to - 1e-4)) return;
-            copyContext.drawImage(video, 0, 0, copy.width, copy.height);
-            const bmp = await createImageBitmap(copy);
-            const gap = Math.min(closest, to - time);
-            try { if (time - from > 1.5 * gap || checked < 4) await recover(from, time, depth + 1); }
+            const gap = to - from;
+            if (depth > 7 || gap < 0.0035 || stopped()) return;
+            /* just past the middle: the middle itself is where the second of two
+               missing frames begins, and a seek there may show either one */
+            const middle = from + gap / 2 + Math.min(0.002, 0.1 * gap);
+            const time = await seekTo(middle);
+            if (!(time < to - 1e-4)) return;
+            if (!(time > from + 1e-4)) {
+                /* one frame lasts at least to here; another may still follow it */
+                if (to - middle > 0.5 * Math.min(closest, 0.02)) await recover(middle, to, depth + 1);
+                return;
+            }
+            if (Math.abs(time - sought) < 1e-4 && await echoed(sought)) {
+                echoes = true;
+                await fetchByPicture(from, to);
+                return;
+            }
+            const bmp = await grab();
+            const near = Math.min(closest, to - time);
+            try { if (time - from > 1.5 * near || checked < 4) await recover(from, time, depth + 1); }
             catch (error) { bmp.close(); throw error; }
-            if (completed || emitted >= total) { bmp.close(); return; }
-            await emit(bmp, time);
+            if (completed || emitted >= total || !wanted(time)) bmp.close(); else await emit(bmp, time);
             if (to - time > 1.5 * closest || checked < 4) await recover(time, to, depth + 1);
         };
 
         const step = async (_now, meta) => {
             if (completed) return;
+            busy = true;
             try {
             if (opts.canceled && opts.canceled()) { finish(); return; }
             const skipped = lastPresented ? Math.max(0, meta.presentedFrames - lastPresented - 1) : 0;
             lastPresented = meta.presentedFrames;
-            /* Pausing and resuming can re-present the frame already handled. */
-            const fresh = lastMediaTime == null || meta.mediaTime > lastMediaTime + 1e-6;
-            if (fresh && meta.mediaTime >= startS && meta.mediaTime <= endS && emitted < total) {
+            let here = meta.mediaTime;
+            /* Pausing and resuming can re-present the frame already handled, and an
+               echoing browser names it by the seek that put it there. */
+            const fresh = !(echoes && Math.abs(here - sought) < 1e-4) && (before == null || here > before + 1e-6);
+            if (fresh && known) {
+                /* the file's times are used only while the player agrees with them */
+                const near = known.reduce((a, b) => Math.abs(b - here) < Math.abs(a - here) ? b : a);
+                if (Math.abs(near - here) < 2e-3) here = near;
+                else { known = null; if (echoes) before = null; }
+            }
+            if (fresh && known && echoes) {
+                /* the player agrees with the file: no more need to play it */
+                video.pause();
+                await fetchKnown(startS - 1e-3, Infinity);
+                finish();
+                return;
+            }
+            if (fresh && here >= startS - 1e-6 && emitted < total && (here <= endS + 1e-6 || (before != null && before < endS))) {
                 /* STOP THE CLOCK. `onFrame` is pose inference — 100 ms and up per
                    frame — and the video does not wait for it. Registering the next
                    callback only after the await, as this did, means every frame
@@ -405,42 +547,63 @@ async function decodeWithVideoElement(file, opts) {
                    user to re-record at 60 fps, which would not have helped,
                    because the recording was never the problem. */
                 video.pause();
-                const here = meta.mediaTime;
-                /* A late callback names one frame while the next is already on
-                   show. If the clock has moved on, ask for the named one again. */
-                if (video.currentTime - here > 0.5 * Math.min(closest, 1 / 60)) {
-                    const shown = await showFrameAt(video, here + 0.25 * Math.min(closest, 1 / 60));
-                    if (!(Math.abs(shown - here) < 1e-3)) {
-                        /* not confirmed: leave it to be recovered from the next frame */
-                        lastPresented = 0;
-                        callback = video.requestVideoFrameCallback(step);
-                        await video.play().catch(error => finish(error));
-                        return;
+                const since = before;
+                if (echoes) {
+                    /* Here a callback names the frame about to be shown while the
+                       one before it is still drawn, so every picture is asked for. */
+                    if (since != null && (closest === Infinity || checked < 4 || here - since > 1.5 * closest)) await fetchByPicture(since, here);
+                    if (wanted(here) && !stopped()) {
+                        await seekTo(here + Math.min(0.001, 0.25 * closest));
+                        const bmp = await grab();
+                        picture = signature();
+                        await emit(bmp, here);
+                    } else picture = null;
+                } else {
+                    /* A late callback names one frame while the next is already on
+                       show. Then ask for the named one again. */
+                    const on = pictureTime(video);
+                    if (Number.isFinite(on) ? Math.abs(on - here) > 2e-3 : video.currentTime - here > 0.5 * Math.min(closest, 1 / 60)) {
+                        const shown = await seekTo(here + 0.25 * Math.min(closest, 1 / 60));
+                        if (!(Math.abs(shown - here) < 2e-3)) {
+                            /* not confirmed: leave it to be recovered from the next frame */
+                            lastPresented = 0;
+                            callback = video.requestVideoFrameCallback(step);
+                            await video.play().catch(error => finish(error));
+                            return;
+                        }
                     }
+                    const bmp = await grab();
+                    /* Playing and pausing still loses frames. Go back for them: the
+                       first gaps are always checked, later ones when they are wider
+                       than the closest two frames seen. */
+                    const missed = since != null && (known ? known.some(t => t > since + 1e-4 && t < here - 1e-4)
+                        : checked < 4 || here - since > 1.5 * closest);
+                    if (missed) {
+                        const already = emitted;
+                        try {
+                            if (known) await fetchKnown(since, here);
+                            else { checked++; await recover(since, here, 0); }
+                        } catch (error) { bmp.close(); throw error; }
+                        /* a skipped callback is a lost frame only where there was room for one */
+                        if (!known) dropped += Math.max(0, Math.min(skipped, Math.round((here - since) / closest) - 1) - (emitted - already));
+                        lastPresented = 0;             /* seeking counts as presenting */
+                        sought = here;
+                        video.currentTime = here;
+                        await seeked(video);
+                    }
+                    if (completed || emitted >= total || !wanted(here)) bmp.close(); else await emit(bmp, here);
                 }
-                copyContext.drawImage(video, 0, 0, copy.width, copy.height);
-                const bmp = await createImageBitmap(copy);
-                /* Playing and pausing still loses frames. Go back for them: the
-                   first gaps are always checked, later ones when they are wider
-                   than the closest two frames seen. */
-                if (lastMediaTime != null && (checked < 4 || here - lastMediaTime > 1.5 * closest)) {
-                    checked++;
-                    const already = emitted;
-                    try { await recover(lastMediaTime, here, 0); }
-                    catch (error) { bmp.close(); throw error; }
-                    dropped += Math.max(0, skipped - (emitted - already));
-                    lastPresented = 0;             /* seeking counts as presenting */
-                    video.currentTime = here;
-                    await seeked(video);
-                } else dropped += skipped;
-                if (completed || emitted >= total) bmp.close(); else await emit(bmp, here);
             }
-            if (meta.mediaTime > endS || emitted >= total || video.ended) { finish(); return; }
+            if (fresh) before = here;
+            if (video.ended && known && here <= endS) await fetchKnown(here, Infinity);
+            if (here > endS || emitted >= total || video.ended) { finish(); return; }
             /* Register BEFORE resuming, or the first frame after the resume can be
                presented with nobody listening for it. */
             callback = video.requestVideoFrameCallback(step);
+            busy = false;
             if (video.paused) await video.play().catch(error => finish(error));
             } catch (error) { finish(error); }
+            finally { busy = false; }
         };
 
         callback = video.requestVideoFrameCallback(step);

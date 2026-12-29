@@ -16,13 +16,14 @@
 import {
     WINTER, STRIKE_ANGLE_REARFOOT_ABOVE, STRIKE_ANGLE_FOREFOOT_BELOW,
     FPS_TIMING_MIN, FPS_FULL_PRECISION, meetsFps, MISSING_FRACTION_LIMIT,
-    median, sd, trimmedMean, asymmetryIndex, weakest, sampleAt, indexAtTime, mean
+    median, sd, trimmedMean, asymmetryIndex, weakest, sampleAt, indexAtTime, mean, DEG
 } from '../types.js';
 import { METRICS, METRIC_BY_ID } from './catalog.js';
 import { intervalUncertaintyMs, instantUncertaintyMs } from '../events/detect.js';
 import { bodyCoM, springMassStiffness, brakingProfile } from './com.js';
 import { derivativeFinite } from '../signal/filter.js';
 import { workOver, springMassDrop } from '../model/energetics.js';
+import { IK } from '../model/kinematic.js';
 import {
     kneeFlexionSeries, trunkLeanSeries, footAngleSeries, shankAngleSeries,
     hipExtensionSeries, ankleDorsiflexionSeries, elbowAngleSeries,
@@ -76,6 +77,13 @@ export function computeMetrics(cond, scale, events, ctx) {
         for (const [key, field] of [['mHipFlex', 'hipFlex'], ['mKneeFlex', 'kneeFlex'], ['mAnkle', 'ankle'],
             ['mThigh', 'thigh'], ['mThighVel', 'thighVel'], ['mKneeVel', 'kneeVel'], ['mShoulder', 'shoulderFlex']]) {
             S[key] = { L: A.L[field], R: A.R[field] };
+        }
+        /* Turns are shown only where the picture settled them. Positive is this
+           side forward, so left and right mirror each other. */
+        for (const [key, id] of [['mPelvisTurn', 'pelvisTurn'], ['mShoulderTurn', 'thoraxTurn']]) {
+            if (!(model.freedoms.find(d => d.id === id).settled >= IK.settled)) continue;
+            const left = model.coord[id].map(v => v * DEG);
+            S[key] = { L: left, R: left.map(v => -v) };
         }
         for (const s of ['L', 'R']) {
             const tr = (model.measurementTracks || model.tracks)['ankle' + s];
@@ -568,8 +576,7 @@ function aggregate(spec, values, env) {
                 if (spec.model && ctx.model && ctx.model.available) {
                     /* A rigid body that does not explain the landmarks is not a
                        measurement of them. The residual is what says so. */
-                    const res = Math.max(ctx.model.fit.residualPct,
-                        ctx.model.temporal?.baselineResidualPct || 0);
+                    const res = ctx.model.fit.residualPct;
                     if (res > 3) {
                         confidence = weakest(confidence, 'low');
                         notes.push(`the rigid-body model explains the landmarks poorly here (median residual ${res.toFixed(1)}% of leg length)`);

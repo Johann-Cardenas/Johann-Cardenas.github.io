@@ -82,7 +82,7 @@ export function robustnessTests() {
         const c = condition(base, { fps: 120 });
         for (let f = 100; f < 140; f++) for (const name of ['shoulderL', 'shoulderR', 'shoulderMid'])
             c.kp[name].x[f] = c.kp[name].y[f] = NaN;
-        const m = fitKinematicModel(c, { temporal: true });
+        const m = fitKinematicModel(c);
         assert(m.available);
         assert(Number.isFinite(m.tracks.ankleL.x[120]), 'display can retain a connected skeleton');
         assert(Number.isNaN(m.measurementTracks.ankleL.x[120]), 'measurements cannot use the held parent');
@@ -99,16 +99,6 @@ export function robustnessTests() {
         const s = { ...base, xy, vis }, snapshot = Float64Array.from(vis);
         runPipeline(s, options);
         for (let i = 0; i < vis.length; i++) assertEqual(vis[i], snapshot[i]);
-    });
-    test('temporal reconstruction cannot hide large local observation errors', () => {
-        const c = condition(synthGait({ fps: 120, durationS: 4, seed: 41, rigidLegs: true, noiseFrac: 0.04 }).series, { fps: 120 });
-        const original = fitKinematicModel(c, { temporal: false });
-        const temporal = fitKinematicModel(c, { temporal: true });
-        assert(temporal.temporal.changed > 0);
-        for (let f = 0; f < c.n; f++) {
-            const limit = Math.max(1.1 * original.residualPx[f], original.residualPx[f] + 0.002 * original.geom.legPx);
-            assert(temporal.residualPx[f] <= limit + 1e-8, `observation fit at frame ${f}`);
-        }
     });
     test('a resampled grid cannot promote irregular observations to precise timing', () => {
         const s = synthGait({ fps: 60, durationS: 6 }).series;

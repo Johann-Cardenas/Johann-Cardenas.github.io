@@ -4,7 +4,7 @@
    The engine is pure and knows nothing about any of this. This file
    is the only place that touches decoders, workers and the network,
    and its whole job is to turn a file into a PoseSeries and hand it
-   to runPipeline().
+   to runEngine(), which runs the engine off this thread.
 
    Ordering, and why: frames are decoded on the MAIN thread and pose
    runs in a WORKER. The other way round sounds tidier and is worse —
@@ -19,7 +19,7 @@ import {
     createMediaPipeBackend, createTracker, seriesFromTrack, worldLegLength,
     defaultVariant, MEDIAPIPE_CDN
 } from '../engine/pose/mediapipe.js';
-import { runPipeline } from '../engine/analyze.js';
+import { runEngine } from './engine.js';
 import { loadStage2, runStage2 } from '../engine/events/stage2.js';
 import { condition } from '../engine/signal/condition.js';
 import { slowMotionHint } from '../engine/calib/slowmo.js';
@@ -236,7 +236,7 @@ export async function analyzeFile(file, opts) {
     /* ---- the pure engine ------------------------------------------------ */
     progress('events');
     const analysisStarted = performance.now();
-    const result = runPipeline(series, {
+    const result = await runEngine(series, {
         heightM: opts.heightM,
         massKg: opts.massKg,
         cutoffHz: opts.cutoffHz,

@@ -274,18 +274,18 @@ export function runPipeline(series, opts) {
         facing,
         viewMargin: auto.margin
     };
-    /* ---- the rigid-body model (v1.1) -----------------------------------
+    /* ---- the movement model (v1.1, 26 degrees of freedom since v1.5) ----
        Fitted once, after scaling and events, because neither depends on it:
        the event detectors and the scale stay exactly as validated, and the
        model adds measurements rather than replacing the inputs to the old
        ones. Sagittal only — it is a planar model. */
     const model = view === 'sagittal'
-        ? fitKinematicModel(cond, { view, temporal: observationFps >= 100 ? 'adaptive' : false })
-        : { available: false, reason: 'The rigid-body model is planar and is fitted to sagittal views only.' };
+        ? fitKinematicModel(cond, { view })
+        : { available: false, reason: 'The movement model is fitted to side views only.' };
     if (model.available && model.fit.residualPct > 3) {
         warnings.push({
             code: 'model-fit-poor',
-            message: `A rigid human skeleton explains the landmarks poorly in this clip (median residual ${model.fit.residualPct.toFixed(1)}% of leg length). Limbs that appear to change shape usually mean the camera is not square to the runner or one side is hidden. The model-based measurements are downgraded.`
+            message: `A human skeleton explains the landmarks poorly in this clip (median residual ${model.fit.residualPct.toFixed(1)}% of leg length). Limbs that appear to change shape usually mean one side is hidden or the picture is too soft to follow. The model-based measurements are downgraded.`
         });
     }
     /* What turns a camera-frame horizontal velocity into one over the ground:
@@ -364,9 +364,10 @@ export function runPipeline(series, opts) {
         model: model.available
             ? { available: true, dof: model.fit.dof, residualPct: model.fit.residualPct,
                 residualP90Pct: model.fit.residualP90Pct, coverage: model.fit.coverage,
-                meanIterations: model.fit.meanIterations, perLandmarkPct: model.fit.perLandmarkPct,
-                rejectedSteps: model.fit.rejectedSteps,
-                temporal: model.temporal,
+                iterations: model.fit.iterations, perLandmarkPct: model.fit.perLandmarkPct,
+                measured: model.fit.measured, effectiveDof: model.fit.effectiveDof,
+                camera: { applied: model.camera.applied, shorten: model.camera.shorten, slantDeg: model.camera.slantDeg },
+                freedoms: model.freedoms,
                 segmentLengthsM: Object.fromEntries(Object.entries(model.geom.lengths)
                     .map(([k, L]) => [k, Number.isFinite(L) ? L * scale.mPerPxMedian : null])) }
             : { available: false, reason: model.reason },

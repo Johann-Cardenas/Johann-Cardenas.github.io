@@ -207,7 +207,11 @@ test('synthetic runner: scores, seeking, responsive themes and saved result', as
     await expect(page.locator('#sl-live-cadence')).toHaveText(score);
     await expectScoresAtPlayhead(page);
     await inspectLayouts(page, testInfo, 'synthetic');
-    expect((await saved(page)).movementSamples.length).toBeGreaterThan(0);
+    const record = await saved(page);
+    expect(record.movementSamples.length).toBeGreaterThan(0);
+    /* off the main thread, and not by way of the silent fallback */
+    expect(record.engine.analysisWorker).toBe(true);
+    expect(record.model.dof).toBe(26);
     await pausedPaintRecovery(page);
     expect(errors).toEqual([]);
 });
@@ -440,12 +444,13 @@ test('treadmill playback decoder: backpressure, orientation, cancellation and co
                 reference = fingerprint(bitmap); bitmap.close();
             } });
         let copied;
-        const times = [], dimensions = [];
+        const times = [], dimensions = [], pictures = [];
         const decoded = await extractFrames(file, { probe: { path: 'video-element' }, startS: 0.5, endS: 2.5,
             onFrame: async frame => {
                 times.push(frame.timestampUs / 1e6);
                 dimensions.push([frame.image.width, frame.image.height]);
-                if (!copied) copied = fingerprint(frame.image);
+                pictures.push(fingerprint(frame.image));
+                if (!copied) copied = pictures[0];
                 await new Promise(resolve => setTimeout(resolve, 45));
             }
         });
@@ -458,12 +463,26 @@ test('treadmill playback decoder: backpressure, orientation, cancellation and co
                 onFrame: () => { throw new Error('Injected consumer failure'); } });
         } catch (error) { consumerError = error.message; }
         const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
+        /* A browser that echoes the seek time once made this path invent frames:
+           the same picture several times over, at times the clip does not have. */
+        const due = info.samples.filter(s => s.shown).map(s => s.pts);
+        const invented = times.filter(t => !due.some(d => Math.abs(d - t) < 1e-3)).length;
+        const repeated = pictures.slice(1).filter((p, i) => p.every((v, j) => v === pictures[i][j])).length;
+        const named = [];
+        await extractFrames(file, { probe: { path: 'video-element', samples: info.samples }, startS: 1, endS: 2,
+            onFrame: frame => { named.push(frame.timestampUs / 1e6); } });
+        const namedWanted = due.filter(t => t >= 1 - 1e-6 && t <= 2 + 1e-6);
         const pixelDifference = reference.reduce((sum, value, i) => sum + Math.abs(value - copied[i]), 0) / reference.length;
-        return { decoded, times, dimensions, canceled, consumerError, pixelDifference, medianGap: gaps[gaps.length >> 1] };
+        return { decoded, times, dimensions, canceled, consumerError, pixelDifference, medianGap: gaps[gaps.length >> 1],
+            invented, repeated, named, namedWanted };
     });
     await testInfo.attach('playback-decoder', { body: JSON.stringify(result, null, 2), contentType: 'application/json' });
     expect(result.times.length).toBeGreaterThan(45);
     expect(result.medianGap).toBeCloseTo(1 / 30, 3);
+    expect(result.invented).toBe(0);
+    expect(result.repeated).toBe(0);
+    expect(result.named.length).toBe(result.namedWanted.length);
+    result.named.forEach((t, i) => expect(t).toBeCloseTo(result.namedWanted[i], 4));
     expect(result.dimensions.every(([w, h]) => w === 480 && h === 848)).toBe(true);
     expect(result.pixelDifference).toBeLessThan(12);
     expect(result.times.every((t, i) => i === 0 || t > result.times[i - 1])).toBe(true);

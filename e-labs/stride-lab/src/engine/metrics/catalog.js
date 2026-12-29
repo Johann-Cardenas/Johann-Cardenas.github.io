@@ -319,9 +319,9 @@ export const METRICS = [
         drivers: ['view classification'], planeSensitive: true
     },
 
-    /* ---------------- Rigid-body model (v1.1) ----------------
-       Everything below comes from the 14-degree-of-freedom model fitted to
-       the landmarks (model/kinematic.js), not from three landmarks at a time.
+    /* ---------------- Movement model (v1.1, 26 freedoms since v1.5) ----------------
+       Everything below comes from the 26-degree-of-freedom model fitted to
+       the whole clip (model/kinematic.js), not from three landmarks at a time.
        `model` marks them so the confidence logic can cap them on a poor fit;
        `rate` marks the ones that are derivatives and need the frame rate;
        `energetics` marks the work terms, which are never above medium. */
@@ -329,7 +329,7 @@ export const METRICS = [
         id: 'thighAngleContact', label: 'Thigh angle at contact', unit: 'deg', view: 'sagittal', sided: true,
         dimension: 'mechanics', decimals: 1, model: true, planeSensitive: true,
         definition: 'How far forward of vertical the thigh is when the foot lands. A large angle means the foot is being reached out in front of the body.',
-        formula: 'Angle of the fitted thigh segment (hip joint to knee) from the downward vertical at foot strike, from the 14-degree-of-freedom rigid-body model; positive is forward.',
+        formula: 'Angle of the fitted thigh segment (hip joint to knee) from the downward vertical at foot strike, from the 26-degree-of-freedom movement model; positive is forward.',
         drivers: ['model fit', 'knee landmark quality']
     },
     {

@@ -1,5 +1,10 @@
 # Engine robustness audit — v1.3
 
+Since v1.5 the model is the 26-freedom whole-clip fit of D70. The rows below on
+Gauss-Newton steps and temporal smoothing describe the solver it replaced; their
+equivalents (steps bounded per joint, worse steps taken back, misfit measured per
+frame after the fit, 20 s stretches to bound memory) are tested in `test/model.mjs`.
+
 This pass addresses demonstrated failure modes in the analysis and decoding
 paths. It is not a claim that every vulnerability has been found, or that
 synthetic accuracy establishes accuracy on real runners.

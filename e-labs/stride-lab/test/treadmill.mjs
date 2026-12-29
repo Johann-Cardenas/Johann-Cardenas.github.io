@@ -18,7 +18,7 @@ function validRecord() {
     }
     return { keypoints: { n, names, t, xy, vis }, capture: { sourceFrameCount: n },
         engine: { processing: { frames: n } }, metrics: { cadence: { combined: { value: 180 } } },
-        model: { available: true, dof: 14, coverage: 1, residualPct: 6, residualP90Pct: 11 } };
+        model: { available: true, dof: 26, coverage: 1, residualPct: 6, residualP90Pct: 11 } };
 }
 
 export function treadmillTests() {

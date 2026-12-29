@@ -308,45 +308,48 @@ Kleg  = Fmax / ΔL</code></pre>
 
             <!-- ============================================ -->
             <section class="sl-doc-section" id="mechanics">
-                <h2>The rigid-body model and mechanical work</h2>
+                <h2>The movement model and mechanical work</h2>
                 <p>
-                    Since v1.1 the landmarks of a side-on clip are explained by a <strong>14-degree-of-freedom
-                    rigid skeleton</strong>: pelvis position (2), trunk and head orientation, and thigh, shank,
-                    foot, upper arm and forearm on each side. Segment lengths, and where each landmark sits on
-                    its segment, are calibrated from the clip itself as robust medians and then held constant.
-                    Every frame is fitted by weighted least squares — Gauss-Newton with a small damping term, a
-                    temporal prior and Cauchy re-weighting so one hallucinated landmark cannot drag the
-                    skeleton — which is inverse kinematics in the motion-capture sense.
+                    The landmarks of a side-on clip are explained by a <strong>26-degree-of-freedom
+                    skeleton</strong>, fitted to the whole clip at once. Per frame it holds the pelvis position (2),
+                    trunk and head, the turn and list of pelvis and shoulders (4), thigh, shank, foot and toes on
+                    each side (8), upper arm, forearm and hand on each side (6), and how far each upper arm and
+                    forearm reach out of the plane of travel (4). Segment lengths, and where each landmark sits on
+                    its segment, are robust medians of the clip itself and then held constant.
+                </p>
+                <p>
+                    One picture does not hold that many unknowns, so no frame is solved alone. The fit is the most
+                    probable movement given all of them: landmark misses count in units of each landmark's own
+                    noise, angular acceleration in units of what running produces, and the small freedoms are
+                    pulled weakly to neutral. Cauchy re-weighting keeps one hallucinated landmark from dragging
+                    the skeleton.
                 </p>
                 <ul class="sl-list">
-                    <li><strong>Precision.</strong> On a rigid synthetic runner with landmark noise of 2% of leg
-                        length, RMS joint-angle error falls from 2.6° to 1.8° at the knee and from 3.6° to 1.9° at
-                        the elbow against angles read from three landmarks at a time.</li>
+                    <li><strong>Why more freedom.</strong> When the pelvis turns, the hip joints move by
+                        centimeters, and a flat skeleton reads that as thigh angle. On a synthetic runner built in
+                        three dimensions, with no noise at all, the flat model of v1.1 to v1.4 missed the knee by
+                        2.4° and the elbow by 8.3°. The full one misses them by 0.6° and 1.8°. With landmark noise
+                        of 1% of leg length the knee error goes from 2.2° to 1.5° and the elbow from 8.4° to 2.9°.</li>
+                    <li><strong>What it costs.</strong> For a body that never turns and keeps its arms exactly in the
+                        plane, the extra freedom only follows noise: at 2% noise the elbow goes from 2.4° to 3.1°.</li>
+                    <li><strong>What the clip does not show is not reported.</strong> The fit also says how well each
+                        freedom is known. Where the pictures settle less than 75% of what was open, the freedom is
+                        held near neutral and not counted as measured. Toe bend usually ends there.</li>
+                    <li><strong>The camera.</strong> A thigh that seems to change length as it swings was filmed by a
+                        camera that did not stand square. The plane of travel is estimated from that, and corrected
+                        when it makes the limbs clearly steadier. The limits on oblique views stay in place.</li>
                     <li><strong>Fit quality is reported.</strong> The median model-to-landmark distance, as a
                         share of leg length. Above 1.5% every model-based value is capped at medium confidence,
-                        above 3% at low.</li>
-                    <li><strong>New measurements.</strong> Thigh angle and thigh retraction speed at contact,
+                        above 3% at low. It is scaled for the added freedom, which always fits better.</li>
+                    <li><strong>Measurements.</strong> Thigh angle and thigh retraction speed at contact,
                         peak hip and knee flexion in swing, a foot-plane ankle angle that needs no assumed neutral,
                         plantarflexion at toe-off, foot speed before contact, the center-of-mass drop in stance,
-                        arm–leg phase, and stride-time variability.</li>
+                        arm–leg phase, and stride-time variability. Pelvis and shoulder turn are drawn as curves;
+                        their size rests on average body widths, so the shape and the timing say more.</li>
                 </ul>
-
-                <h3>Temporal trajectories (v1.2)</h3>
                 <p>
-                    At 100 fps or higher, moderately noisy fits also use robust local cubic trajectories
-                    over the skeleton's coordinates. Centered windows have a 30 ms radius, or 45 ms when
-                    the original residual exceeds 1.5% of leg length. Clean fits and fits above 3% are
-                    left unchanged. Long occlusions remain missing, and reconstruction retains fixed
-                    segment lengths. This uses neighboring frames from an already decoded clip;
-                    it is not a live prediction model.
-                </p>
-                <p>
-                    In a paired synthetic benchmark with five seeds, both knees, and noise of 4% of leg
-                    length, RMS error against conditioned noise-free angles fell from 3.39° to 3.09°
-                    at 120 fps and from 2.48° to 2.25° at 240 fps. Clean results were unchanged.
-                    These are synthetic results, not validation on real runners. Smoothing can also
-                    attenuate brief motion; mechanical-work accuracy has not been independently
-                    validated for this temporal model.
+                    These are synthetic results, not validation on real runners. Mechanical work has not been
+                    compared with a laboratory measurement.
                 </p>
 
                 <h3>Observation safeguards (v1.3)</h3>
@@ -360,10 +363,10 @@ Kleg  = Fmax / ΔL</code></pre>
                     local landmark coverage.
                 </p>
                 <p>
-                    Nonlinear fitting uses bounded steps and objective backtracking. Temporal
-                    reconstruction is constrained by each frame's original observation residual;
-                    it cannot improve a confidence rating by making an unsupported trajectory look
-                    smoother. These safeguards can reduce the number of reported measurements.
+                    Nonlinear fitting uses bounded steps, and a step that makes the fit worse is taken
+                    back. The distance from the landmarks is measured on every frame after the fit, so a
+                    trajectory that is smooth but unsupported lowers the confidence rating. These
+                    safeguards can reduce the number of reported measurements.
                 </p>
 
                 <h3>Where the mechanical work goes</h3>
@@ -380,7 +383,7 @@ Kleg  = Fmax / ΔL</code></pre>
                 <p>
                     Two independent checks run on every clip: Minetti's equation predicts internal work from
                     timing and speed alone, and the spring-mass model behind the stiffness figures predicts the
-                    stance drop, which the rigid-body model measures.
+                    stance drop, which the movement model measures.
                 </p>
                 <div class="sl-tablewrap">
                     <table class="sl-doctable">
@@ -545,8 +548,9 @@ Kleg  = Fmax / ΔL</code></pre>
 
                 <h3>What the suite covers</h3>
                 <ul class="sl-list">
-                    <li>145 automated checks, run with <code>node test/run.mjs</code>, no dependencies.</li>
-                    <li>The rigid-body model: exact fit of a clean rigid runner, beating three-landmark angles under noise, mirror invariance, and a loop-free angle wrap.</li>
+                    <li>232 automated checks, run with <code>node test/run.mjs</code>, no dependencies.</li>
+                    <li>The movement model: exact fit of a clean rigid runner, beating three-landmark angles under noise, mirror invariance, and a loop-free angle wrap.</li>
+                    <li>The same model against a runner built in three dimensions that shares no code with it: joint angles, pelvis and shoulder turn, a camera at a slant, and freedoms the clip cannot show not being counted.</li>
                     <li>Energetics against a physically driven runner: vertical and forward work, stance drop, braking, arm–leg phase, frame independence of internal work, and the trunk's assumed radius of gyration shown not to matter.</li>
                     <li>Foot-strike timing under 1% landmark noise across all strike patterns.</li>
                     <li>Container orientation, against a hand-built MP4 whose display matrix is known exactly: all four quarter turns, both track-header versions, the display-dimension swap, and a mirrored source that must not read as a rotation.</li>

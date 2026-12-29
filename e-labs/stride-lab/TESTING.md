@@ -35,17 +35,18 @@ green result. Fix a demonstrated defect and repeat the affected checks, followed
 by the complete release gate for changes to shared paths.
 
 The engine suite covers synthetic ground truth, clean golden values, noise,
-mirroring, confidence suppression, missing data, temporal reconstruction,
+mirroring, confidence suppression, missing data, the movement model,
 malformed timestamps and buffers, parser corruption and bounded random inputs.
-The paired model benchmark covers 60 synthetic clips across frame rates,
-cadences, seeds and noise levels. It is not real-world biomechanical validation.
-It fails on missing/non-finite trajectory support, changed clean results or
-aggregate knee-error regression beyond its stated 1% plus 0.01° tolerance.
+The paired model benchmark compares 26 with 14 degrees of freedom on 33 clips of
+a three-dimensional synthetic runner, across frame rates, cadences, seeds, noise
+and one oblique camera. It is not real-world biomechanical validation. It fails on
+missing trajectory support, or when the full model is worse on thigh, knee or
+elbow. The control case, a body that never turns, may cost up to 1°.
 
 The pipeline benchmark warms each six-second workload twice, then reports the
 median of seven runs for clean/noisy 30, 120 and 240 fps inputs. It checks the
-entire serialized result against pre-optimization SHA-256 signatures, excluding
-only `elapsedMs`. An optional saved JSON reference adds paired speed ratios:
+entire serialized result against recorded SHA-256 signatures (last recorded for
+v1.5, with the reason in the file), excluding only `elapsedMs` and two level fields. An optional saved JSON reference adds paired speed ratios:
 `node tools/benchmark-pipeline.mjs previous-results.json`. Exact signatures are
 for the recorded Node/V8 environment; cross-runtime accuracy is covered by the
 tolerance-based engine suite. Do not regenerate signatures to conceal a change.

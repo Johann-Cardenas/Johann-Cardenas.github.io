@@ -19,7 +19,7 @@
    point of it.
    ============================================================ */
 
-const SHELL = 'stride-lab-shell-v11';
+const SHELL = 'stride-lab-shell-v12';
 const MODELS = 'stride-lab-models-v1';
 
 const SHELL_FILES = [
@@ -47,6 +47,7 @@ const SHELL_FILES = [
     './src/engine/calib/scale.js',
     './src/engine/calib/ground.js',
     './src/engine/calib/slowmo.js',
+    './src/engine/calib/plane.js',
     './src/engine/events/detect.js',
     './src/engine/events/stage2.js',
     './src/engine/metrics/angles.js',
@@ -55,7 +56,7 @@ const SHELL_FILES = [
     './src/engine/metrics/com.js',
     './src/engine/pose/plausible.js',
     './src/engine/model/kinematic.js',
-    './src/engine/model/temporal.js',
+    './src/engine/model/wholeclip.js',
     './src/engine/model/energetics.js',
     './src/engine/model/efficiency.js',
     './src/engine/scoring/norms.js',
@@ -65,6 +66,7 @@ const SHELL_FILES = [
     './src/engine/recommend/rules.js',
     './src/engine/recommend/exercises.js',
     './src/ui/pipeline.js',
+    './src/ui/engine.js',
     './src/ui/playback.js',
     './src/ui/pose-reliability.js',
     './src/ui/display.js',
@@ -76,6 +78,7 @@ const SHELL_FILES = [
     './src/ui/propose.js',
     './src/synth/gait.js',
     './workers/pose.worker.js',
+    './workers/engine.worker.js',
     './fullwindow.css',
     '../../assets/css/main.css',
     '../../assets/js/theme-toggle.js',

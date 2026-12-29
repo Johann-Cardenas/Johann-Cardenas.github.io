@@ -1567,6 +1567,87 @@ are corrected, and the oblique-view caps stay. A real hill looks the same as a
 tilted phone, and the warning says so. A clip that is not leveled gives exactly the
 numbers it gave before.
 
+## D69. A browser that echoes the seek is not believed (v1.5)
+
+Where a clip has to be played, frames that playback skipped are fetched by
+seeking (D66), and the time the browser reports for the picture says which frame
+it is. Firefox reports the time it was ASKED for, not the time of the picture.
+The search for skipped frames believed it and invented frames about 2 ms apart.
+
+A reported time equal to the requested one is now treated as no answer. With the
+file's own frame times known, those are used. Without them, frames are told apart
+by a small signature of the picture. In Chrome the time comes from the picture
+itself (`VideoFrame.timestamp`). Checked against the exact decoder on two clips,
+known and unknown times, both browsers: every frame, 0 ms off, none invented and
+none repeated. A browser test holds it.
+
+## D70. Twenty-six degrees of freedom, solved over the whole clip (v1.5)
+
+**Context.** The planar skeleton of D50 cannot turn. When a pelvis turns, the hip
+joints move by centimeters, and a flat model reads that as thigh angle. On a
+runner built in three dimensions and seen WITHOUT noise it missed the knee by
+2.4° and the elbow by 8.3°. That error is not noise, so no smoothing removes it.
+
+**Decision.** Pelvis and shoulders may turn and list, toes bend, wrists bend, and
+arms reach out of the plane: 12 more freedoms per frame, 26 in all. One picture
+does not hold that many, so the clip is solved at once (`model/wholeclip.js`):
+landmark misses in units of their own noise, plus acceleration in units of what
+running produces, plus a weak pull to neutral for the small freedoms. Noise per
+landmark is estimated from the fit itself. Long recordings are solved in 20 s
+stretches that overlap. This replaces the frame-by-frame fit of D50 and the
+local cubic smoothing of v1.2.
+
+**What it refuses.** The solve also gives how well each freedom is known. One that
+the pictures settle by less than 75% is held near neutral, not counted as
+measured, and not drawn as a curve. In practice toe bend is measured only in very
+clean footage. Turning a leg outward by 5° shortens it by 0.4%, which no phone clip
+shows, so there is no freedom for it.
+
+**What it buys**, RMS degrees against the known angles, 120 fps, three seeds
+(`npm run benchmark:model`):
+
+| Landmark noise | Model | Thigh | Knee | Foot | Ankle | Elbow |
+| --- | --- | --- | --- | --- | --- | --- |
+| none | flat | 1.86 | 2.35 | 2.57 | 3.16 | 8.25 |
+| none | full | 0.33 | 0.56 | 1.90 | 1.78 | 1.82 |
+| 1% | flat | 1.65 | 2.17 | 3.43 | 4.25 | 8.38 |
+| 1% | full | 0.88 | 1.50 | 2.75 | 2.96 | 2.85 |
+| 2% | flat | 1.86 | 2.79 | 4.25 | 5.25 | 8.30 |
+| 2% | full | 1.55 | 2.62 | 3.75 | 4.42 | 3.98 |
+
+**What it costs.** A body that never turns and keeps its arms exactly in the plane
+is what the flat model assumes, and there freedom is a loss: elbow 2.37 to 3.06°,
+thigh 1.34 to 1.54° at 2% noise. No limit on the arms or wrists removed it. Real
+runners turn, so the trade is taken, and the benchmark holds the cost under 1°.
+
+**Fit quality is compared fairly.** More freedom always fits better, and the limits
+for a poor fit (1.5% and 3% of leg length) were set for 14 freedoms. The residual
+is scaled to what a flat model would have left of the same noise before it meets
+those limits. The plain value is kept as `rawResidualPct`.
+
+## D71. The camera is found from the legs (v1.5)
+
+A thigh has one length however it swings. Seen from a camera that did not stand
+square it seems to change length on its way round, and how it changes says how the
+plane of travel was squeezed and slanted (`calib/plane.js`). The model is fitted
+in the corrected plane and drawn back in the picture.
+
+It is applied only when limb lengths become at least 12% steadier, both halves of
+the clip agree, and the correction is worth making. A square camera is left alone.
+On a synthetic clip squeezed to 85% and slanted by 14° it found 0.85 and 14.3°, and
+the knee error fell from 10.2 to 1.5°. On the filmed demo it finds a 17.5° slant,
+near the 20.5° that the standing foot gives independently (D68).
+
+Only the model uses it. Direct angles, events and scale are as they were, and the
+caps on an oblique view stay: a corrected plane is a better guess, not a side view.
+
+## D72. The engine runs off the page's thread (v1.5)
+
+The analysis is a second or so of solid arithmetic, and on the main thread that is
+a page that does not answer. `workers/engine.worker.js` runs the same pure function;
+copying the result back takes about 13 ms. Without module workers it runs on the
+main thread as before, with the same result.
+
 ## Open questions the specification left for the human
 
 These were answered with the conservative default and are easy to change.
@@ -1606,3 +1687,7 @@ v1.1 (engine 1.1.0) did not move them: the rigid-body model adds measurements
 without changing any input to these, and the noise-aware strike path (D53) only
 engages when measured landmark noise is non-negligible, which on this
 noise-free clip it is not.
+
+v1.5 (engine 1.5.0) did not move them either: D70 changes model-based values only.
+The whole-result digests in `test/fixtures/pipeline-digests.json` were recorded
+anew for that reason, after a field-by-field comparison with 1.4.0.
