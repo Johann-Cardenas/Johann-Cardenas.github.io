@@ -77,7 +77,8 @@ and for rides no motorway or trunk road and at most 11 % on busy roads.
   for that long, ridden over the segment's heights, with a helpful wind (`tail`, m/s at rider height) when it is mostly straight,
   plus about 3 s for each right-angle corner. Stop signs and signals are not known. A faster time of his own replaces the estimate.
 - **Chance.** The estimate against the record on a bell curve, 5 % wide on runs and 9 % on rides, wider on short segments, where GPS
-  decides a second or two. Targets under 3 % are left out, as are segments Strava flags as hazardous and steep descents on rides.
+  decides a second or two. Targets under 3 % are left out, as are segments Strava flags as hazardous
+  and, on rides, steep descents, gravel, cyclocross laps and private paths (surface and access from OpenStreetMap).
 - `read` in `_kom.json` counts the segment pages read, out of some 1,350 in the area; the app says so.
 - It is a guess to choose targets by, not a forecast. Records change: read the pages again before relying on one.
 
