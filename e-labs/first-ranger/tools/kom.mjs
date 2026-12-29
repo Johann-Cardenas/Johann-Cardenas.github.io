@@ -31,7 +31,14 @@ export function heading(t) {
   let x = 0, y = 0; for (let i = 1; i < t.xy.length; i++) { const b = G.bearing(t.xy[i - 1], t.xy[i]) * Math.PI / 180, l = t.m[i] - t.m[i - 1]; x += Math.sin(b) * l; y += Math.cos(b) * l; }
   return [Math.hypot(x, y) / t.len, (Math.atan2(x, y) * 180 / Math.PI + 360) % 360];
 }
-/** Best time he can hope for on a good day, in seconds. Runs: flat equivalent of the climb. Rides: even power, helpful wind. */
+/** Seconds a rider loses braking for corners: about 3 s for a right angle, nothing for a gentle bend. */
+export function corners(t) {
+  const turn = (d) => { const b = G.bearing(G.at(t, d - 25), G.at(t, d)), c = G.bearing(G.at(t, d), G.at(t, d + 25)); return Math.abs((c - b + 540) % 360 - 180); };
+  let sec = 0, top = 0, end = -1;
+  for (let d = 30; d <= t.len - 30; d += 5) { const a = turn(d); if (a > 40) { top = Math.max(top, a); end = d; } else if (top && d - end > 15) { sec += Math.min(5, top / 30); top = 0; } }
+  return sec + (top ? Math.min(5, top / 30) : 0);
+}
+/** Best time he can hope for on a good day, in seconds. Runs: flat equivalent of the climb. Rides: even power, helpful wind, corners. */
 export function predict(s, me) {
   const t = G.track(s.g.map((p) => [p[1], p[0]])), list = steps(t, s.z), k = s.m / t.len;
   if (s.sport === 'run') return curve(me.run.good, list.reduce((a, [l, i]) => a + l * cost(i), 0) * k);
@@ -41,7 +48,7 @@ export function predict(s, me) {
     const p = power(m / sec, 0, 0, me.ride.cda), now = list.reduce((a, [l, slope, b]) => a + l / speed(p, slope, wind * Math.cos((b - dir) * Math.PI / 180), me.ride.cda), 0) * k;
     sec = (sec + now) / 2;
   }
-  return sec;
+  return sec + corners(t);
 }
 const bell = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), p = 0.3989423 * Math.exp(-x * x / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
 /** Chance that one all-out attempt on a good day beats the record. Short segments are less certain: a few seconds of GPS decide them. */

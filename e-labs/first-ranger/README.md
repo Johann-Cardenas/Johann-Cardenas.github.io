@@ -74,7 +74,8 @@ and for rides no motorway or trunk road and at most 11 % on busy roads.
   record time and date, number of athletes, his times, line and heights. No names of other athletes.
 - **Estimate.** `me.*.good` is an optimistic time per distance, set a little ahead of his recent bests. Runs: each segment
   counts as its flat equivalent (Minetti's energy cost, with about half the credit downhill). Rides: the power he can hold
-  for that long, ridden over the segment's heights, with a helpful wind (`tail`, m/s at rider height) when it is mostly straight. A faster time of his own replaces the estimate.
+  for that long, ridden over the segment's heights, with a helpful wind (`tail`, m/s at rider height) when it is mostly straight,
+  plus about 3 s for each right-angle corner. Stop signs and signals are not known. A faster time of his own replaces the estimate.
 - **Chance.** The estimate against the record on a bell curve, 5 % wide on runs and 9 % on rides, wider on short segments, where GPS
   decides a second or two. Targets under 3 % are left out, as are segments Strava flags as hazardous and steep descents on rides.
 - `read` in `_kom.json` counts the segment pages read, out of some 1,350 in the area; the app says so.

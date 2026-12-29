@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { predict, chance, curve, targets } from '../tools/kom.mjs';
+import { predict, chance, curve, corners, targets } from '../tools/kom.mjs';
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), G = createRequire(import.meta.url)('../js/geo.js');
 const read = (f) => JSON.parse(readFileSync(path.join(HERE, f), 'utf8')), src = read('tools/source/_kom.json'), out = read('data/kom.json'), me = src.me;
 const line = (sport, m, rise, turn) => ({ sport, m, g: turn ? [[40.1, -88.2], [40.1 + m / 2 / 111195, -88.2], [40.1, -88.2]] : [[40.1, -88.2], [40.1 + m / 111195, -88.2]], z: [220, 220 + rise / 2, 220 + rise] });
@@ -18,6 +18,11 @@ test('the estimate follows the distance, the climb and the wind', () => {
   }
   assert.ok(Math.abs(predict(line('run', 1000, 0), me) - curve(me.run.good, 1000)) < 1);
   assert.ok(predict(line('ride', 2000, 0, true), me) > predict(line('ride', 2000, 0), me), 'no helpful wind there and back');
+});
+test('corners cost a rider time, bends do not', () => {
+  const L = (g) => G.track(g.map((p) => [p[1], p[0]]));
+  assert.equal(corners(L([[40.1, -88.2], [40.11, -88.2]])), 0); const c = corners(L([[40.1, -88.2], [40.105, -88.2], [40.105, -88.19]])); assert.ok(c > 2 && c < 4, String(c));
+  assert.ok(corners(L([[40.1, -88.2], [40.105, -88.2], [40.108, -88.199]])) < 1);
 });
 test('the chance is a half when the estimate equals the record, and less certain on short segments', () => {
   assert.ok(Math.abs(chance(299.5, 300) - 0.5) < 0.01); assert.ok(chance(280, 300) > 0.9); assert.ok(chance(330, 300) < 0.05);
