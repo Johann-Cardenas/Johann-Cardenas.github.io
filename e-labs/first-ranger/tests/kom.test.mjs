@@ -29,7 +29,7 @@ test('the optimistic times are ahead of his best efforts, but not by much', () =
 test('KOM targets are ranked, near town and complete', () => {
   assert.equal(JSON.stringify(out), JSON.stringify(targets(src)));
   for (const sport of ['run', 'ride']) {
-    const list = out.segments.filter((s) => s.sport === sport); assert.ok(list.length >= 8, sport + ' ' + list.length);
+    const list = out.segments.filter((s) => s.sport === sport); assert.ok(list.length >= 15, sport + ' ' + list.length);
     list.forEach((s, i) => {
       const id = `${sport} ${s.id} ${s.n}`, t = G.track(G.decode(s.line));
       assert.ok(!i || s.p <= list[i - 1].p, id + ' order'); assert.ok(s.p >= 0.03 && s.p <= 1, id);

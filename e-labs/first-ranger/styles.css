@@ -29,7 +29,7 @@ body.FirstRanger .fr-sport .wb-btn span { color: inherit; font-size: inherit; }
 .fr-legend i { width: 16px; height: 4px; border-radius: 2px; }
 
 /* map library controls in the workbench's clothes */
-.FirstRanger .maplibregl-ctrl-top-left { top: 78px; left: 4px; }
+.FirstRanger .maplibregl-ctrl-top-left { top: 102px; left: 4px; }
 .FirstRanger .maplibregl-ctrl-group { background: var(--wb-bg2); border: 1px solid var(--wb-line); border-radius: 8px; box-shadow: none; overflow: hidden; }
 .FirstRanger .maplibregl-ctrl-group button { width: 30px; height: 30px; }
 .FirstRanger .maplibregl-ctrl-group button + button { border-top: 1px solid var(--wb-line); }
