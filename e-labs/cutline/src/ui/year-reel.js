@@ -8,7 +8,8 @@
 
 import { h, icon, btn, clear, toast, modal, pickFiles, download, select, segmented, slider, toggle, tip, fmtBytes } from './dom.js';
 import { REEL, readActivities, sumYear, sportName, formatTotals, buildYear, stillTimes, suggestExtracts, pulseFor, cutSound } from '../engine/year.js';
-import { YearPainter, DESIGNS, loadYearFonts } from '../render/year-canvas.js';
+import { YearPainter, DESIGNS, loadYearFonts, yearFace } from '../render/year-canvas.js';
+import { FACES, DEFAULT_FACE, faceOf, longestRoute } from '../render/year-faces.js';
 import { MOODS, generateTrack } from '../engine/music.js';
 import { measureLoudness, normalizationGain, applyGainDb } from '../engine/loudness.js';
 import { limit } from '../engine/dsp.js';
@@ -24,7 +25,7 @@ const fresh = () => {
     const d = new Date();
     return {
         year: d.getMonth() < 1 ? d.getFullYear() - 1 : d.getFullYear(), docs: null, source: '', name: '', label: 'Cross-Training', line: 'Swim, Bike, Run and Have Fun', units: 'km',
-        picture: null, crop: { zoom: 1, x: 0.5, y: 0.5 }, sound: { kind: 'none', id: '', name: '', start: null }, design: 'stack', sports: {}, virtual: true
+        picture: null, face: DEFAULT_FACE, crop: { zoom: 1, x: 0.5, y: 0.5 }, sound: { kind: 'none', id: '', name: '', start: null }, design: 'stack', sports: {}, virtual: true
     };
 };
 
@@ -45,7 +46,7 @@ export async function yearReelDialog(app) {
     const look = (design = st.design) => {
         const im = rt.image, size = im ? Math.min(im.width, im.height) / st.crop.zoom : 0;
         return {
-            design, name: st.name, label: st.label, line: st.line, units: st.units, year: st.year, sports: st.sports[design] ?? DESIGNS[design].sports,
+            design, face: st.face, name: st.name, label: st.label, line: st.line, units: st.units, year: st.year, sports: st.sports[design] ?? DESIGNS[design].sports,
             picture: im ? { image: im, size, x: clamp(st.crop.x * im.width - size / 2, 0, im.width - size), y: clamp(st.crop.y * im.height - size / 2, 0, im.height - size) } : null
         };
     };
@@ -137,6 +138,7 @@ export async function yearReelDialog(app) {
     const text = (key, label, max, placeholder) => {
         const i = h('input.cl-input', { type: 'text', maxlength: max, placeholder, 'aria-label': label });
         i.value = st[key]; i.addEventListener('input', () => { st[key] = i.value.trim(); save(); paint(); });
+        if (key === 'name') i.addEventListener('change', () => { const f = main.querySelector('.cl-year__pic'); if (f && !rt.image) f.replaceWith(pictureField()); });      // the initials
         return [h('label', null, label), i];
     };
     async function openYearFile() {
@@ -195,13 +197,22 @@ export async function yearReelDialog(app) {
                 h('thead', null, h('tr', null, ['Sport', 'Count', 'Routes', 'Distance', 'Moving time', 'Elevation'].map((c) => h('th', null, c)))),
                 h('tbody', null, T.sports.map((s) => row(sportName(s.sport), s)), row('Total', T))))));
     }
+    // no photo: backgrounds drawn in code, each shown as it will look
+    function faces() {
+        const now = faceOf(st.face, rt.year);
+        return h('div.cl-year__faces', { role: 'radiogroup', 'aria-label': 'Background' }, Object.entries(FACES).filter(([k]) => k !== 'route' || longestRoute(rt.year)).map(([k, F]) => {
+            const c = h('canvas', { width: 80, height: 80 });
+            yearFace(c.getContext('2d'), { ...look(), face: k }, rt.year, 40, 40, 40);
+            return h('button.cl-year__facebtn', { type: 'button', role: 'radio', 'aria-checked': k === now ? 'true' : 'false', 'aria-label': F.label, title: F.label, onclick: () => { st.face = k; save(); render(); } }, c);
+        }));
+    }
     function pictureField() {
         const c = h('canvas.cl-year__face', { width: 144, height: 144, title: rt.image ? 'Drag to move the picture' : '' }), g = c.getContext('2d');
         const show = () => {
             const p = look().picture;
             g.clearRect(0, 0, 144, 144);
             if (p) { g.imageSmoothingQuality = 'high'; g.drawImage(p.image, p.x, p.y, p.size, p.size, 0, 0, 144, 144); }
-            else { g.fillStyle = '#d9dee4'; g.fillRect(0, 0, 144, 144); }
+            else yearFace(g, look(), rt.year, 72, 72, 72);
         };
         show();
         c.addEventListener('pointerdown', (e) => {
@@ -220,8 +231,8 @@ export async function yearReelDialog(app) {
         return h('div.cl-year__pic', null, c, h('div.cl-year__picctl', null,
             h('div.cl-row', null,
                 btn(rt.image ? 'Change' : 'Choose picture', async () => { const [f] = await pickFiles({ accept: 'image/*', multiple: false }); if (!f) return; st.crop = { zoom: 1, x: 0.5, y: 0.5 }; await setPicture(f); save(); render(); }, { icon: 'user-circle' }),
-                rt.image ? btn('', () => { setPicture(null).then(() => { save(); render(); }); }, { icon: 'trash-alt', title: 'Remove the picture' }) : h('span.cl-note', null, 'Without one, your initials are used.')),
-            rt.image ? slider({ label: 'Zoom', min: 1, max: 4, step: 0.05, value: st.crop.zoom, onInput: (v) => { st.crop.zoom = v; show(); paint(); save(); } }) : null));
+                rt.image ? btn('', () => { setPicture(null).then(() => { save(); render(); }); }, { icon: 'trash-alt', title: 'Remove the picture' }) : h('span.cl-note', null, 'or a background:')),
+            rt.image ? slider({ label: 'Zoom', min: 1, max: 4, step: 0.05, value: st.crop.zoom, onInput: (v) => { st.crop.zoom = v; show(); paint(); save(); } }) : faces()));
     }
     function soundField() {
         const s = st.sound, shelf = app.shelf || [];
@@ -279,7 +290,7 @@ export async function yearReelDialog(app) {
 
     /* ---------------- step 3: the reel ---------------- */
     // a finished reel is offered only while it still shows what the details say
-    const madeOf = (d) => JSON.stringify([rt.activities.length, look(d).sports, st.year, st.name, st.label, st.line, st.units, st.virtual, st.crop, st.sound, st.picture && [st.picture.size, st.picture.type]]);
+    const madeOf = (d) => JSON.stringify([rt.activities.length, look(d).sports, st.year, st.name, st.label, st.line, st.units, st.virtual, st.face, st.crop, st.sound, st.picture && [st.picture.size, st.picture.type]]);
     const names = (d, what) => `year-in-sport-${st.year}-${d}-${what}`;
     async function renderReels(designs) {
         stop();

@@ -3,6 +3,7 @@
    everything is made up in this file. */
 import { group, check, checkNear, throwsCheck } from './harness.mjs';
 import { REEL, readActivities, sumYear, formatTotals, decodePolyline, enclosingCircle, routeShape, buildYear, yearAt, pulseAt, stillTimes, bassHits, pulseFor, suggestExtracts, cutSound, yearFraction, sunflower, sportName } from '../src/engine/year.js';
+import { FACES, faceOf, longestRoute } from '../src/render/year-faces.js';
 import { fetchYear } from '../src/media/strava.js';
 import { rng } from '../src/engine/util.js';
 import { kick, generateTrack } from '../src/engine/music.js';
@@ -98,6 +99,8 @@ export default async function run() {
     check('every route has cooled before it', y.routes.every((x) => x.t1 + x.cool <= y.pulse + 1e-9));
     check('stills fall on frames', stillTimes(y).every(([, , t]) => Math.abs(t * 30 - Math.round(t * 30)) < 1e-6 && t < REEL.seconds));
     check('the field is a disc', Math.max(...sunflower(158).map(([a, b]) => Math.hypot(a, b))) < Math.sqrt(158));
+
+    check('the longest route is the longest, and its background needs one', longestRoute(y).a.distance === Math.max(...y.routes.map((x) => x.a.distance)) && faceOf('route', y) === 'route' && faceOf('route', buildYear([])) !== 'route' && faceOf('gone', y) in FACES);
 
     group('year: finding the bass hit');
     const sr = 48000, K = kick(sr), song = [new Float32Array(sr * 60), new Float32Array(sr * 60)], put = (t, gain) => { const s = Math.round(t * sr); for (let i = 0; i < K.length && s + i < song[0].length; i++) { song[0][s + i] += K[i] * gain; song[1][s + i] += K[i] * gain; } };

@@ -17,6 +17,7 @@
 
 import { REEL, MONTHS, yearAt, travel, pulseAt, formatTotals, sportName, sunflower } from '../engine/year.js';
 import { clamp, lerp, rng } from '../engine/util.js';
+import { drawFace } from './year-faces.js';
 
 export const DESIGNS = {
     stack: { label: 'Stack', note: 'Every route on one centre, black lines piling up.', sports: false },
@@ -84,7 +85,7 @@ export class YearPainter {
     constructor(scale = 1) { this.s = scale; this.cache = {}; }
 
     /**
-     * year: from buildYear(); look: { design, name, label, line, units, title, sports, picture: { image, x, y, size } | null }
+     * year: from buildYear(); look: { design, name, label, line, units, title, sports, face, picture: { image, x, y, size } | null }
      * Only the design's own layers are rebuilt when a text changes.
      */
     set(year, look) {
@@ -269,7 +270,7 @@ export class YearPainter {
         ctx.save(); ctx.beginPath(); ctx.arc(L + ar, ay, ar, 0, TAU); ctx.clip();
         const pic = look.picture;
         if (pic && pic.image) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(pic.image, pic.x, pic.y, pic.size, pic.size, L, ay - ar, 2 * ar, 2 * ar); }
-        else { ctx.fillStyle = ink(1); ctx.fillRect(L, ay - ar, 2 * ar, 2 * ar); setFont(ctx, 800, 36, 1); ctx.fillStyle = '#FFF8EC'; put(ctx, initials(look.name), L + ar, ay + 13, { align: 'center', track: 1 }); }
+        else yearFace(ctx, look, year, L + ar, ay, ar);
         ctx.restore();
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ring(ctx, L + ar, ay, ar);
         ctx.lineWidth = 2; ctx.strokeStyle = ink(0.12); ring(ctx, L + ar, ay, ar + 2.5);
@@ -339,6 +340,12 @@ export class YearPainter {
         ctx.restore();
         return width;
     }
+}
+
+/** The round picture when there is no photo: a drawn background with the initials on it. */
+export function yearFace(ctx, look, year, x, y, r) {
+    const c = drawFace(ctx, look.face, x, y, r, year);
+    if (c) { setFont(ctx, 800, r * 0.75, 1); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = c; put(ctx, initials(look.name), x, y + r * 0.27, { align: 'center', track: r / 48 }); }
 }
 
 /* ---------------- helpers ---------------- */

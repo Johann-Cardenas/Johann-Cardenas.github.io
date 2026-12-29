@@ -35,7 +35,7 @@ src/export/   WebCodecs + MP4 export, GIF, PNG sequence, audio (WAV/MP3/AAC), st
 src/ui/       panels, inspector, timeline, preview, dialogs, capture, palette,
               songs-shelf.js (My songs), beat-layout.js (the beat layout dialog), font-picker.js (fonts, title tiles),
               year-reel.js (Year in sport: details, stills, reel)
-test/         node test/run.mjs — 834 checks, no dependencies; export-harness.html — frame-exact export check in a browser; make-fixtures.mjs — camera-like source clips (needs ffmpeg)
+test/         node test/run.mjs — 835 checks, no dependencies; export-harness.html — frame-exact export check in a browser; make-fixtures.mjs — camera-like source clips (needs ffmpeg)
 tools/banner.html   draws the E-Labs card banner
 ```
 
