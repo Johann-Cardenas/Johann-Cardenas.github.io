@@ -88,6 +88,8 @@ body.TRB2027 article.box.post .trb-title a[href]:hover { color: var(--mine) !imp
 .TRB2027 .trb-social tbody th { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-light); color: var(--text-primary); font-weight: 600; line-height: 1.5; text-align: left; vertical-align: middle; }
 .TRB2027 .trb-social tbody td { text-align: left; }
 body.TRB2027 article.box.post .trb-social tbody th a[href] { color: var(--mine) !important; text-decoration: underline; text-underline-offset: 3px; }
+body.TRB2027 article.box.post .trb-social tbody tr.is-pick { background: var(--mine-soft) !important; box-shadow: inset 4px 0 0 var(--mine); }
+.trb-social .is-pick .trb-tag { display: block; width: fit-content; margin: 0 0 0.3rem; background: var(--mine); }
 .trb-reg { font-weight: 600; }
 .trb-reg.is-ok { color: var(--ok); }
 .trb-reg.is-tbc { color: var(--tbc); }
