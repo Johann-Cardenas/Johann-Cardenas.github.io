@@ -30,6 +30,7 @@ import { REEL, MONTHS, yearAt, travel, pulseAt, formatTotals, sportName, sportGr
 import { clamp, lerp, rng } from '../engine/util.js';
 import { drawFace } from './year-faces.js';
 import { themeOf, css, blend } from './year-themes.js';
+import { countryFinder } from '../engine/countries.js';
 
 export const DESIGNS = {
     stack: { label: 'Stack', note: 'Every route on one centre, the lines piling up.', sports: false },
@@ -55,6 +56,13 @@ export async function loadYearIcons() {
     const at = (f) => new URL(`../../assets/icons/${f}`, import.meta.url), need = async (u) => { const x = await fetch(u); if (!x.ok) throw new Error(`${u.pathname}: ${x.status}`); return x; };
     const meta = await (await need(at('icons.json'))).json();
     return Object.fromEntries(await Promise.all(Object.entries(ICONS).map(async ([g, { file }]) => [g, { ...meta[file], image: await createImageBitmap(await (await need(at(`${file}.webp`))).blob()) }])));
+}
+
+/** Loads the flags and the borders (tools/flags): { image, size, cols, index: { code: place in the sheet }, find: (lat, lon) => code }. */
+export async function loadYearFlags() {
+    const at = (f) => new URL(`../../assets/flags/${f}`, import.meta.url), need = async (f) => { const x = await fetch(at(f)); if (!x.ok) throw new Error(`${f}: ${x.status}`); return x; };
+    const [m, image] = await Promise.all([need('flags.json').then((x) => x.json()), need('flags.webp').then((x) => x.blob()).then(createImageBitmap)]);
+    return { image, size: m.size, cols: m.cols, index: Object.fromEntries(Object.keys(m.borders).map((c, i) => [c, i])), find: countryFinder(m.borders) };
 }
 
 /** Loads the one type family used (variable: weight and width). */
@@ -108,7 +116,7 @@ export class YearPainter {
     constructor(scale = 1) { this.s = scale; this.cache = {}; }
 
     /**
-     * year: from buildYear(); look: { design, theme, lines: 'one' | 'sport', name, label, line, units, title, sports, face, icons (from loadYearIcons) | null, picture: { image, x, y, size } | null }
+     * year: from buildYear(); look: { design, theme, lines: 'one' | 'sport', name, label, line, units, title, sports, face, icons (from loadYearIcons) | null, flags (from loadYearFlags) | null, countries (from countriesOf), picture: { image, x, y, size } | null }
      * Only the design's own layers are rebuilt when a text changes.
      */
     set(year, look) {
@@ -138,6 +146,7 @@ export class YearPainter {
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.setTransform(s * this.z, 0, 0, s * this.z, s * CX * (1 - this.z), s * TOP * (1 - this.z));
         this[this.look.design](ctx, t, now);
+        if (this.look.flags) this.flags(ctx, t);
         ctx.setTransform(s, 0, 0, s, 0, 0);
         this.page(ctx, t, now);
         return now;
@@ -252,6 +261,26 @@ export class YearPainter {
     rim(ctx, now, r, x = CX, y = CY) {
         ctx.lineWidth = 1.5; ctx.strokeStyle = now.pulse ? this.orange(0.1 + 0.6 * now.pulse) : this.ink(0.1);
         ring(ctx, x, y, r * (1 + 0.028 * now.pulse));
+    }
+
+    /** A small round flag for each country, on an arc at the lower left of the circle; each appears as the first route there starts. */
+    flags(ctx, t) {
+        const F = this.look.flags, list = (this.look.countries || []).filter((c) => c.code in F.index && this.year.items[c.i]), n = list.length;
+        if (!n) return;
+        const o = this.look.design === 'sports' && this.layout[this.year.groups[0]] || { x: 0, y: 0, r: R }, r = o.r + 42;
+        const step = Math.min(48 / r, 1.7 / n), d = Math.min(38, step * r * 0.8), a0 = Math.max(0.77 * Math.PI + ((n - 1) / 2) * step, 0.65 * Math.PI + (n - 1) * step);      // many go further up the side, never down into the title
+        list.forEach((c, i) => {
+            const u = clamp((t - this.year.items[c.i].t0) / 0.45, 0, 1);
+            if (u <= 0) return;
+            const k = F.index[c.code], a = a0 - i * step, q = u - 1, z = 1 + 2.7 * q * q * q + 1.7 * q * q;      // past its size a little, then back
+            ctx.save(); ctx.translate(CX + o.x + r * Math.cos(a), CY + o.y + r * Math.sin(a)); ctx.scale(z, z);
+            ctx.save(); ctx.beginPath(); ctx.arc(0, 0, d / 2, 0, TAU); ctx.clip();
+            ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(F.image, (k % F.cols) * F.size, Math.floor(k / F.cols) * F.size, F.size, F.size, -d / 2, -d / 2, d, d); ctx.restore();
+            ctx.lineWidth = d * 0.065; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ring(ctx, 0, 0, d / 2);
+            ctx.lineWidth = 1.2; ctx.strokeStyle = this.ink(0.22); ring(ctx, 0, 0, d / 2 + d * 0.045);
+            ctx.restore();
+        });
     }
 
     stack(ctx, t, now) {

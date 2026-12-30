@@ -5,6 +5,7 @@ import { group, check, checkNear, throwsCheck } from './harness.mjs';
 import { REEL, readActivities, sumYear, formatTotals, decodePolyline, enclosingCircle, routeShape, buildYear, yearAt, pulseAt, stillTimes, bassHits, pulseFor, suggestExtracts, cutSound, yearFraction, sunflower, sportName, sportGroup, packCircles, ringProfile } from '../src/engine/year.js';
 import { FACES, faceOf, longestRoute } from '../src/render/year-faces.js';
 import { THEMES } from '../src/render/year-themes.js';
+import { countryFinder, countriesOf } from '../src/engine/countries.js';
 import { readFileSync } from 'node:fs';
 import { fetchYear } from '../src/media/strava.js';
 import { rng } from '../src/engine/util.js';
@@ -130,6 +131,19 @@ export default async function run() {
         const b = readFileSync(new URL(`../assets/icons/${k}.webp`, import.meta.url)), w = 1 + b.readUIntLE(24, 3), hh = 1 + b.readUIntLE(27, 3);
         check(`the ${k}'s turntable is the size its description says, with transparency`, b.toString('latin1', 12, 16) === 'VP8X' && (b[20] & 16) > 0 && w === m.w * m.cols && hh === m.h * Math.ceil(m.frames / m.cols), `${w} x ${hh}`);
     }
+
+    group('year: countries');
+    const flags = JSON.parse(readFileSync(new URL('../assets/flags/flags.json', import.meta.url))), codes = Object.keys(flags.borders), find = countryFinder(flags.borders);
+    const places = { us: [40.11, -88.23], si: [46.05, 14.51], it: [41.89, 12.49], pe: [-12.12, -77.03], sm: [43.94, 12.46], ls: [-29.31, 27.6], za: [-33.92, 18.42], ca: [42.28, -82.98], mx: [32.45, -116.95], ch: [46.21, 6.15], sg: [1.3, 103.85], nz: [-36.85, 174.76], fj: [-17.8, 178], no: [68.23, 14.57], jp: [35.68, 139.76], br: [-22.99, -43.2], gb: [51.5, -0.13], is: [64.14, -21.93], xk: [42.66, 21.16], pt: [32.65, -16.91] };
+    const wrong = Object.entries(places).filter(([c, [a, o]]) => find(a, o) !== c).map(([c, [a, o]]) => `${c}: ${find(a, o)}`);
+    check('twenty places are in their own countries: enclaves, coasts, both sides of a border', !wrong.length, wrong.join(', '));
+    check('Trieste is in Italy, Koper in Slovenia, Detroit in the United States', find(45.65, 13.79) === 'it' && find(45.54, 13.74) === 'si' && find(42.35, -83.06) === 'us');
+    check('a start just off the coast counts, the open sea does not', find(-12.13, -77.05) === 'pe' && find(41.4, 2.23) === 'es' && find(-30, -120) === null && find(0, 0) === null);
+    const sheet = readFileSync(new URL('../assets/flags/flags.webp', import.meta.url)), v8 = sheet.indexOf('VP8 '), sw = sheet.readUInt16LE(v8 + 14) & 16383, sh = sheet.readUInt16LE(v8 + 16) & 16383;
+    check('the flag sheet has a place for every country', sw === flags.size * flags.cols && sh === flags.size * Math.ceil(codes.length / flags.cols), `${sw} x ${sh}`);
+    const enc = (la, lo) => [la, lo, 0.001, 0.001].map((v) => { let u = Math.round(v * 1e5); u = u < 0 ? ~(u << 1) : u << 1; let q = ''; while (u >= 32) { q += String.fromCharCode((32 | (u & 31)) + 63); u >>>= 5; } return q + String.fromCharCode(u + 63); }).join('');
+    const trip = [['Run', 'us'], ['VirtualRide', 'gb'], ['Yoga', null], ['Walk', 'it'], ['Run', 'us'], ['Walk', 'si']].map(([sport, c]) => ({ sport, polyline: c && enc(...places[c]) }));
+    check('countries come in the order reached, once each, and virtual rides do not count', JSON.stringify(countriesOf(trip, find)) === JSON.stringify([{ code: 'us', count: 2, i: 0 }, { code: 'it', count: 1, i: 3 }, { code: 'si', count: 1, i: 5 }]), JSON.stringify(countriesOf(trip, find)));
 
     group('year: finding the bass hit');
     const sr = 48000, K = kick(sr), song = [new Float32Array(sr * 60), new Float32Array(sr * 60)], put = (t, gain) => { const s = Math.round(t * sr); for (let i = 0; i < K.length && s + i < song[0].length; i++) { song[0][s + i] += K[i] * gain; song[1][s + i] += K[i] * gain; } };

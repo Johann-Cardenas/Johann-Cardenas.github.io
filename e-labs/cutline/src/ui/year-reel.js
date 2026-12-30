@@ -8,7 +8,8 @@
 
 import { h, icon, btn, clear, toast, modal, pickFiles, download, select, segmented, slider, toggle, tip, fmtBytes } from './dom.js';
 import { REEL, readActivities, sumYear, sportName, formatTotals, buildYear, stillTimes, suggestExtracts, pulseFor, cutSound } from '../engine/year.js';
-import { YearPainter, DESIGNS, loadYearFonts, loadYearIcons, yearFace } from '../render/year-canvas.js';
+import { countriesOf } from '../engine/countries.js';
+import { YearPainter, DESIGNS, loadYearFonts, loadYearIcons, loadYearFlags, yearFace } from '../render/year-canvas.js';
 import { FACES, DEFAULT_FACE, faceOf, longestRoute } from '../render/year-faces.js';
 import { THEMES, DEFAULT_THEME, swatch } from '../render/year-themes.js';
 import { MOODS, generateTrack } from '../engine/music.js';
@@ -22,17 +23,19 @@ import { store } from '../media/store.js';
 const KEY = 'yearReel.v1', SOUND_ID = 'year_sound';
 const AUDIO = 'audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus,.aac';
 
+const countryName = (code) => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code.toUpperCase()); } catch { return code.toUpperCase(); } };
+
 const fresh = () => {
     const d = new Date();
     return {
         year: d.getMonth() < 1 ? d.getFullYear() - 1 : d.getFullYear(), docs: null, source: '', name: '', label: 'Cross-Training', units: 'km',
-        picture: null, face: DEFAULT_FACE, crop: { zoom: 1, x: 0.5, y: 0.5 }, sound: { kind: 'none', id: '', name: '', start: null }, design: 'stack', theme: DEFAULT_THEME, lines: 'sport', icons: true, sports: {}, virtual: true
+        picture: null, face: DEFAULT_FACE, crop: { zoom: 1, x: 0.5, y: 0.5 }, sound: { kind: 'none', id: '', name: '', start: null }, design: 'stack', theme: DEFAULT_THEME, lines: 'sport', icons: true, flags: true, sports: {}, virtual: true
     };
 };
 
 export async function yearReelDialog(app) {
     const st = Object.assign(fresh(), await store.get(KEY).catch(() => null) || {});
-    const rt = { step: 0, activities: [], year: null, image: null, snd: null, busy: '', results: [], t: REEL.pulse, playing: null, abort: null, closed: false };
+    const rt = { step: 0, activities: [], year: null, image: null, snd: null, busy: '', results: [], countries: [], t: REEL.pulse, playing: null, abort: null, closed: false };
     let saveT = 0;
     const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set(KEY, st).catch(() => toast('These details could not be saved in this browser.', 'warn')), 250); };
 
@@ -41,6 +44,7 @@ export async function yearReelDialog(app) {
     const rebuild = () => {
         const at = rt.year ? rt.year.pulse : REEL.pulse;
         rt.year = rt.activities.length ? buildYear(rt.activities, { virtual: st.virtual, pulse: rt.snd ? rt.snd.pulse : REEL.pulse, beats: rt.snd ? rt.snd.beats : null }) : null;
+        rt.countries = rt.flags ? countriesOf(rt.activities, rt.flags.find) : [];
         rt.painter = null;
         if (rt.year && rt.t === at) rt.t = rt.year.pulse;          // the preview rests on the pulse: follow it when the sound moves it
     };
@@ -49,7 +53,7 @@ export async function yearReelDialog(app) {
     const look = (v = variant()) => {
         const im = rt.image, size = im ? Math.min(im.width, im.height) / st.crop.zoom : 0;
         return {
-            ...v, face: st.face, icons: st.icons ? rt.icons : null, name: st.name, label: st.label, units: st.units, year: st.year, sports: st.sports[v.design] ?? DESIGNS[v.design].sports,
+            ...v, face: st.face, icons: st.icons ? rt.icons : null, flags: st.flags ? rt.flags : null, countries: rt.year ? rt.countries : [], name: st.name, label: st.label, units: st.units, year: st.year, sports: st.sports[v.design] ?? DESIGNS[v.design].sports,
             picture: im ? { image: im, size, x: clamp(st.crop.x * im.width - size / 2, 0, im.width - size), y: clamp(st.crop.y * im.height - size / 2, 0, im.height - size) } : null
         };
     };
@@ -265,7 +269,7 @@ export async function yearReelDialog(app) {
             h('div.cl-form', null, h('label', null, 'Year'), yr),
             stravaBox(),
             h('div.cl-row', null, btn('Open a year file', openYearFile, { icon: 'folder-open', title: 'A Cutline year file, or activities saved from the Strava API as JSON' }),
-                st.docs || st.picture ? btn('Forget my data', async () => { stop(); Object.assign(st, fresh()); clearTimeout(saveT); await store.set(KEY, null); await store.deleteMedia(SOUND_ID).catch(() => {}); app.lib.audio.delete(SOUND_ID); Object.assign(rt, { activities: [], year: null, image: null, snd: null, results: [], clientId: '', secret: '' }); render(); toast('Forgotten in this browser.', 'success'); }, { icon: 'trash-alt', title: 'Delete the activities, the picture and these texts from this browser' }) : null),
+                st.docs || st.picture ? btn('Forget my data', async () => { stop(); Object.assign(st, fresh()); clearTimeout(saveT); await store.set(KEY, null); await store.deleteMedia(SOUND_ID).catch(() => {}); app.lib.audio.delete(SOUND_ID); Object.assign(rt, { activities: [], countries: [], year: null, image: null, snd: null, results: [], clientId: '', secret: '' }); render(); toast('Forgotten in this browser.', 'success'); }, { icon: 'trash-alt', title: 'Delete the activities, the picture and these texts from this browser' }) : null),
             dataSummary(),
             h('div.cl-form', null,
                 h('label', null, 'Picture'), pictureField(),
@@ -292,6 +296,7 @@ export async function yearReelDialog(app) {
                 ...(DESIGNS[st.design].lines ? [] : [h('label', null, 'Lines'), segmented([['sport', 'By sport, with legend'], ['one', 'One colour']], st.lines, (v) => pick({ lines: v }))])),
             h('div.cl-row', null,
                 rt.icons ? toggle('Bike and shoe', st.icons, (on) => pick({ icons: on }), { title: 'A Cannondale Synapse and an adidas Adios Pro 4 at the bottom. They turn until the pulse.' }) : null,
+                rt.countries.length ? toggle('Flags', st.flags, (on) => pick({ flags: on }), { title: `${rt.countries.map((c) => countryName(c.code)).join(', ')}. From where each route starts, found on this device. Virtual rides do not count.` }) : null,
                 variant().lines === 'one' ? toggle('Counts by sport', look().sports, (on) => pick({ sports: { ...st.sports, [st.design]: on } })) : null,
                 rt.activities.some((a) => a.polyline && /^Virtual/.test(a.sport)) ? toggle('Draw virtual rides', st.virtual, (on) => { st.virtual = on; rebuild(); save(); render(); }, { title: 'Courses ridden on a trainer. They count in the numbers either way.' }) : null));
         drain();
@@ -300,7 +305,7 @@ export async function yearReelDialog(app) {
 
     /* ---------------- step 3: the reel ---------------- */
     // a finished reel is offered only while it still shows what the details say
-    const madeOf = (v) => { const L = look(v); return JSON.stringify([rt.activities.length, L.lines === 'one' && L.sports, !!L.icons, st.year, st.name, st.label, st.units, st.virtual, st.face, st.crop, st.sound, st.picture && [st.picture.size, st.picture.type]]); };
+    const madeOf = (v) => { const L = look(v); return JSON.stringify([rt.activities.length, L.lines === 'one' && L.sports, !!L.icons, !!L.flags, st.year, st.name, st.label, st.units, st.virtual, st.face, st.crop, st.sound, st.picture && [st.picture.size, st.picture.type]]); };
     const keyOf = (v) => `${v.design}-${v.theme}${v.lines === 'sport' && !DESIGNS[v.design].lines ? '-by-sport' : ''}`;
     const titleOf = (v) => `${DESIGNS[v.design].label}, ${THEMES[v.theme].label}${v.lines === 'sport' && !DESIGNS[v.design].lines ? ', by sport' : ''}`;
     const names = (v, what) => `year-in-sport-${st.year}-${keyOf(v)}-${what}`;
@@ -368,7 +373,7 @@ export async function yearReelDialog(app) {
     const dlg = modal('Year in sport', body, { wide: true, onClose: () => { stop(); rt.closed = true; if (rt.abort) rt.abort.abort(); clearTimeout(saveT); if (st.docs || st.picture || st.name) store.set(KEY, st).catch(() => {}); setTimeout(() => rt.results.forEach((r) => { URL.revokeObjectURL(r.url); URL.revokeObjectURL(r.poster); }), 60000); } });
     if (app.playing && app.toggle) app.toggle();
 
-    await Promise.all([loadShelf(app).catch(() => []), loadYearFonts(), setPicture(st.picture), loadYearIcons().then((x) => { rt.icons = x; }, () => {})]);
+    await Promise.all([loadShelf(app).catch(() => []), loadYearFonts(), setPicture(st.picture), loadYearIcons().then((x) => { rt.icons = x; }, () => {}), loadYearFlags().then((x) => { rt.flags = x; }, () => {})]);
     try { readDocs(); } catch { st.docs = null; }
     rebuild(); render();
     if (st.sound.kind !== 'none') await work('Listening to the sound…', loadSound);
