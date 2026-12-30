@@ -21,9 +21,9 @@
    Layout is in 1080 x 1920. Everything stays between y 240 and 1680 (the
    3:4 crop of the profile grid), what must be read above 1570 (clear of
    Instagram's caption) and left of x 945 in the lower part (its buttons).
-   About 60 px of air separate the header, the circle, the title and the
+   About 55 px of air separate the header, the circle, the title and the
    miniatures of the bike and the shoe at the bottom. Without those the
-   circle is 10% larger and what is below moves down.
+   circle is 4% larger and what is below moves down.
    ============================================================ */
 
 import { REEL, MONTHS, yearAt, travel, pulseAt, formatTotals, sportName, sportGroup, sunflower, packCircles, ringProfile, GROUPS } from '../engine/year.js';
@@ -44,11 +44,11 @@ export const DESIGNS = {
 const TAU = Math.PI * 2;
 const { W, H } = REEL;
 const L = 84, RIGHT = W - 84;                 // margins
-const CX = W / 2, R = 332, TOP = 396, CY = TOP + R;          // the circle
+const CX = W / 2, R = 358, TOP = 388, CY = TOP + R;          // the circle
 
 /* the miniatures: their ground line in the picture, and the frame shown at the pulse */
 const ICONS = { ride: { file: 'bike', ground: 0.93, pose: 214 }, run: { file: 'shoe', ground: 0.93, pose: 214 } };
-const LARGE = 1.1;
+const LARGE = 1.04;
 
 /** Loads the turntables of the bike and the shoe (tools/icons): { ride: { image, w, h, frames, cols }, run }. */
 export async function loadYearIcons() {
@@ -384,7 +384,7 @@ export class YearPainter {
         if (look.name) { const px = fit(ctx, look.name, 700, 38, 0, left - 28 - (L + 2 * ar + 22)); ctx.fillStyle = ink(1); put(ctx, look.name, L + 2 * ar + 22, ay + px * 0.345); }
 
         /* the year: title and months, then the number and the count */
-        const mini = this.icons.length > 0, base = mini ? 1306 : 1370, EDGE = L + 860;
+        const mini = this.icons.length > 0, base = mini ? 1346 : 1378, EDGE = L + 860;
         fit(ctx, (look.title || 'YEAR IN SPORT').toUpperCase(), 800, 42, 2, 600, 0.057); ctx.fillStyle = orange(1);
         put(ctx, (look.title || 'YEAR IN SPORT').toUpperCase(), L, base - 157, { track: 2.4 });
         setFont(ctx, 800, 27, 1); ctx.fillStyle = t < year.to ? orange(1) : ink(0.92);
@@ -396,7 +396,7 @@ export class YearPainter {
         put(ctx, now.count === 1 ? 'ACTIVITY' : 'ACTIVITIES', nx + 3, base - 1, { track: 1.6 });
 
         /* totals */
-        const T = formatTotals(now, look.units), y0 = base + 40, v0 = y0 + 94;
+        const T = formatTotals(now, look.units), y0 = base + 36, v0 = y0 + 90;
         ctx.fillStyle = ink(0.16); ctx.fillRect(L, y0, 860, 2);
         [['TOTAL DISTANCE', T.distance], ['MOVING TIME', T.time], ['ELEVATION GAIN', T.elevation]].forEach(([k, parts], i) => {
             const x = L + i * 304;
@@ -408,13 +408,13 @@ export class YearPainter {
             }
         });
 
-        if (mini) this.miniatures(ctx, t, sports ? 1676 : 1640);
+        if (mini) this.miniatures(ctx, t, sports ? 1684 : 1650);
 
         /* per-sport counts */
         let yy = v0;
-        if (legend) { yy += 62; this.legend(ctx, now, yy); }
+        if (legend) { yy += 56; this.legend(ctx, now, yy); }
         else if (sports) {
-            yy += 62;
+            yy += 56;
             const top = year.totals.sports.slice(0, 4), rest = year.totals.sports.slice(4), run = top.map((x) => { const c = now.sports.get(x.sport) || 0; return [c, sportName(x.sport, c).toLowerCase()]; });
             if (rest.length) run.push([rest.reduce((a, x) => a + (now.sports.get(x.sport) || 0), 0), 'more']);
             const width = (px) => run.reduce((a, [c, w], i) => { setFont(ctx, 800, px, 0); a += layout(ctx, String(c), 0, true).width + px * 0.26; setFont(ctx, 500, px, 0); return a + layout(ctx, w).width + (i < run.length - 1 ? px * 0.95 : 0); }, 0);
