@@ -54,6 +54,7 @@ import { smoothTrajectory } from '../src/engine/model/temporal.js';
 import { robustnessTests } from './robustness.mjs';
 import { playbackTests } from './playback.mjs';
 import { treadmillTests } from './treadmill.mjs';
+import { hiddenFeetTests } from './hidden.mjs';
 import { poseReliabilityTests } from './pose-reliability.mjs';
 import { captureTests, lookerTests } from './capture.mjs';
 import { modelTests } from './model.mjs';
@@ -1514,6 +1515,21 @@ test('two people in shot for most of a clip is ambiguous, one person is not', ()
     assertEqual(res.candidates.length, 2, 'and both must be offered');
 });
 
+test('a runner whose legs go behind a rail stays the same person', () => {
+    /* The filmed demo lost 19 frames this way: the box of what was in plain
+       sight shrank to the trunk, and the trunk was taken for somebody new. */
+    const N = 60, tr = createTracker();
+    for (let f = 0; f < N; f++) {
+        const trunk = personAt(0.42, 0.33, 0.15, 0.2), legs = personAt(0.55, 0.62, 0.45, 0.4);
+        if (f % 15 > 11) legs.vis.fill(0.2);
+        const p = { xy: [...trunk.xy, ...legs.xy], vis: [...trunk.vis, ...legs.vis] };
+        tr.push(f, [p]);
+    }
+    const res = tr.resolve(N);
+    assertEqual(tr.tracks.length, 1, 'one person, one track');
+    assertEqual(res.chosen.frames.length, N, 'and none of the frames is lost');
+});
+
 test('the question is asked on a frame where every candidate is actually visible', () => {
     /* Choosing happens on ONE picture. Asking "which of these is you" while
        only one of them is on screen is not a question anybody can answer, so
@@ -1693,11 +1709,11 @@ test('the demo catalog is well formed and its ids are unique', () => {
 
 test('the filmed demo declares the capture context the video actually has', () => {
     /* The demo's honesty rests on this. Its note tells the visitor the clip is
-       848x480 with a quarter turn at 30 fps; if somebody swaps the file for a
+       1280x962 with a quarter turn at 31.58 fps; if somebody swaps the file for a
        different recording, that note becomes a confident lie and nothing else
        in the app would notice. So it is read back from the shipped bytes. */
     const d = DEMO_BY_ID.treadmill;
-    const buf = readFileSync(new URL('../demo/treadmill-30fps.mp4', import.meta.url));
+    const buf = readFileSync(new URL('../demo/treadmill-side.mp4', import.meta.url));
     assertEqual(buf.byteLength, d.bytes, 'the declared size must match the shipped file');
 
     const parsed = parseMp4(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
@@ -1731,17 +1747,9 @@ test('the filmed demo asks for a window that exists, and states what it was told
     assertBetween(s.heightM, 1.2, 2.2, 'a standing height that sets the scale');
     assertBetween(s.massKg, 30, 200, 'a body mass');
     assertEqual(s.surface, 'treadmill', 'the clip is a treadmill clip');
-    assert(s.speedMs > 0, 'a belt speed, which cannot be measured when the runner does not cross the frame');
-
-    /* Cross-check the stated speed against the clip's own cadence. A step
-       length far outside what a body can do would mean the speed is wrong, and
-       every distance in the demo with it. Measured cadence is 180-185 steps
-       per minute across every window tried. */
-    const stepLengthM = s.speedMs / (182 / 60);
-    assertBetween(stepLengthM / s.heightM, 0.4, 0.85,
-        `stated speed ${s.speedMs} m/s implies a step of ${(stepLengthM / s.heightM * 100).toFixed(0)}% of standing height`);
-    note(`${s.speedMs} m/s at 182 steps/min = ${stepLengthM.toFixed(2)} m per step, `
-        + `${(stepLengthM / s.heightM * 100).toFixed(0)}% of standing height`);
+    /* nobody read this treadmill's speed, so none may be quoted: the app
+       has to say it estimated one */
+    assertEqual(s.speedMs, null, 'the belt speed was not known');
 });
 
 group('Golden values');
@@ -2167,5 +2175,6 @@ playbackTests();
 treadmillTests();
 poseReliabilityTests();
 captureTests();
+hiddenFeetTests();
 await lookerTests();
 summary();

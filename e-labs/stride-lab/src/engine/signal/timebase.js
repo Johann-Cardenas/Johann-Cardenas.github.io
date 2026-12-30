@@ -41,6 +41,7 @@ export function uniformTimebase(series, fps) {
     if (!Number.isSafeInteger(n) || n > MAX_ANALYSIS_FRAMES || n > 4 * series.n)
         return { error: 'The clip has too much missing time to reconstruct a reliable sampling grid.' };
     const t = new Float64Array(n), xy = new Float64Array(n * K * 2).fill(NaN), vis = new Float64Array(n * K);
+    const guessed = series.guessed ? new Uint8Array(n * K) : null;
     let left = 0;
     for (let f = 0; f < n; f++) {
         const time = start + f * dt;
@@ -61,7 +62,8 @@ export function uniformTimebase(series, fps) {
             xy[io * 2] = ax + alpha * (bx - ax);
             xy[io * 2 + 1] = ay + alpha * (by - ay);
             vis[io] = Math.min(1, confidence);
+            if (guessed) guessed[io] = series.guessed[ia] | series.guessed[ib];
         }
     }
-    return { series: { ...series, n, t, xy, vis }, resampled: true };
+    return { series: { ...series, n, t, xy, vis, ...(guessed && { guessed }) }, resampled: true };
 }

@@ -373,7 +373,7 @@ export function computeMetrics(cond, scale, events, ctx) {
     for (const spec of METRICS) {
         out[spec.id] = aggregate(spec, per[spec.id], {
             cond, scale, events, ctx, view, fps: observationFps, fpsClass, meanSpread, stepTimes, sideSign,
-            strideMs, viewMargin: ctx.viewMargin, per
+            strideMs, viewMargin: ctx.viewMargin, per, strides: events.strides
         });
     }
 
@@ -447,6 +447,45 @@ export function springMassCheck(out) {
 
 /* ------------------------------------------------------------------ */
 
+/**
+ * How much of what a measurement rests on was predicted rather than seen
+ * (pose/follow.js), at the moments it is read: the landings, the toe-offs, or
+ * the whole way round. Where a foot was placed by one of its ends, which way
+ * it points is a prediction, and where it is is not.
+ */
+function predictedShare(spec, side, names, env) {
+    const { cond, strides } = env, none = { share: 0 };
+    const moment = /Contact$|^footStrikeAngle$|^strikePattern$|^overstride$/.test(spec.id) ? 'strike' : /Toeoff$/.test(spec.id) ? 'toeoff' : null;
+    const pitch = /^footStrikeAngle$|^strikePattern$|^ankle/.test(spec.id);
+    let worst = none;
+    for (const name of names) {
+        const guess = cond.kp[name]?.guess;
+        if (!guess) continue;
+        let bad = 0, turned = 0, count = 0;
+        const look = f => { if (f >= 0 && f < cond.n) { count++; if (guess[f] & 1 || (pitch && guess[f])) bad++; else if (guess[f]) turned++; } };
+        if (moment) { for (const st of strides) if (st.side === side && st[moment]) { const i = indexAtTime(st[moment].t, cond.t); look(Math.floor(i)); look(Math.ceil(i)); } }
+        else for (let f = 0; f < cond.n; f++) look(f);
+        if (!count) continue;
+        const own = bad / count > 0.5 ? { share: bad / count, turned: false } : { share: (bad + turned) / count, turned: true };
+        if (own.share > worst.share || (own.share > 0.5 && worst.turned && !own.turned)) worst = { ...own, name, moments: moment === 'strike' ? 'the landings' : moment ? 'the toe-offs' : 'the frames' };
+    }
+    return { ...worst, moment };
+}
+
+/** What rests on the contact time, which all strides together give to about a third. */
+const WIDE_WHEN_POOLED = new Set(['gct', 'flightTime', 'dutyFactor', 'verticalStiffness', 'legStiffness']);
+
+/** What stays the same, to 1 %, when every landing and toe-off is moved by 40 ms
+ *  (test/hidden.mjs): all that is reported when only the rhythm is known. */
+export const WITHOUT_LANDINGS = new Set(['cadence', 'strideTime', 'strideLength', 'speed', 'verticalOscillation', 'verticalRatio',
+    'comVerticalOscillation', 'headOscillation', 'headAngle', 'forwardHeadPosture', 'trunkLean', 'heelRecovery', 'elbowAngle',
+    'armSwingAmplitude', 'peakHipFlexionSwing', 'peakKneeFlexionSwing', 'armLegPhase', 'internalWork', 'externalWorkVertical',
+    'externalWorkForward', 'totalMechanicalWork', 'mechanicalPower']);
+
+/** What is computed from the belt speed. */
+const BELT_IDS = new Set(['stepLength', 'strideLength', 'speed', 'verticalRatio', 'verticalStiffness', 'legStiffness',
+    'footSpeedContact', 'internalWork', 'externalWorkVertical', 'externalWorkForward', 'totalMechanicalWork', 'mechanicalPower']);
+
 function aggregate(spec, values, env) {
     const { ctx, fps, fpsClass, meanSpread, scale, stepTimes, cond } = env;
     const viewMargin = env.viewMargin;
@@ -477,6 +516,9 @@ function aggregate(spec, values, env) {
         if (viewMismatch) {
             confidence = 'unavailable';
             notes.push(`needs a ${spec.view} view; this clip was analyzed as ${ctx.view}`);
+        } else if (ctx.rough && !WITHOUT_LANDINGS.has(spec.id)) {
+            confidence = 'unavailable';
+            notes.push('the rhythm is clear in this clip, but not when the feet landed and left');
         } else if (!Number.isFinite(value) || nEff < 1) {
             confidence = 'unavailable';
             /* Say WHICH landmark is missing where one is. "No complete strides
@@ -512,11 +554,17 @@ function aggregate(spec, values, env) {
             /* frame-rate gate: the timing metrics are suppressed outright below
                60 fps rather than shown with a +/-14% interval, because a number
                that uncertain is not a measurement of anything */
-            if (spec.timingGated && !meetsFps(fps, FPS_TIMING_MIN)) {
+            if (spec.timingGated && !meetsFps(fps, FPS_TIMING_MIN) && (!ctx.timed || spec.id === 'strideTimeVariability')) {
                 confidence = 'unavailable';
-                notes.push(`suppressed below ${FPS_TIMING_MIN} fps: at ${fps.toFixed(0)} fps one frame is ${(1000 / fps).toFixed(0)} ms and contact is only about 230 ms`);
+                if (ctx.timed) notes.push(`below ${FPS_TIMING_MIN} fps only the average stride can be timed, not how strides differ`);
+                else notes.push(`suppressed below ${FPS_TIMING_MIN} fps: at ${fps.toFixed(0)} fps one frame is ${(1000 / fps).toFixed(0)} ms and contact is only about 230 ms`);
             } else {
-                if (spec.dimension === 'timing') confidence = fpsClass;
+                if (spec.dimension === 'timing') confidence = ctx.timed ? 'medium' : fpsClass;
+                if (ctx.timed && spec.timingGated) notes.push(`the average of ${ctx.timed.strides} strides laid on top of each other; single strides are too coarse at ${fps.toFixed(0)} fps`);
+                if (ctx.beltEstimated && BELT_IDS.has(spec.id)) {
+                    confidence = weakest(confidence, 'medium');
+                    notes.push('belt speed read off the standing foot and your height; enter the treadmill\u2019s own figure for a firmer answer');
+                }
                 if (spec.scaleDependent) confidence = weakest(confidence, scale.confidence);
                 /* Too few pixels on the subject is a precision limit on every
                    measurement, not a reason to refuse any one of them. */
@@ -549,6 +597,16 @@ function aggregate(spec, values, env) {
                     }
                     if (miss > 0.10) confidence = weakest(confidence, 'medium');
                 }
+                const unseen = predictedShare(spec, side, lm, env);
+                if (unseen.share > 0.2 && unseen.moment && !ctx.timed && !meetsFps(ctx.observationFps, FPS_TIMING_MIN)) {
+                    /* a moment that was not timed, of a foot that was not seen */
+                    confidence = 'unavailable';
+                    notes.push('the feet were out of sight too often to say when they landed and left');
+                } else if (unseen.share > 0.5) {
+                    confidence = weakest(confidence, unseen.turned ? 'medium' : 'low');
+                    notes.push(unseen.turned ? `part of the foot was hidden at ${(100 * unseen.share).toFixed(0)}% of these moments; it was placed by the end that showed`
+                        : `${unseen.name.slice(0, -1)} out of sight in ${(100 * unseen.share).toFixed(0)}% of ${unseen.moments}; an estimate from the strides that showed it`);
+                } else if (unseen.share > 0.2) confidence = weakest(confidence, 'medium');
                 if (spec.id === 'ankleDorsiflexionContact') {
                     confidence = weakest(confidence, 'medium');
                     notes.push('the neutral ankle position is assumed, not measured');
@@ -605,7 +663,17 @@ function aggregate(spec, values, env) {
         let ci95 = null;
         if (confidence !== 'unavailable' && Number.isFinite(value)) {
             const se = Number.isFinite(spread) && nEff > 1 ? spread / Math.sqrt(nEff) : 0;
-            if (spec.unit === 'ms' && spec.dimension === 'timing') {
+            const timed = ctx.timed && Math.hypot(ctx.timed[side].contactMs, ctx.timed.shape.strike, ctx.timed.shape.toeoff);
+            if (ctx.rough) confidence = weakest(confidence, 'low');
+            /* right on average and wide: worth reading, not worth a score */
+            if (timed && WIDE_WHEN_POOLED.has(spec.id)) confidence = weakest(confidence, 'low');
+            if (timed && (spec.id === 'gct' || spec.id === 'flightTime')) {
+                ci95 = 1.96 * timed;
+            } else if (timed && spec.id === 'dutyFactor') {
+                ci95 = env.strideMs > 0 ? 1.96 * timed / env.strideMs : null;
+            } else if (timed && spec.id === 'cadence') {
+                ci95 = 1.96 * se;
+            } else if (spec.unit === 'ms' && spec.dimension === 'timing') {
                 const sigma = spec.id === 'gct'
                     ? intervalUncertaintyMs(fps, meanSpread.strike, meanSpread.toeoff)
                     : intervalUncertaintyMs(fps, meanSpread.strike, meanSpread.strike);
@@ -661,7 +729,8 @@ function aggregate(spec, values, env) {
         };
     }
 
-    const ai = spec.sided && !spec.noAsymmetry && sides.L.value != null && sides.R.value != null
+    /* the average stride's two sides are not timed well enough to compare */
+    const ai = spec.sided && !spec.noAsymmetry && !(ctx.timed && spec.dimension === 'timing') && sides.L.value != null && sides.R.value != null
         ? asymmetryIndex(sides.L.value, sides.R.value)
         : null;
 

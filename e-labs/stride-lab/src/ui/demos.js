@@ -11,19 +11,19 @@
    measurement.
 
    The FILMED one answers "what does this do with my video?". It is an
-   ordinary phone recording — portrait, 30 fps, handheld, shot from the
-   side of a treadmill at an angle — and the honest answer is that a
-   large part of the report is withheld. That is the demo. An app that
-   only ever demonstrates itself on the capture it was designed for
-   teaches nothing about the capture people actually have.
+   ordinary phone recording: portrait, 32 fps, from the side of a
+   treadmill whose post and rail cross the runner's legs, so a foot is out
+   of sight around many of the landings. That is what most treadmill clips
+   look like. The app has to carry the feet through what hides them, say
+   where it did, and time contact from all the strides together because
+   one stride at this frame rate is too coarse.
 
    Everything in `stated` below was SUPPLIED by the person filmed and is
-   not measurable from the video. Height sets the pixels-to-meters
-   scale, so a wrong value would silently rescale every distance in the
-   report; belt speed cannot be measured at all on a treadmill, because
-   the runner does not move relative to the frame. They are recorded
-   here, in one place, so that what the app was told is separable from
-   what the app worked out.
+   not measurable from the video. Height sets the pixels-to-meters scale,
+   so a wrong value would silently rescale every distance in the report.
+   The belt speed was not known for this clip; the app estimates it from
+   the standing foot and says so. What the app was told is recorded here,
+   in one place, so that it is separable from what the app worked out.
    ============================================================ */
 
 export const DEMOS = [
@@ -43,44 +43,36 @@ export const DEMOS = [
         kind: 'video',
         label: 'Filmed on a treadmill',
         menuLabel: 'Demo — filmed on a treadmill',
-        summary: 'A real 30 fps phone clip, deliberately ordinary.',
-        src: './demo/treadmill-30fps.mp4',
-        filename: 'treadmill-30fps.mp4',
-        bytes: 4310714,
+        summary: 'A real phone clip, with the feet partly hidden by the treadmill.',
+        src: './demo/treadmill-side.mp4',
+        filename: 'treadmill-side.mp4',
+        bytes: 4138561,
 
-        /* What the recording IS. Read back from the container by the app's own
-           demuxer (`node tmp/probe.mjs` at the time this was added): coded
-           848x480 with a 90 degree turn in the track-header matrix, so it
-           displays 480x848, 685 samples at a 600-tick timescale of 20 ticks
-           each — 30.0 fps, 22.83 s. */
-        coded: { width: 848, height: 480 },
-        display: { width: 480, height: 848 },
+        /* What the recording IS, read back by the test suite with the app's
+           own demuxer: coded 1280x962 with a 90 degree turn in the track
+           header, so it displays 962x1280; 338 samples 19 ticks apart on a
+           600-tick timescale, which is 31.58 fps. Scaled down from the phone
+           original, frame for frame, without its sound or its metadata. */
+        coded: { width: 1280, height: 962 },
+        display: { width: 962, height: 1280 },
         rotationDeg: 90,
-        fps: 30,
-        durationS: 22.83,
+        fps: 31.58,
+        durationS: 10.67,
 
         /* What the app is TOLD, by the person filmed. Not measurable here. */
         stated: {
             heightM: 1.68,
             massKg: 75,
             surface: 'treadmill',
-            speedMs: 3.33,      /* 12 km/h on the console */
+            speedMs: null,      /* not known: read off the standing foot */
             view: 'auto'        /* deliberately not overridden: the automatic
                                    view classifier should be seen doing its job */
         },
 
-        /* The window analyzed. Fixed rather than proposed, so the demo gives
-           the same answer twice — a demo that moves is not a demo.
-
-           Twelve seconds, not the six the app proposes for a clip you bring
-           yourself. That default is a latency choice, and this is the evidence
-           for what it costs: measured over eight candidate windows of this
-           clip, six seconds yields three or four usable strides and three
-           measurements at medium confidence, and no rule fires. Twelve yields
-           nine usable strides, eight at medium, and one finding with advice
-           attached. Doubling the footage roughly doubled what survived, for
-           about four extra seconds of compute. */
-        window: { startS: 0.5, endS: 12.5 }
+        /* The window analyzed: the whole clip, fixed rather than proposed, so
+           the demo gives the same answer twice. Below 60 fps contact is timed
+           from every stride laid on top of the others, so all twenty count. */
+        window: { startS: 0, endS: 10.65 }
     }
 ];
 

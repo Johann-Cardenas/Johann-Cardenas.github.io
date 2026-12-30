@@ -88,6 +88,16 @@ export function condition(series, opts) {
         }
 
         missing[name] = missingFraction(rx);
+        /* what was seen, as it was seen: unfiltered, with no gap filled and no
+           predicted point (pose/follow.js). events/pooled.js lays the strides
+           of a slow clip on top of each other from these. */
+        const seen = { x: rx.slice(), y: ry.slice() };
+        /* 1 where a point was predicted, 2 where only its foot was seen */
+        const guess = series.guessed ? new Uint8Array(n) : null;
+        if (guess) for (let f = 0; f < n; f++) {
+            guess[f] = series.guessed[f * K + c];
+            if (guess[f] & 1) seen.x[f] = seen.y[f] = NaN;
+        }
 
         /* 3. short-gap fill (long gaps stay NaN), 4. Hampel, 5. filtfilt.
            Each finite run has independent filter state. Long occlusions
@@ -113,6 +123,7 @@ export function condition(series, opts) {
 
         kpOut[name] = {
             noisePx,
+            seen, guess,
             x: fx, y: fy,
             vx: derivativeFinite(fx, dt, cutoffHz, fps),
             vy: derivativeFinite(fy, dt, cutoffHz, fps),

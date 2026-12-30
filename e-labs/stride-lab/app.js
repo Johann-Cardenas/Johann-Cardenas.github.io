@@ -240,7 +240,7 @@ function syncSurfaceHelp() {
     const treadmill = $('sl-surface').value === 'treadmill';
     $('sl-speed-field').style.opacity = treadmill ? '1' : '0.65';
     $('sl-speed-help').textContent = treadmill
-        ? 'Needed on a treadmill for speed, step length and mechanical work.'
+        ? 'Used for speed, step length and mechanical work. Left empty, a side view estimates it from the standing foot.'
         : 'Optional overground — speed is measured from travel.';
 }
 
@@ -441,7 +441,7 @@ async function preflight(file) {
         const info = await probe(file);
         if (info.path === 'webcodecs' && Number.isFinite(info.fps)) {
             if (!meetsFps(info.fps, 30)) add('bad', `${info.fps.toFixed(0)} fps. Below 30 fps nothing here can be measured — record at 60 or higher.`);
-            else if (!meetsFps(info.fps, 60)) add('warn', `${info.fps.toFixed(0)} fps. Contact time, flight time and duty factor will be suppressed; one frame is ${(1000 / info.fps).toFixed(0)} ms and contact is only about 230 ms.`);
+            else if (!meetsFps(info.fps, 60)) add('warn', `${info.fps.toFixed(0)} fps. Contact time will be an average over all strides, from a side view with ten or more of them; 120 fps times each one.`);
             else if (!meetsFps(info.fps, 120)) add('ok', `${info.fps.toFixed(0)} fps — timing shown with a wider interval`);
             else add('ok', `${info.fps.toFixed(0)} fps — full timing precision`);
             if (info.rotationDeg) {
@@ -1208,7 +1208,8 @@ async function adoptResult(result, name, synthetic) {
         model: result.model || null,
         efficiency: result.efficiency || null,
         keypoints: result.series
-            ? { names: result.series.names, n: result.series.n, width: result.series.width, height: result.series.height, t: result.series.t, xy: result.series.xy, vis: result.series.vis }
+            ? { names: result.series.names, n: result.series.n, width: result.series.width, height: result.series.height, t: result.series.t, xy: result.series.xy, vis: result.series.vis,
+                ...(result.series.guessed && { guessed: result.series.guessed }) }
             : null,
         events: {
             strikes: result.events.strikes.map(e => ({ t: e.t, side: e.side, spreadMs: e.spreadMs })),
@@ -1476,7 +1477,7 @@ function renderFacts(r) {
     add('Frames', String(r.capture.frameCount));
     add('Strides used', `${r.strideCount.L} L / ${r.strideCount.R} R`);
     add('Scale', `${r.scale.confidence} · ±${(r.scale.scatter * 100).toFixed(1)}%`);
-    if (r.capture.speedMs) add('Speed', `${r.capture.speedMs.toFixed(2)} m/s · ${paceFromSpeed(r.capture.speedMs)}`);
+    if (r.capture.speedMs) add(r.capture.speedEstimated ? 'Speed (estimated)' : 'Speed', `${r.capture.speedMs.toFixed(2)} m/s · ${paceFromSpeed(r.capture.speedMs)}`);
     add('Backend', r.engine.backend + (r.engine.delegate ? ` · ${r.engine.delegate}` : ''));
     add('Model', r.engine.modelVariant || '—');
     add('Stage-2 model', r.engine.stage2);
@@ -1500,11 +1501,11 @@ function renderFindings(r) {
     if (filmed && filmed.kind === 'video' && !r.synthetic) {
         const line = el('div', 'sl-noteline');
         line.appendChild(el('i', 'fas fa-vial'));
-        line.appendChild(el('span', '', `Filmed demo — ${filmed.fps} fps phone clip, deliberately ordinary.`));
+        line.appendChild(el('span', '', `Filmed demo — ${filmed.fps.toFixed(0)} fps phone clip, feet partly hidden by the treadmill.`));
         line.appendChild(tip([
-            `${filmed.display.width}×${filmed.display.height}, ${filmed.durationS.toFixed(1)} s, from behind and to one side of a treadmill.`,
-            `Supplied, not measured: height ${filmed.stated.heightM.toFixed(2)} m, mass ${filmed.stated.massKg} kg, belt ${filmed.stated.speedMs.toFixed(2)} m/s.`,
-            'At 30 fps and an angled camera, much of the report is withheld rather than estimated.'
+            `${filmed.display.width}×${filmed.display.height}, ${filmed.durationS.toFixed(1)} s, from the side of a treadmill whose post and rail cross the legs.`,
+            `Supplied, not measured: height ${filmed.stated.heightM.toFixed(2)} m, mass ${filmed.stated.massKg} kg. The belt speed was not known and is estimated.`,
+            'Where a foot is hidden it is placed from the strides that showed it. Those joints are drawn faint, and what depends on them is marked low confidence.'
         ]));
         host.appendChild(line);
     }

@@ -66,7 +66,7 @@
                         <ul>
                             <li>Estimates 2D body landmarks per frame with a published pose model, then computes joint and segment angles, gait event times and derived measurements from them.</li>
                             <li>Reports every measurement with a 95% interval built from frame-rate quantization, the disagreement between independent event detectors, and the stride-to-stride spread.</li>
-                            <li>Suppresses measurements it cannot support — contact time below 60 fps, frontal-plane measurements on a side view, anything whose landmarks are missing for more than a quarter of the relevant frames.</li>
+                            <li>Suppresses measurements it cannot support — contact time of a single stride below 60 fps, frontal-plane measurements on a side view, anything whose landmarks are missing for more than a quarter of the relevant frames.</li>
                             <li>Compares each measurement against a stated range with a stated source and a stated evidence strength, and shows you all three.</li>
                             <li>Runs entirely in your browser.</li>
                         </ul>
@@ -100,7 +100,8 @@
                         <br><br>Frames are then rotated to the orientation you filmed in. A phone recording in portrait stores landscape pixels plus a quarter turn in the container's display matrix, and a decoder hands back the pixels without applying it — so the pose model would be given a runner lying on their side, and would produce a confident, wrong skeleton rather than failing. A mirror flag, which front cameras often add, is undone for the same reason: a flipped frame swaps your left and right, and every per-side measurement would then be reported for the wrong leg.
                         <br><br>Slow-motion originals keep real time and need nothing. Where a phone notes its filming rate, a stretched clip is put back to real time; where nothing is noted and the legs move too slowly for a run, the app suggests a clip speed and leaves the choice to you.</div></li>
                     <li><span class="sl-pl-tag">C</span><div><strong>Pose estimation</strong> — MediaPipe Tasks Vision <code>PoseLandmarker</code>, BlazePose GHUM, 33 landmarks. Chosen for the keypoint set, not the speed: it has heel and toe, and foot-strike angle cannot be computed without both.
-                        <br><br>The model often puts both legs on the same leg for a frame or two around foot strike, with full confidence. So each frame is looked at more than once, the second time mirrored, and the most consistent path through all the looks is kept. Where no look fits, the leg is recorded as not seen. A runner who is small in the frame is followed with crops from the original pixels.</div></li>
+                        <br><br>The model often puts both legs on the same leg for a frame or two around foot strike, with full confidence. So each frame is looked at more than once, the second time mirrored, and the most consistent path through all the looks is kept. Where no look fits, the leg is recorded as not seen. A runner who is small in the frame is followed with crops from the original pixels.
+                        <br><br><strong>Hidden feet.</strong> A treadmill's post or rail often covers a foot just as it lands. A still camera shows what is furniture and what is runner, so a point placed on the furniture is not believed. The two legs are then followed together through the whole clip by the rhythm of the run, a foot is found again by the colors of the shoe, and what nothing shows is predicted from the strides that did show it. Predicted points are drawn faint, and measurements that rest on them are marked down.</div></li>
                     <li><span class="sl-pl-tag">C&#8242;</span><div><strong>Plausibility gating</strong> — a pose estimator asked for a landmark it cannot see does not decline; it guesses, and often reports a comfortable confidence while doing so. The far leg of a runner filmed at an angle is the standard case. Bones do not change length, so every rigid segment is checked against its own median across the clip and any frame that disagrees by more than 40% is discarded — a check that needs no reference to how sure the model claimed to be.</div></li>
                     <li><span class="sl-pl-tag">D</span><div><strong>Person selection</strong> — several people are detected, tracked by overlap and centroid distance through up to eight frames of occlusion, and one is chosen. If two candidates each appear in more than 40% of frames the app stops and asks, rather than guessing: guessing wrong produces a normal-looking report about somebody else.</div></li>
                     <li><span class="sl-pl-tag">E</span><div><strong>Signal conditioning</strong> — in this order and no other: convert to a y-up frame; gate out samples below 0.5 visibility as <em>missing</em>, not zero; interpolate gaps of three frames or fewer and leave longer ones missing; a Hampel filter to remove single-frame limb swaps <em>before</em> smoothing, because a low-pass smears an outlier across its neighbors rather than removing it; then a zero-phase Butterworth.</div></li>
@@ -211,7 +212,7 @@ designFc = effectiveFc / C ≈ 1.247 · effectiveFc</code></pre>
                     <table class="sl-doctable">
                         <thead><tr><th>Capture</th><th>Frame period</th><th>±1 frame on contact time</th><th>Relative</th><th>What this app does</th></tr></thead>
                         <tbody>
-                        <tr><td>30 fps</td><td>33.3 ms</td><td>±33 ms</td><td>±14%</td><td><strong>Contact time, flight time and duty factor are suppressed.</strong> Cadence and angles are shown.</td></tr>
+                        <tr><td>30 fps</td><td>33.3 ms</td><td>±33 ms</td><td>±14%</td><td>One stride is never timed. <strong>A side view with ten or more strides gets the average contact time, from all of them together,</strong> at low confidence; otherwise it is suppressed.</td></tr>
                         <tr><td>60 fps</td><td>16.7 ms</td><td>±17 ms</td><td>±7%</td><td>Shown with an explicit interval</td></tr>
                         <tr><td>120 fps</td><td>8.3 ms</td><td>±8 ms</td><td>±3.6%</td><td>Shown with an interval</td></tr>
                         <tr><td>240 fps</td><td>4.2 ms</td><td>±4 ms</td><td>±1.8%</td><td>Full precision</td></tr>
@@ -548,12 +549,13 @@ Kleg  = Fmax / ΔL</code></pre>
 
                 <h3>What the suite covers</h3>
                 <ul class="sl-list">
-                    <li>232 automated checks, run with <code>node test/run.mjs</code>, no dependencies.</li>
+                    <li>246 automated checks, run with <code>node test/run.mjs</code>, no dependencies.</li>
                     <li>The movement model: exact fit of a clean rigid runner, beating three-landmark angles under noise, mirror invariance, and a loop-free angle wrap.</li>
                     <li>The same model against a runner built in three dimensions that shares no code with it: joint angles, pelvis and shoulder turn, a camera at a slant, and freedoms the clip cannot show not being counted.</li>
                     <li>Energetics against a physically driven runner: vertical and forward work, stance drop, braking, arm–leg phase, frame independence of internal work, and the trunk's assumed radius of gyration shown not to matter.</li>
                     <li>Foot-strike timing under 1% landmark noise across all strike patterns.</li>
                     <li>Container orientation, against a hand-built MP4 whose display matrix is known exactly: all four quarter turns, both track-header versions, the display-dimension swap, and a mirrored source that must not read as a rotation.</li>
+                    <li>Feet behind a post: carried through to within a few percent of leg length and marked as predicted. Contact below 60 fps, from all strides together: within 12 ms on synthetic runners, always inside the stated interval, and refused for a few strides or a rhythm in step with the camera. Where no landing can be told, only what stays the same when the landings are moved by 40 ms is reported.</li>
                     <li>The refusals: a treadmill clip labeled overground must not invent a speed, an oblique camera must not let a planar angle be scored, and an implanted impossible limb must be discarded while a clean clip survives untouched.</li>
                     <li>The inertial model: segment masses summing to a whole body, the center of mass moving less than the pelvis, a lost hand not deleting mass, and the spring-mass stiffness reproducing hand-checked values from the published equations.</li>
                     <li>Filter design, including the dual-pass cutoff correction, and an explicit test that a single causal pass <em>does</em> lag while the forward-backward pass does not — otherwise the zero-phase test proves nothing.</li>
@@ -585,6 +587,21 @@ Kleg  = Fmax / ΔL</code></pre>
                         </tbody>
                     </table>
                 </div>
+
+                <h3>Contact time at 30 frames a second</h3>
+                <p>
+                    One stride at 30 fps cannot be timed, but twenty can be laid on top of each other: the camera
+                    caught each at other moments. In that dense average stride a foot is down while it rides the belt
+                    at one constant speed, the same for both feet. On 48 synthetic runners at 30 to 48 fps with known
+                    contacts, landing came out 2.6 ms off (root mean square) and toe-off 2.0 ms. A real shoe bends and
+                    blurs. On the filmed demo, landings agreed with the frames read by eye to about 9 ms, but toe-offs
+                    came out early, by about 25 ms with the large pose model and 50 ms with the smaller one that phones and Firefox use, because the pose model lifts the toe before the tip of the shoe
+                    has left. Contact read by eye was 165 and 152 ms; measured, 115 to 150 ms with the large model and 90 to 115 ms with the smaller one.
+                    One runner is not enough to correct for that, so the interval shown is wide, about ±70 or ±100 ms, and the
+                    value should be read as likely a little short. It is an average, so it says nothing about how
+                    strides differ. When no treadmill speed is entered, the speed of the standing foot gives an
+                    estimate, marked as one.
+                </p>
 
                 <h3>What would be needed for a real accuracy figure</h3>
                 <ol class="sl-list">

@@ -220,7 +220,8 @@ function serializeKeypoints(k) {
         n: k.n, width: k.width, height: k.height,
         t: Array.from(k.t),
         xy: Array.from(k.xy).map(v => Math.round(v * 100000) / 100000),
-        vis: Array.from(k.vis).map(v => Math.round(v * 1000) / 1000)
+        vis: Array.from(k.vis).map(v => Math.round(v * 1000) / 1000),
+        ...(k.guessed && { guessed: Array.from(k.guessed) })
     };
 }
 
@@ -230,7 +231,8 @@ function deserializeKeypoints(k) {
         names: k.names, n: k.n, width: k.width, height: k.height,
         t: Float64Array.from(k.t),
         xy: Float64Array.from(k.xy),
-        vis: Float64Array.from(k.vis)
+        vis: Float64Array.from(k.vis),
+        ...(k.guessed && { guessed: Uint8Array.from(k.guessed) })
     };
 }
 

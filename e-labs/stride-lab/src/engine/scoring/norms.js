@@ -30,6 +30,9 @@
  * @property {string} [comment]
  */
 
+/** The speed-conditional ranges are for easy to moderate running. Faster than
+ *  this, m/s, there is no range here to judge by, so nothing is scored. */
+const FASTEST = 5.5;
 const ANY = { speedMs: [0, 99], sex: 'any' };
 
 /** @type {NormBand[]} */
@@ -53,7 +56,7 @@ export const NORMS = [
     },
     {
         metric: 'cadence',
-        conditions: { speedMs: [4.0, 99], sex: 'any' },
+        conditions: { speedMs: [4.0, FASTEST], sex: 'any' },
         optimal: [176, 194], acceptable: [166, 204],
         direction: 'target-range',
         source: 'indicative-unsourced', strength: 'consensus-only'
@@ -75,7 +78,7 @@ export const NORMS = [
     },
     {
         metric: 'gct',
-        conditions: { speedMs: [4.0, 99], sex: 'any' },
+        conditions: { speedMs: [4.0, FASTEST], sex: 'any' },
         optimal: [160, 210], acceptable: [140, 245],
         direction: 'target-range',
         source: 'indicative-unsourced', strength: 'consensus-only'

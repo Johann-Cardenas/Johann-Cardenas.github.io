@@ -72,12 +72,12 @@ timings in `engine.processing`. `prepareMs` and `inferMs` are components of
 
 The treadmill release gate additionally runs `test/treadmill-audit.mjs`, an
 independent checker with no production-engine imports, on every fresh real
-inference result. It requires the complete selected source window at 30 fps,
+inference result. It requires the whole clip at 31.58 fps,
 finite visible points, valid confidence buffers, frame provenance, no frozen
 segments, and torso/visible-leg coverage and leg excursion in every one-second
 window. Model coverage and residual budgets reject a deteriorating fit. A
 separate sinusoidal projection of raw ankle motion relative to the pelvis must
-recover 170–200 spm and agree with reported cadence within 10 spm.
+recover 210–240 spm and agree with reported cadence within 10 spm.
 
 `test/fixtures/treadmill-review.json` pins the video SHA-256 and six visually
 reviewed source frames. Broad head and torso regions reject gross position and
@@ -93,7 +93,7 @@ and buffer corruption, mirrored/sideways output, a plausible wrong cadence and
 poor fit residuals. Its positive control has independently constructed motion
 at a known cadence; no recorded model output substitutes for release inference.
 
-The 2026-11-09 fresh Chrome/Firefox GPU/CPU runs each audited 363 frames and
+For the earlier demo clip, the 2026-11-09 fresh Chrome/Firefox GPU/CPU runs each audited 363 frames and
 matched all six reviewed locations. Independent raw-motion cadence was
 183–183.6 spm; the minimum one-second visible-leg coverage was 80%, with no
 detected repeated-pose holds. Visual inspection of all four contact sheets
@@ -109,7 +109,8 @@ Each browser executes nine scenarios:
    storage of the per-cycle measurements.
 2. The complete shipped treadmill analysis on the default GPU preference,
    including the supported CPU fallback. Check true model provenance, portrait
-   orientation, approximately 30 fps, cadence plausibility, confidence gates,
+   orientation, 31.58 fps, cadence, contact time against frames read by eye, no
+   side-view measurement missing, predicted points stored, confidence gates,
    playback, all analysis panels, CSV export and reopening the saved video.
 3. The same treadmill window with CPU inference explicitly selected in the UI.
 4. Playback decoder on the real clip with an intentionally slow 45 ms consumer:
@@ -163,11 +164,17 @@ that the canvas state resets and later poses render without an uncaught error.
 These are explicit test budgets, not a guarantee against a browser or operating
 system suspending execution.
 
-The treadmill clip is `demo/treadmill-30fps.mp4`, analyzed over 0.5–12.5 seconds
-with the catalog's supplied height, mass and belt speed. Cadence is checked
-against a broad empirical 170–200 spm envelope, not treated as ground truth.
-Ground contact time must remain unavailable at this frame rate. Low-confidence
-scores must remain unavailable; never force a score to make a demo look better.
+The treadmill clip is `demo/treadmill-side.mp4`, analyzed whole, with the
+catalog's supplied height and mass and no belt speed. Cadence is checked against
+215–235 spm. Contact time must come from all strides together, at low confidence,
+and hold the contacts read by eye (165 and 152 ms) inside its interval. The run is
+faster than the cadence ranges cover, so cadence must stay unscored; never force a
+score to make a demo look better.
+
+`test/hidden.mjs` holds the engine side of this: known contacts below 60 fps, a
+synthetic post in front of the feet, noise told from a moving camera, and the
+demo's own landmarks from both pose models (`fixtures/treadmill-side-pose.json` and
+`-full.json`), whole, in pieces, mirrored, and with the feet hidden all along.
 
 Screenshots cover dark and light themes at 1440×1000, 768×1024 and 390×844.
 Review the video/overlay alignment, score cards, controls and chart rendering.
@@ -197,11 +204,18 @@ a graphics-capable development machine before release.
 
 ## Rendering caveats and unresolved validation
 
-The occluded treadmill fixture yields different accepted-cycle counts across
-heavy/full and CPU/GPU (observed: 1–9). A fixed three-cycle quota was therefore
-an invalid quality assertion. The release test requires valid cycle evidence,
-cadence within 170–200 spm, low confidence, and withheld movement scores across
-the entire clip; synthetic truth tests separately require numerical scores.
+Pose detection differs a little between GPU and CPU and between copies of one clip.
+So do the two pose models: Chrome on a computer uses "heavy", phones and Firefox use
+"full". Judge changes to `follow.js` or `pooled.js` on several detections from both.
+Versions tuned on "heavy" alone lost a whole stride of the demo with "full", and
+refused six of twenty short pieces of it.
+
+Last measured on 2026-12-29: eight detections of the demo (heavy on GPU and CPU, full
+in Chrome and Firefox, web size, 640 px, tilted 2.5°, very dark and noisy), each in ten
+windows of 6 to 10.7 s. All 80 were timed, and all 160 contacts lay within
+the stated 95% interval of the contacts read by eye. The interval was set from this
+same clip, so that is a check for regressions and not independent proof: a second
+filmed runner with contacts read by eye would be worth more than anything else here.
 
 Software WebGL must not be mistaken for a hardware neural accelerator. A forced
 SwiftShader experiment processed roughly 0.3 fps and hit the test timeout. The

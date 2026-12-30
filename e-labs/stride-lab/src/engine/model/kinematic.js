@@ -332,7 +332,7 @@ export function fitKinematicModel(cond, opts = {}) {
     const every = Math.max(1, Math.floor(fps / IK.solveFps + 1e-6)), ns = Math.ceil(n / every), dt = every / fps;
     const thin = v => every === 1 ? v : Float64Array.from({ length: ns }, (_, j) => v[j * every]);
     const empty = new Float64Array(ns).fill(NaN);
-    const seen = points.map((p, k) => isSeen[k] ? { x: thin(kp[p.name].x), y: thin(kp[p.name].y) } : { x: empty, y: empty });
+    const seen = points.map((p, k) => isSeen[k] ? { x: thin(kp[p.name].x), y: thin(kp[p.name].y), trust: kp[p.name].guess ? thin(Float64Array.from(kp[p.name].guess, belief)) : null } : { x: empty, y: empty });
     const q0 = new Float64Array(ns * NQ);
     for (let j = 0; j < ns; j++) q0.set(start.subarray(j * every * NQ, (j * every + 1) * NQ), j * NQ);
     /* a low-passed error lasts for several frames, and counting them all as
@@ -347,7 +347,7 @@ export function fitKinematicModel(cond, opts = {}) {
     }
     const fit = inStretches(ns, Math.round(IK.stretchS / dt), Math.round(IK.overlapS / dt), (from, to) => solveWholeClip({
         n: to - from, m: NQ, q: q0.slice(from * NQ, to * NQ), body, smooth, neutral, repeat,
-        seen: seen.map(p => ({ x: p.x.subarray(from, to), y: p.y.subarray(from, to) })),
+        seen: seen.map(p => ({ x: p.x.subarray(from, to), y: p.y.subarray(from, to), trust: p.trust ? p.trust.subarray(from, to) : null })),
         noise: Float64Array.from(points, p => Math.max(IK.noiseFloor * leg, kp[p.name]?.noisePx || 0)),
         outlier: IK.outlierFloor * leg, reach: Math.round(0.3 / dt)
     }));
@@ -384,7 +384,7 @@ export function fitKinematicModel(cond, opts = {}) {
             let sum = 0, m = 0;
             for (let f = 0; f < n; f++) {
                 const d2 = (tr.x[f] - kp[p.name].x[f]) ** 2 + (tr.y[f] - kp[p.name].y[f]) ** 2;
-                if (Number.isFinite(d2)) { sum += d2; m++; square[f] += d2; count[f]++; }
+                if (Number.isFinite(d2) && !(kp[p.name].guess && kp[p.name].guess[f] & 1)) { sum += d2; m++; square[f] += d2; count[f]++; }
             }
             perLandmarkPct[p.name] = m ? 100 * Math.sqrt(sum / m) / leg : null;
         }
@@ -424,6 +424,9 @@ export function fitKinematicModel(cond, opts = {}) {
     };
 }
 
+/** A predicted point keeps the model from wandering and settles nothing. */
+const belief = g => (g & 1 ? 0.1 : g ? 0.5 : 1);
+
 /** The landmarks as a square camera would have seen them. */
 function inPlane(cond, camera) {
     const kp = {};
@@ -433,7 +436,7 @@ function inPlane(cond, camera) {
         if (!tr || !tr.x) continue;
         const x = new Float64Array(cond.n), y = new Float64Array(cond.n);
         for (let f = 0; f < cond.n; f++) { const p = toPlane(camera, tr.x[f], tr.y[f], camera.x0, camera.y0); x[f] = p.x; y[f] = p.y; }
-        kp[name] = { x, y, noisePx: tr.noisePx };
+        kp[name] = { x, y, noisePx: tr.noisePx, guess: tr.guess };
     }
     return kp;
 }

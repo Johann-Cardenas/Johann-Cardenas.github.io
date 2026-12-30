@@ -5,21 +5,21 @@ const inside = (p, box) => p[0] >= box[0] && p[0] <= box[2] && p[1] >= box[1] &&
 export function auditTreadmill(record, review) {
     const require = (ok, message) => { if (!ok) throw new Error(`Treadmill audit: ${message}`); };
     const k = record.keypoints, n = k?.n, names = k?.names || [], K = names.length;
-    require(Number.isInteger(n) && n >= 350 && n <= 365, 'decoded frame coverage');
+    require(Number.isInteger(n) && n >= 330 && n <= 338, 'decoded frame coverage');
     require(new Set(names).size === K, 'duplicate landmark names');
     const required = ['nose', 'shoulderL', 'shoulderR', 'hipL', 'hipR', 'ankleL', 'ankleR'];
     require(required.every(name => names.includes(name)), 'missing essential landmarks');
     const t = values(k.t), xy = values(k.xy), vis = values(k.vis);
     require(t.length === n && xy.length === n * K * 2 && vis.length === n * K, 'buffer dimensions');
     require(record.capture.sourceFrameCount === n && record.engine.processing.frames === n, 'frame provenance');
-    require(Math.abs(t[0] - 0.5) < 0.05 && Math.abs(t[n - 1] - 12.5) < 0.05, 'source window');
+    require(t[0] < 0.05 && Math.abs(t[n - 1] - 10.65) < 0.05, 'source window');
     const index = Object.fromEntries(required.map(name => [name, names.indexOf(name)]));
     const point = (f, name) => xy.slice((f * K + index[name]) * 2, (f * K + index[name]) * 2 + 2);
     const visible = (f, name) => vis[f * K + index[name]] >= 0.5;
     const core = ['nose', 'shoulderL', 'shoulderR', 'hipL', 'hipR'];
     let hold = 0, maxHold = 0;
     for (let f = 0; f < n; f++) {
-        require(Number.isFinite(t[f]) && (!f || Math.abs(t[f] - t[f - 1] - 1 / 30) < 0.001), 'nonuniform or invalid timestamps');
+        require(Number.isFinite(t[f]) && (!f || Math.abs(t[f] - t[f - 1] - 19 / 600) < 0.001), 'nonuniform or invalid timestamps');
         for (let j = 0; j < K; j++) {
             const confidence = vis[f * K + j];
             require(Number.isFinite(confidence) && confidence >= 0 && confidence <= 1, 'invalid visibility');
@@ -42,8 +42,8 @@ export function auditTreadmill(record, review) {
     }
     require(maxHold < 0.2, 'frozen pose');
     const windows = [];
-    for (let second = 0; second < 12; second++) {
-        const frames = t.map((time, f) => time >= 0.5 + second && time < 1.5 + second ? f : -1).filter(f => f >= 0);
+    for (let second = 0; second < 10; second++) {
+        const frames = t.map((time, f) => time >= second && time < 1 + second ? f : -1).filter(f => f >= 0);
         require(frames.length >= 28, 'missing one-second window');
         require(core.every(name => frames.filter(f => visible(f, name)).length >= frames.length * 0.9), 'torso tracking dropout');
         const ankle = frames.filter(f => visible(f, 'ankleL')).map(f => point(f, 'ankleL')[0]);
@@ -64,7 +64,7 @@ export function auditTreadmill(record, review) {
     // direct sinusoidal projection, independent of filtering/event detection.
     const motion = t.map((time, f) => {
         const l = point(f, 'hipL'), r = point(f, 'hipR');
-        return { time, y: point(f, 'ankleL')[0] - (l[0] + r[0]) / 2, valid: visible(f, 'ankleL') };
+        return { time, y: point(f, 'ankleL')[0] - (l[0] + r[0]) / 2, valid: visible(f, 'ankleL') && visible(f, 'hipL') && visible(f, 'hipR') };
     }).filter(s => s.valid);
     const mean = motion.reduce((sum, s) => sum + s.y, 0) / motion.length;
     let peak = -1, cadence = NaN;
@@ -75,7 +75,7 @@ export function auditTreadmill(record, review) {
         const power = re * re + im * im;
         if (power > peak) { peak = power; cadence = hz * 120; }
     }
-    require(cadence >= 170 && cadence <= 200, 'raw motion cadence');
+    require(cadence >= 210 && cadence <= 240, 'raw motion cadence');
     require(Math.abs(record.metrics.cadence.combined.value - cadence) < 10, 'cadence disagrees with raw motion');
     require(record.model.available && record.model.dof === 26 && record.model.coverage >= 0.95 && record.model.coverage <= 1, 'kinematic fit coverage');
     require(Number.isFinite(record.model.residualPct) && record.model.residualPct >= 0 && record.model.residualPct < 12

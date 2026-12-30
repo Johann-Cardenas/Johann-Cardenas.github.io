@@ -15,6 +15,7 @@
 
 import { probe, extractFrames, decodeRange, downscaleSize, createViewer } from '../engine/decode/frames.js';
 import { createLooker } from '../engine/pose/looks.js';
+import { createWitness } from '../engine/pose/witness.js';
 import {
     createMediaPipeBackend, createTracker, seriesFromTrack, worldLegLength,
     defaultVariant, MEDIAPIPE_CDN
@@ -99,7 +100,7 @@ export async function analyzeFile(file, opts) {
        for the model. The <video> fallback has already done this itself and
        says so on each frame, which keeps the two decode paths agreeing. */
     const viewer = createViewer();
-    let looker = null, current = null;
+    let looker = null, current = null, witness = null;
     const strong = runner.delegate === 'GPU' && runner.variant === 'heavy';
     const see = async (view) => {
         const prepareStarted = performance.now();
@@ -137,6 +138,10 @@ export async function analyzeFile(file, opts) {
                     });
                 }
                 const timeS = frame.timestampUs / 1e6;
+                /* a small copy of the picture, to tell the runner from what
+                   stands in front (pose/witness.js) */
+                witness ||= createWitness(W, H, targetFrames || 600);
+                witness.add(viewer.small(frame, W, H, witness.width, witness.height));
                 const poses = await looker.at(timeS);
                 times.push(timeS / slowMotion);
                 if (poses.length) {
@@ -220,7 +225,8 @@ export async function analyzeFile(file, opts) {
         ? (tracker.tracks.find(t => t.id === chosenId) || resolved.chosen)
         : resolved.chosen;
 
-    const series = seriesFromTrack(track, times, width, height, runner.backendId);
+    const series = await seriesFromTrack(track, times, width, height, runner.backendId, witness, opts.canceled);
+    if (opts.canceled && opts.canceled()) return { canceled: true };
 
     /* ---- stage 2, if a model has been dropped in ------------------------ */
     progress('signal');
@@ -244,6 +250,7 @@ export async function analyzeFile(file, opts) {
         speedMs: opts.speedMs,
         view: opts.view,
         backend: runner.backendId,
+        poseModel: runner.variant,
         stage2,
         worldLegLengthM: worldLegs.length ? median(worldLegs) : null,
         /* What the decoder managed, as distinct from what the camera did. Only

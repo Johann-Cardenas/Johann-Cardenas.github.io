@@ -33,7 +33,7 @@ export function movementAt(result, time) {
         ? 120000 / median(durations) : null;
     return {
         stride: weight ? total / weight : null,
-        cadence: spm == null ? null : scoreValue(spm, bandFor('cadence', ctx)),
+        cadence: spm == null || !bandFor('cadence', ctx) ? null : scoreValue(spm, bandFor('cadence', ctx)),
         spm, cycles: samples.length
     };
 }

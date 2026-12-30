@@ -26,7 +26,7 @@ python -m http.server 8000        # from the repository root
 ## Test it
 
 ```bash
-npm test          # node test/run.mjs — 232 checks, no dependencies
+npm test          # node test/run.mjs — 246 checks, no dependencies
 npm run test:release      # engine + Chrome/Firefox browser and real-video checks
 npm run benchmark:model  # 26 against 14 degrees of freedom, on a 3-D runner
 npm run benchmark:pipeline  # warmed timings + exact whole-result equivalence
@@ -59,6 +59,9 @@ src/engine/         PURE. No DOM, no fetch, no framework. This is the product.
   pose/mediapipe.js   BlazePose backend, person selection, tracking
   pose/looks.js       where to look in a frame, and how often
   pose/fuse.js        several looks at a frame, one skeleton (D67)
+  pose/follow.js      both legs through the whole clip, past what hides them (D73)
+  pose/feet.js        a shoe found again by its colors
+  pose/witness.js     is that the runner, or something in front?
   pose/plausible.js   anatomical gating; is the frame fixed to the world?
   signal/filter.js    zero-phase Butterworth, Hampel, gap fill, derivatives
   signal/peaks.js     extrema, plateau onset/end, zero crossings, FFT
@@ -69,6 +72,7 @@ src/engine/         PURE. No DOM, no fetch, no framework. This is the product.
   calib/slowmo.js     does the clip play slower than life?
   calib/plane.js      was the camera square to the runner? (D71)
   events/detect.js    six strike detectors, three toe-off detectors, a vote
+  events/pooled.js    contact below 60 fps, from all strides together (D74)
   events/stage2.js    the learned model's inference path (no model ships)
   metrics/            angle series, the catalog, per-stride computation
   metrics/com.js      14-segment center of mass, Morin spring-mass stiffness
@@ -113,11 +117,11 @@ it rather than from markup.
 - **Synthetic runner** — generated from a physical model, so the true cadence,
   contact time, trunk lean and strike angle are known and the report can be
   marked against them. The only clip here that can show the engine's *error*.
-- **Filmed on a treadmill** — a real 30 fps portrait phone clip, run through the
-  ordinary path. Much of the report is withheld and the app says why; that is
-  the point of including it. Height, mass and belt speed were supplied by the
-  person filmed, are unmeasurable from the video, and are quoted as such in
-  `stated`.
+- **Filmed on a treadmill** — a real 32 fps portrait phone clip from the side, run
+  through the ordinary path. The treadmill's post and rail hide the feet around
+  many landings, as in most such clips. Height and mass were supplied by the
+  person filmed; the belt speed was not known and is estimated. The web copy has
+  no sound and none of the phone's metadata (location included): keep it so.
 
 The suite reads the shipped MP4 back with the app's own demuxer and asserts the
 catalog's declared geometry, rotation, frame rate and duration match it, so
@@ -174,8 +178,9 @@ replacing the file without updating the note fails the build. See D36.
   that is not square to the plane of motion, a runner who does not travel
   across the frame, and a limb the model hallucinated. See D32-D34.
 - **Confidence is not decoration.** A metric below medium confidence is never
-  scored and no rule may fire on it. Timing metrics are suppressed outright below
-  60 fps rather than shown with a ±14% interval.
+  scored and no rule may fire on it. Below 60 fps no single stride is timed: a side
+  view gets the average contact of ten or more strides, never scored (D74), and
+  anything else gets none.
 - **Normative bands are data.** `scoring/norms.js` is meant to be read and
   argued with by somebody who does not read JavaScript.
 - **The evidence is thinner than the dashboard looks.** Van Hooren et al. (2024)

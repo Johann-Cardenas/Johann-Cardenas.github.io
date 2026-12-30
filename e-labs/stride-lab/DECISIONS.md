@@ -693,6 +693,9 @@ illegibility on exactly the videos people actually record.
 
 ## D36. There are two demos, and the filmed one is deliberately imperfect
 
+*Since v1.6 the filmed demo is another clip, from the side, with the feet partly
+hidden (D73). What follows describes the one it replaced.*
+
 **Decision.** The Demo button became a dropdown with two entries. The synthetic
 runner stays; a real phone clip of somebody on a treadmill was added beside it,
 shipped in `demo/` and analyzed through the ordinary path — fetch, pre-flight,
@@ -1647,6 +1650,80 @@ The analysis is a second or so of solid arithmetic, and on the main thread that 
 a page that does not answer. `workers/engine.worker.js` runs the same pure function;
 copying the result back takes about 13 ms. Without module workers it runs on the
 main thread as before, with the same result.
+
+## D73. A hidden foot is carried through, and says so (v1.6)
+
+A treadmill filmed from its side has a post and a rail in front of the runner, and
+the feet go behind them just as they land. The pose model does not say "hidden": it
+puts the ankle on the post, or on the other leg, with fair confidence. v1.5 then
+found "no complete stride" in a clip any person can read.
+
+- `pose/witness.js` keeps a small copy of every frame. With a still camera the
+  middle value of each pixel is the gym without the runner; a landmark on a spot
+  that shows the gym is not on the runner. A moving camera is told from a dark
+  room's noise by its edges, and then nobody is asked.
+- `pose/follow.js` forgets the names left and right, takes every leg any look saw,
+  and finds the two paths through the whole clip that fit the rhythm of the run and
+  each leg's average stride.
+- The rhythm is read from the square of how far each ankle is from the middle of its
+  swing. That is the same for both legs, so legs that trade names behind the post can
+  not add or lose a step. The first version read the difference between the ankles and
+  lost a stride of the demo with the smaller pose model.
+- `pose/feet.js` finds the shoe again by its own colors.
+- What nothing shows is predicted from the average stride and the frames around.
+
+Every point has a mark: seen, placed by its shoe, or predicted. Predicted points
+are drawn faint, count for little in the movement model, never enter the timing,
+and lower the confidence of what rests on them. If more than a fifth of a foot's
+landings were predicted and the strides could not be timed either, the angles at
+landing and toe-off are withheld. Clips whose legs are in plain sight keep the
+per-leg path of v1.4 (`FOLLOW.needed`).
+
+The person tracker compared boxes around what was clearly seen. With the legs behind
+the rail the box shrank to the trunk, and the runner was taken for somebody new: 19 of
+the demo's 338 frames were lost that way. It now compares whole bodies.
+
+## D74. Below 60 fps: one stride made of all of them (v1.6)
+
+This softens the refusal of contact time below 60 fps, and only this far. One stride
+at 30 fps still cannot be timed. Twenty strides laid on top of each other can: the
+camera caught each at other moments. `events/pooled.js` fits the stretch in which a
+foot rides the belt at constant speed.
+
+Both feet are fitted together, because they share a belt, land half a stride apart
+and stay down about as long. Fitted alone, a poorly seen foot moved too much between
+two detections of one clip. The other foot also closes a hole of more than 40 ms at
+a landing. A difference of 8% between the feet stays inside the stated interval.
+
+What keeps it honest: it is refused for too few strides, for an oblique camera, for a
+rhythm in step with the frame rate, and where repeats of the fit disagree by more
+than 30 ms. A foot has only landed when it is at the height it then rides at.
+
+Against contacts read by eye, landings are 9 ms off. Toe-offs are always
+early, by 24 ms with the large pose model and 51 ms with the smaller one: the model lifts the toe before the tip of the shoe has
+left. One runner is not enough to correct for that, so it is not corrected but stated:
+the interval is about ±70 ms with the large model and ±100 ms with the smaller
+(`shapeMs`). A single error for both was too narrow for Firefox and phones. Whether a contact is
+possible is judged with that error in mind. Feet that were followed skip the test of
+rigid shoes in `plausible.js`, which threw out the very frames of the push-off. Contact, flight, duty factor and stiffness from it are low confidence,
+so never scored. Variation between strides is not reported.
+
+The belt speed is read from the same fit when none is entered, and is called an
+estimate everywhere. It is the speed of the shoe, which rolls: on a synthetic foot
+that turns about its ankle it reads 0.3 to 0.4 m/s above the belt. An entered speed
+always wins. The step rate comes from the ankles going opposite ways, since the
+bounce of the hips sometimes read as half.
+
+If not one landing can be told but the legs swing in a clear rhythm, the rhythm alone
+divides the clip (`rhythmOnly`). Then only what stays within 1% when every landing and
+toe-off is moved by 40 ms is reported (`WITHOUT_LANDINGS`), at low confidence, and no
+landing is drawn. Before, such a clip ended in "no complete stride".
+
+## D75. No range, no score, above 5.5 m/s (v1.6)
+
+The cadence ranges are for easy to moderate running. The new demo runs at about
+6.3 m/s, where 224 steps a minute is ordinary, and scored 0 of 100. Above 5.5 m/s
+the speed-conditional ranges now refuse to resolve.
 
 ## Open questions the specification left for the human
 

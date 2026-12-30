@@ -50,6 +50,8 @@ export const RIGID_SEGMENTS = [
  */
 export const LENGTH_TOLERANCE = 0.40;
 
+const FOOT = /^(ankle|heel|toe)/;
+
 /** A segment needs this many usable frames before its median means anything. */
 const MIN_SAMPLES = 12;
 
@@ -81,6 +83,11 @@ export function gateImplausibleSegments(series) {
     const bySegment = {};
 
     for (const seg of RIGID_SEGMENTS) {
+        /* feet that were followed through the whole clip (pose/follow.js) have
+           been weighed against every other stride. A shoe bends and shows its
+           sole as it leaves the ground, and looks short: thrown out here, the
+           end of every contact would be missing */
+        if (series.guessed && FOOT.test(seg.from) && FOOT.test(seg.to)) continue;
         const lens = new Float64Array(n);
         const finite = [];
         for (let f = 0; f < n; f++) {

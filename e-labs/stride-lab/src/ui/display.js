@@ -6,7 +6,9 @@
    is a short fit through the frames on BOTH sides of it, so it does
    not shimmer and does not lag, and a joint the camera lost for a
    moment is carried across the gap and marked as an estimate, which
-   the overlay draws faint and hollow. Longer losses stay blank.
+   the overlay draws faint and hollow. Longer losses stay blank. A
+   joint the engine placed itself while something hid it (pose/follow.js)
+   is drawn the same faint way: it is an estimate too.
    ============================================================ */
 
 import { CANONICAL } from '../engine/types.js';
@@ -19,7 +21,7 @@ export const ESTIMATE_VIS = 0.45;
 const HALF_S = 0.036;
 
 /**
- * @param {{n:number,t:ArrayLike<number>,xy:ArrayLike<number>,vis:ArrayLike<number>,width:number,height:number}} series
+ * @param {{n:number,t:ArrayLike<number>,xy:ArrayLike<number>,vis:ArrayLike<number>,guessed?:ArrayLike<number>,width:number,height:number}} series
  *   with doubtful joints already masked (vis 0) by playbackReliability
  * @returns {{xy:Float64Array, vis:Float64Array, estimated:Uint8Array, lost:{L:Uint8Array,R:Uint8Array}}}
  *   `lost`: frames where a leg joint is neither seen nor bridged
@@ -53,7 +55,7 @@ export function displayPose(series) {
                 const w = (t[f] - t[a]) / (t[b] - t[a]);
                 for (const d of [0, 1]) out[i * 2 + d] = xy[(a * K + c) * 2 + d] * (1 - w) + xy[(b * K + c) * 2 + d] * w;
             }
-            if (!here) { estimated[i] = 1; seen[i] = ESTIMATE_VIS; }
+            if (!here || series.guessed?.[i]) { estimated[i] = 1; seen[i] = ESTIMATE_VIS; }
             else seen[i] = steadyVis(vis, K, c, from, to);
         }
     }

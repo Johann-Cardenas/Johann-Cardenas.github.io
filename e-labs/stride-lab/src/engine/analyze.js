@@ -15,6 +15,7 @@ import { gateImplausibleSegments, frameIsWorldFixed } from './pose/plausible.js'
 import { travelDirection, classifyView, frontalFacing, perFrameScale } from './calib/scale.js';
 import { groundLine, aboveGround, levelSeries, ROLL_MAX_DEG } from './calib/ground.js';
 import { detectEvents } from './events/detect.js';
+import { pooledContacts, rhythmOnly, eventsFrom, shapeMs } from './events/pooled.js';
 import { computeMetrics } from './metrics/compute.js';
 import { fitKinematicModel } from './model/kinematic.js';
 import { energyCurves } from './model/energetics.js';
@@ -37,6 +38,7 @@ import {
  * @param {number|null} [opts.speedMs]       treadmill belt speed, if known
  * @param {number} [opts.cutoffHz]
  * @param {string} [opts.backend]
+ * @param {'heavy'|'full'} [opts.poseModel]  which pose model found the points
  * @param {{strikes:any[], toeoffs:any[]}} [opts.stage2]
  * @param {number} [opts.worldLegLengthM]    cross-check from the backend's
  *                                           metric-space landmarks, if provided
@@ -104,12 +106,6 @@ export function runPipeline(series, opts) {
               + 'this browser had to decode by playing the clip rather than frame by frame, and could not keep up with the '
               + 'pose model. The recording is fine. An MP4 (rather than WebM) will take the fast path, and so will a browser with WebCodecs.'
             : `This clip is ${fps.toFixed(0)} fps. Below ${FPS_REJECT_BELOW} fps there is not enough time resolution for any of these measurements. Record at 60 fps or higher.`);
-    }
-    if (!meetsFps(observationFps, FPS_TIMING_MIN)) {
-        warnings.push({
-            code: 'timing-suppressed',
-            message: `At an observed timing rate of ${observationFps.toFixed(0)} fps a frame interval is ${(1000 / observationFps).toFixed(0)} ms and ground contact is only about 230 ms, so contact time, flight time and duty factor are not reported. Cadence and the joint angles are.`
-        });
     }
 
     const timebase = uniformTimebase(series, fps);
@@ -229,7 +225,23 @@ export function runPipeline(series, opts) {
     }
 
     /* ---- events --------------------------------------------------------- */
-    const events = detectEvents(upright, { stage2: opts.stage2 });
+    let events = detectEvents(upright, { stage2: opts.stage2 });
+    /* A slow clip cannot time one stride, but all of its strides together can
+       time the average one (events/pooled.js). The same fit shows how fast the
+       standing foot goes back, which on a treadmill is the belt. */
+    const slow = !meetsFps(observationFps, FPS_TIMING_MIN), onBelt = (opts.surface || 'treadmill') === 'treadmill' && !travel.worldFixed;
+    const pooled = view === 'sagittal' && auto.view !== 'oblique' && (slow || (onBelt && !Number.isFinite(opts.speedMs)))
+        ? pooledContacts(cond, { legPx: scale.legLengthPx }) : null;
+    const timed = slow && pooled;
+    if (timed) events = detectEvents(upright, { given: eventsFrom(pooled, cond.t, shapeMs(opts.poseModel)) });
+    const beltMs = pooled && onBelt ? pooled.beltPx * scale.mPerPxMedian : NaN;
+    if (slow) warnings.push(timed ? {
+        code: 'timing-pooled',
+        message: `At ${observationFps.toFixed(0)} fps one stride is too coarse to time. ${Math.floor(pooled.strides)} strides were laid on top of each other instead, which times the average stride, not each one.`
+    } : {
+        code: 'timing-suppressed',
+        message: `At an observed timing rate of ${observationFps.toFixed(0)} fps a frame interval is ${(1000 / observationFps).toFixed(0)} ms and ground contact is only about 230 ms, so contact time, flight time and duty factor are not reported. Cadence and the joint angles are.`
+    });
     if (!events.alternation.ok) {
         warnings.push({
             code: 'alternation',
@@ -243,7 +255,22 @@ export function runPipeline(series, opts) {
         });
     }
 
-    const usable = events.strides.filter(s => s.valid && !s.lowConfidence);
+    const clean = () => events.strides.filter(s => s.valid && !s.lowConfidence);
+    let usable = clean(), rough = false;
+    /* Hardly a landing could be told, but the legs go to and fro in plain rhythm:
+       the clip is divided by that, and what needs a landing is withheld. */
+    if (usable.length < 4 && view === 'sagittal') {
+        const beat = rhythmOnly(upright, { legPx: scale.legLengthPx });
+        const byRhythm = beat && detectEvents(upright, { given: eventsFrom(beat, cond.t) });
+        if (byRhythm && byRhythm.strides.filter(s => s.valid).length > 2 * usable.length) {
+            events = byRhythm; usable = clean(); rough = true;
+            for (const code of ['alternation', 'cadence-mismatch']) { const i = warnings.findIndex(w => w.code === code); if (i >= 0) warnings.splice(i, 1); }
+            warnings.push({
+                code: 'landings-unclear',
+                message: 'The rhythm of the run is clear in this clip, but not when each foot landed and left. Cadence, posture and swing are measured. Contact time and the angles at landing and toe-off are not. A camera square to the runner, with the feet in sight, gives those too.'
+            });
+        }
+    }
     if (usable.length < 4) {
         warnings.push({
             code: 'few-strides',
@@ -252,7 +279,7 @@ export function runPipeline(series, opts) {
     }
     if (!usable.length) {
         return fail('no-strides',
-            'No complete stride could be measured in this clip. Check that the whole body, including the feet, stays in frame.',
+            'No complete stride could be measured in this clip. Check that the whole body, including the feet, stays in frame, and that the clip holds at least six strides seen from the side.',
             { warnings, cond, events, fps, view });
     }
 
@@ -268,7 +295,11 @@ export function runPipeline(series, opts) {
         viewQuality: auto.view === 'oblique' ? 'oblique' : 'planar',
         subjectFill,
         surface: opts.surface || 'treadmill',
-        speedMs: Number.isFinite(opts.speedMs) ? opts.speedMs : null,
+        speedMs: Number.isFinite(opts.speedMs) ? opts.speedMs : Number.isFinite(beltMs) ? beltMs : null,
+        /* read off the standing foot, not off the console */
+        beltEstimated: !Number.isFinite(opts.speedMs) && Number.isFinite(beltMs) ? { spread: pooled.beltSpreadPx / pooled.beltPx } : null,
+        rough,
+        timed: timed && !rough ? { shape: shapeMs(opts.poseModel), strides: Math.floor(pooled.strides), L: pooled.L, R: pooled.R } : null,
         heightM: opts.heightM,
         massKg: Number.isFinite(opts.massKg) ? opts.massKg : null,
         facing,
@@ -313,6 +344,9 @@ export function runPipeline(series, opts) {
     });
     const plan = recommend(computed.metrics, { ...ctx, speedMs: speedForNorms, efficiency });
 
+    /* moments nobody saw are not shown as if somebody had */
+    if (rough) events = { ...events, strikes: [], toeoffs: [], strides: events.strides.map(s => ({ ...s, toeoff: null, stanceTime: NaN, dutyFactor: NaN, stepTime: NaN, flightTime: NaN })) };
+
     const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
 
     return {
@@ -345,7 +379,9 @@ export function runPipeline(series, opts) {
             resolution: [series.width, series.height],
             durationMs: (series.t[series.n - 1] - series.t[0]) * 1000,
             mirrored,
-            speedMs: speedForNorms
+            speedMs: speedForNorms,
+            speedEstimated: !!ctx.beltEstimated,
+            timing: rough ? 'rhythm' : slow ? (timed ? 'pooled' : 'none') : 'strides'
         },
         scale: {
             mPerPxMedian: scale.mPerPxMedian,

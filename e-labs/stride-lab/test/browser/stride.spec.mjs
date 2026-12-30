@@ -14,8 +14,8 @@ async function openTab(page, name) {
 async function treadmillEvidence(page, record, testInfo) {
     const encoded = await page.evaluate(async ({ record, review }) => {
         const video = document.getElementById('sl-video'); video.pause();
-        const sheet = document.createElement('canvas'); sheet.width = 600; sheet.height = 748;
-        const ctx = sheet.getContext('2d'); ctx.fillStyle = '#101820'; ctx.fillRect(0, 0, 600, 748);
+        const sheet = document.createElement('canvas'); sheet.width = 600; sheet.height = 572;
+        const ctx = sheet.getContext('2d'); ctx.fillStyle = '#101820'; ctx.fillRect(0, 0, 600, 572);
         const array = v => Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v) : Object.values(v);
         const k = record.keypoints, t = array(k.t), xy = array(k.xy), vis = array(k.vis), K = k.names.length;
         for (let i = 0; i < review.samples.length; i++) {
@@ -23,17 +23,17 @@ async function treadmillEvidence(page, record, testInfo) {
             if (Math.abs(video.currentTime - sample.time) > 1e-5 || video.seeking) await new Promise(resolve => {
                 video.addEventListener('seeked', resolve, { once: true }); video.currentTime = sample.time;
             });
-            const x = i % 3 * 200, y = Math.floor(i / 3) * 374;
-            ctx.drawImage(video, x, y, 200, 354);
+            const x = i % 3 * 200, y = Math.floor(i / 3) * 286;
+            ctx.drawImage(video, x, y, 200, 266);
             let f = 0;
             for (let j = 1; j < t.length; j++) if (Math.abs(t[j] - sample.time) < Math.abs(t[f] - sample.time)) f = j;
             ctx.strokeStyle = '#fbd34d'; ctx.lineWidth = 1;
-            for (const box of [sample.head, sample.torso]) ctx.strokeRect(x + box[0] * 200, y + box[1] * 354, (box[2] - box[0]) * 200, (box[3] - box[1]) * 354);
+            for (const box of [sample.head, sample.torso]) ctx.strokeRect(x + box[0] * 200, y + box[1] * 266, (box[2] - box[0]) * 200, (box[3] - box[1]) * 266);
             for (let j = 0; j < K; j++) if (vis[f * K + j] >= 0.5) {
                 ctx.fillStyle = '#00f5d4'; ctx.beginPath();
-                ctx.arc(x + xy[(f * K + j) * 2] * 200, y + xy[(f * K + j) * 2 + 1] * 354, 2, 0, Math.PI * 2); ctx.fill();
+                ctx.arc(x + xy[(f * K + j) * 2] * 200, y + xy[(f * K + j) * 2 + 1] * 266, 2, 0, Math.PI * 2); ctx.fill();
             }
-            ctx.fillStyle = '#ffffff'; ctx.font = '12px sans-serif'; ctx.fillText(`${sample.time}s · source pose ${t[f].toFixed(3)}s`, x + 4, y + 369);
+            ctx.fillStyle = '#ffffff'; ctx.font = '12px sans-serif'; ctx.fillText(`${sample.time}s · source pose ${t[f].toFixed(3)}s`, x + 4, y + 281);
         }
         return sheet.toDataURL('image/png').split(',')[1];
     }, { record, review: treadmillReview });
@@ -62,7 +62,7 @@ async function open(page, errors) {
 async function runDemo(page, id) {
     await page.selectOption('#sl-demo-pick', id);
     await page.click('#sl-demo');
-    await page.waitForFunction(() => !document.getElementById('sl-stage-player').hidden || !document.getElementById('sl-stage-error').hidden, undefined, { timeout: 240000 });
+    await page.waitForFunction(() => !document.getElementById('sl-stage-player').hidden || !document.getElementById('sl-stage-error').hidden, undefined, { timeout: 420000 });
     await expect(page.locator('#sl-stage-player')).toBeVisible();
     await expect(page.locator('#sl-stage-error')).toBeHidden();
 }
@@ -262,7 +262,8 @@ test('synthetic runner suppresses transient leg jumps without altering saved obs
     expect(errors).toEqual([]);
 });
 
-for (const delegate of ['GPU', 'CPU']) test(`real treadmill ${delegate}: production inference, playback and honest confidence gates`, async ({ page }, testInfo) => {
+for (const delegate of ['GPU', 'CPU']) test(`real treadmill ${delegate}: production inference, hidden feet, playback and honest confidence gates`, async ({ page }, testInfo) => {
+    test.setTimeout(720000);
     const errors = [];
     await open(page, errors);
     await page.locator('#sl-step-advanced').evaluate(details => { details.open = true; });
@@ -300,27 +301,39 @@ for (const delegate of ['GPU', 'CPU']) test(`real treadmill ${delegate}: product
     }
     expect(timing.totalMs).toBeGreaterThanOrEqual(timing.modelMs + timing.decodeAndPoseMs + timing.analysisMs);
     if (delegate === 'CPU') expect(record.engine.delegate).toBe('CPU');
-    expect(record.capture.fps).toBeGreaterThan(29);
-    expect(record.capture.fps).toBeLessThan(31);
-    expect(record.metrics.gct.sides.L.value).toBeNull();
-    expect(record.metrics.gct.sides.R.value).toBeNull();
+    expect(record.capture.fps).toBeGreaterThan(31);
+    expect(record.capture.fps).toBeLessThan(32);
+    // Feet pass behind the treadmill's post at most landings: they are followed,
+    // marked, and timed from all strides together, never as a precise value.
+    expect(record.capture.timing).toBe('pooled');
+    expect(record.capture.speedEstimated).toBe(true);
+    expect(record.capture.speedMs).toBeGreaterThan(5.4);
+    expect(record.capture.speedMs).toBeLessThan(7.4);
+    for (const side of ['L', 'R']) {
+        const contact = record.metrics.gct.sides[side];
+        expect(contact.confidence).toBe('low');
+        expect(Math.abs(contact.value - (side === 'L' ? 165 : 152)), `${side} contact against frames read by eye`).toBeLessThan(contact.ci95);
+    }
+    expect(record.metrics.strideTimeVariability.sides.L.value).toBeNull();
+    const absent = Object.entries(record.metrics).filter(([id, m]) => m.view !== 'frontal' && !['strikePattern', 'strideTimeVariability'].includes(id)
+        && m.combined?.value == null && m.sides?.L?.value == null && m.sides?.R?.value == null).map(([id]) => id);
+    expect(absent, 'side-view measurements missing from the filmed demo').toEqual([]);
+    const guessed = Object.values(record.keypoints.guessed || {});
+    expect(guessed.length).toBe(record.keypoints.n * record.keypoints.names.length);
+    expect(guessed.filter(Boolean).length).toBeGreaterThan(200);
     expect(record.capture.resolution[1]).toBeGreaterThan(record.capture.resolution[0]);
-    expect(record.metrics.cadence.combined.value).toBeGreaterThan(170);
-    expect(record.metrics.cadence.combined.value).toBeLessThan(200);
-    // This occluded fixture supplies different numbers of accepted cycles on
-    // heavy/full and CPU/GPU. Validate the evidence rather than a cycle quota.
+    expect(record.metrics.cadence.combined.value).toBeGreaterThan(215);
+    expect(record.metrics.cadence.combined.value).toBeLessThan(235);
     expect(record.movementSamples.length).toBeGreaterThan(0);
     for (const sample of record.movementSamples) {
         expect(sample.end).toBeGreaterThan(sample.start);
         expect(['L', 'R']).toContain(sample.side);
     }
-    expect(record.metrics.cadence.combined.confidence).toBe('low');
-    const withheld = await page.evaluate(async record => {
+    const judged = await page.evaluate(async record => {
         const { movementAt } = await import('/e-labs/stride-lab/src/engine/scoring/movement.js');
-        return Array.from({ length: 121 }, (_, i) => movementAt(record, i / 10))
-            .every(score => score.stride === null && score.cadence === null);
+        return Array.from({ length: 107 }, (_, i) => movementAt(record, i / 10)).some(score => score.cadence !== null);
     }, record);
-    expect(withheld, 'occluded treadmill footage must not produce confident scores').toBe(true);
+    expect(judged, 'no cadence range exists for a run this fast, so none may be applied').toBe(false);
     await seek(page, 300);
     const frameNow = () => page.locator('#sl-overlay').evaluate(c => Number(c.dataset.frame));
     const firstFrame = await frameNow();
@@ -402,7 +415,7 @@ test('real-video clock recovers from starved callbacks and an injected draw erro
         const video = document.createElement('video');
         video.muted = true; video.playsInline = true; video.width = 240;
         document.body.appendChild(video);
-        video.src = '/e-labs/stride-lab/demo/treadmill-30fps.mp4';
+        video.src = '/e-labs/stride-lab/demo/treadmill-side.mp4';
         await new Promise((resolve, reject) => { video.onloadedmetadata = resolve; video.onerror = reject; });
         video.currentTime = 0.5;
         await new Promise(resolve => { video.onseeked = resolve; });
@@ -428,7 +441,7 @@ test('treadmill playback decoder: backpressure, orientation, cancellation and co
     await open(page, errors);
     const result = await page.evaluate(async () => {
         const { extractFrames, probe, orientFrame } = await import('/e-labs/stride-lab/src/engine/decode/frames.js');
-        const blob = await (await fetch('/e-labs/stride-lab/demo/treadmill-30fps.mp4')).blob();
+        const blob = await (await fetch('/e-labs/stride-lab/demo/treadmill-side.mp4')).blob();
         const file = new File([blob], 'treadmill.mp4', { type: 'video/mp4' });
         const fingerprint = image => {
             const canvas = new OffscreenCanvas(16, 16), ctx = canvas.getContext('2d');
@@ -438,9 +451,9 @@ test('treadmill playback decoder: backpressure, orientation, cancellation and co
         const info = await probe(file);
         if (info.path !== 'webcodecs') throw new Error('This decoder comparison requires the independent WebCodecs reference.');
         let reference;
-        await extractFrames(file, { probe: info, startS: 0.5, endS: 0.5, maxFrames: 1,
+        await extractFrames(file, { probe: info, startS: 0.5, endS: 0.6, maxFrames: 1,
             onFrame: async frame => {
-                const bitmap = await orientFrame(frame.image, info.rotationDeg, info.mirrored, 480, 848);
+                const bitmap = await orientFrame(frame.image, info.rotationDeg, info.mirrored, 962, 1280);
                 reference = fingerprint(bitmap); bitmap.close();
             } });
         let copied;
@@ -478,12 +491,12 @@ test('treadmill playback decoder: backpressure, orientation, cancellation and co
     });
     await testInfo.attach('playback-decoder', { body: JSON.stringify(result, null, 2), contentType: 'application/json' });
     expect(result.times.length).toBeGreaterThan(45);
-    expect(result.medianGap).toBeCloseTo(1 / 30, 3);
+    expect(result.medianGap).toBeCloseTo(19 / 600, 3);
     expect(result.invented).toBe(0);
     expect(result.repeated).toBe(0);
     expect(result.named.length).toBe(result.namedWanted.length);
     result.named.forEach((t, i) => expect(t).toBeCloseTo(result.namedWanted[i], 4));
-    expect(result.dimensions.every(([w, h]) => w === 480 && h === 848)).toBe(true);
+    expect(result.dimensions.every(([w, h]) => w === 962 && h === 1280)).toBe(true);
     expect(result.pixelDifference).toBeLessThan(12);
     expect(result.times.every((t, i) => i === 0 || t > result.times[i - 1])).toBe(true);
     expect(result.canceled.frames).toBe(3);
@@ -552,7 +565,7 @@ test('inference worker startup cancellation terminates without main-thread fallb
     const result = await page.evaluate(async () => {
         const { analyzeFile } = await import('/e-labs/stride-lab/src/ui/pipeline.js');
         const NativeWorker = window.Worker;
-        const blob = await (await fetch('/e-labs/stride-lab/demo/treadmill-30fps.mp4')).blob();
+        const blob = await (await fetch('/e-labs/stride-lab/demo/treadmill-side.mp4')).blob();
         let canceled = false, terminated = false, modelRequests = 0;
         const nativeFetch = window.fetch;
         window.fetch = (...args) => { if (/mediapipe|\.task/.test(String(args[0]))) modelRequests++; return nativeFetch(...args); };

@@ -177,7 +177,9 @@ export const TOEOFF_METHODS = {
 
 /**
  * @param {import('../signal/condition.js').Conditioned} cond
- * @param {{stage2?: {strikes: {t:number,side:'L'|'R'}[], toeoffs: {t:number,side:'L'|'R'}[]}}} [opts]
+ * @param {{stage2?: {strikes: {t:number,side:'L'|'R'}[], toeoffs: {t:number,side:'L'|'R'}[]}, given?: {strikes: any[], toeoffs: any[]}}} [opts]
+ *   `given`: events already known (pooled.js); then nothing is voted on, and the
+ *   checks and the strides are made from them
  */
 export function detectEvents(cond, opts = {}) {
     const { fps, t, n, kp } = cond;
@@ -377,7 +379,7 @@ export function detectEvents(cond, opts = {}) {
         strikes.push(...vote(strikeCands.filter(c => c.side === side), side, 'strike'));
     }
     strikes.sort((a, b) => a.t - b.t);
-    const keptStrikes = enforceSeparation(strikes, SAME_FOOT_MIN_MS / 1000);
+    const keptStrikes = opts.given ? opts.given.strikes : enforceSeparation(strikes, SAME_FOOT_MIN_MS / 1000);
 
     /* ---- 3. Toe-off, searched INSIDE each stance window ------------------
        Toe-off is not detected independently and then matched to a strike: it is
@@ -388,8 +390,8 @@ export function detectEvents(cond, opts = {}) {
        which is the plausible stance duration the sanity constraints already
        assert, removes the terminal-swing peak by construction rather than by
        hoping the vote outweighs it. */
-    const keptToeoffs = [];
-    for (const strike of keptStrikes) {
+    const keptToeoffs = opts.given ? opts.given.toeoffs.slice() : [];
+    if (!opts.given) for (const strike of keptStrikes) {
         const side = strike.side;
         const foot = kp['foot' + side];
         const toe = kp['toe' + side];
@@ -448,7 +450,7 @@ export function detectEvents(cond, opts = {}) {
     const alternation = checkAlternation(keptStrikes);
 
     /* ---- 5. Strides ---------------------------------------------------- */
-    const strides = buildStrides(keptStrikes, keptToeoffs, cond);
+    const strides = buildStrides(keptStrikes, keptToeoffs, cond, !!opts.given);
 
     /* ---- 6. Cadence cross-check ---------------------------------------- */
     const stepTimes = [];
@@ -459,7 +461,7 @@ export function detectEvents(cond, opts = {}) {
     }
     const medStep = median(stepTimes);
     const cadenceEvents = Number.isFinite(medStep) && medStep > 0 ? 60 / medStep : NaN;
-    const cadenceSpectral = 60 * stepHz;
+    const cadenceSpectral = 60 * (opts.given?.stepHz || stepHz);
     const disagreement = Number.isFinite(cadenceEvents) && Number.isFinite(cadenceSpectral)
         ? Math.abs(cadenceEvents - cadenceSpectral) / cadenceSpectral
         : NaN;
@@ -472,7 +474,7 @@ export function detectEvents(cond, opts = {}) {
         cadenceSpectral,
         spectralSnr: spectral.snr,
         cadenceDisagreement: disagreement,
-        cadenceAgrees: Number.isFinite(disagreement) && disagreement <= CADENCE_CROSSCHECK_TOL,
+        cadenceAgrees: Number.isFinite(disagreement) && disagreement <= (opts.given ? 2 : 1) * CADENCE_CROSSCHECK_TOL,
         alternation,
         candidateCount: { strike: strikeCands.length, toeoff: keptToeoffs.length },
         ...(opts.debug ? { _strikeCandidates: strikeCands } : {})
@@ -668,7 +670,12 @@ function checkAlternation(strikes) {
  * A stride runs from one foot strike to the NEXT strike of the same foot and
  * must contain that foot's toe-off and the contralateral strike.
  */
-function buildStrides(strikes, toeoffs, cond) {
+/**
+ * `given`: contacts timed from all strides at once (pooled.js). Whether such a
+ * contact is possible is asked of it with the error it states, one sigma: its
+ * toe-off is known to come out early, and a runner is not refused for that.
+ */
+function buildStrides(strikes, toeoffs, cond, given = false) {
     const out = [];
     const bySide = { L: strikes.filter(s => s.side === 'L'), R: strikes.filter(s => s.side === 'R') };
 
@@ -678,7 +685,8 @@ function buildStrides(strikes, toeoffs, cond) {
         for (let i = 0; i < list.length - 1; i++) {
             const a = list[i], b = list[i + 1];
             const strideS = b.t - a.t;
-            const toeoff = toeoffs.find(o => o.side === side && o.t > a.t + STANCE_MS[0] / 1000 && o.t < a.t + STANCE_MS[1] / 1000);
+            const room = o => given && o ? o.sigmaMs : 0;
+            const toeoff = toeoffs.find(o => o.side === side && o.t > a.t + (STANCE_MS[0] - room(o)) / 1000 && o.t < a.t + STANCE_MS[1] / 1000);
             const oppStrike = strikes.find(s => s.side === other && s.t > a.t && s.t < b.t);
 
             const reasons = [];
@@ -686,19 +694,21 @@ function buildStrides(strikes, toeoffs, cond) {
             if (!oppStrike) reasons.push('no contralateral strike inside the stride');
             const stance = toeoff ? toeoff.t - a.t : NaN;
             const duty = toeoff ? stance / strideS : NaN;
+            const slackMs = room(toeoff), slack = slackMs / 1000 / strideS;
             if (!(strideS * 1000 >= STRIDE_MS[0] && strideS * 1000 <= STRIDE_MS[1])) {
                 reasons.push(`stride time ${(strideS * 1000).toFixed(0)} ms outside ${STRIDE_MS[0]}-${STRIDE_MS[1]} ms`);
             }
-            if (toeoff && !(stance * 1000 >= STANCE_MS[0] && stance * 1000 <= STANCE_MS[1])) {
+            if (toeoff && !(stance * 1000 >= STANCE_MS[0] - slackMs && stance * 1000 <= STANCE_MS[1])) {
                 reasons.push(`stance ${(stance * 1000).toFixed(0)} ms outside ${STANCE_MS[0]}-${STANCE_MS[1]} ms`);
             }
-            if (toeoff && !(duty >= DUTY_FACTOR_RANGE[0] && duty <= DUTY_FACTOR_RANGE[1])) {
+            if (toeoff && !(duty >= DUTY_FACTOR_RANGE[0] - slack && duty <= DUTY_FACTOR_RANGE[1] + slack)) {
                 reasons.push(`duty factor ${duty.toFixed(2)} outside ${DUTY_FACTOR_RANGE[0]}-${DUTY_FACTOR_RANGE[1]}`);
             }
 
             const spread = Math.max(a.spreadMs, toeoff ? toeoff.spreadMs : 0);
             const sigma = Math.max(a.sigmaMs, toeoff ? toeoff.sigmaMs : 0);
-            const lowConfidence = sigma > EVENT_SPREAD_LIMIT_MS;
+            /* contacts timed from all strides carry their own, wider interval */
+            const lowConfidence = !given && sigma > EVENT_SPREAD_LIMIT_MS;
 
             out.push({
                 side,

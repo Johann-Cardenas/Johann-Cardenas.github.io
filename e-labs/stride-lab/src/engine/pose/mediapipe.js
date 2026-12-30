@@ -31,6 +31,7 @@
 import { CANONICAL } from '../types.js';
 import { adaptFrame, makeSeries } from './skeleton.js';
 import { fuseLooks } from './fuse.js';
+import { followLegs, followLegsInTurns, FOLLOW } from './follow.js';
 
 /**
  * The interface every backend implements. A second implementation
@@ -191,10 +192,11 @@ export function scorePose(pose, backendId = 'mediapipe-blazepose') {
     return 0.6 * Math.min(1, area * 4) + 0.4 * (1 - Math.min(1, dist));
 }
 
-export function boundingBox(pose) {
+/** `least`: how clearly a point must be seen to count. */
+export function boundingBox(pose, least = 0.5) {
     let x0 = 1, y0 = 1, x1 = 0, y1 = 0, seen = 0;
     for (let k = 0; k < pose.vis.length; k++) {
-        if (!(pose.vis[k] >= 0.5)) continue;
+        if (!(pose.vis[k] >= least)) continue;
         const x = pose.xy[k * 2], y = pose.xy[k * 2 + 1];
         if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
         x0 = Math.min(x0, x); y0 = Math.min(y0, y);
@@ -243,7 +245,9 @@ export function createTracker() {
 
     return {
         push(frameIndex, poses) {
-            const boxes = poses.map(p => ({ p, b: boundingBox(p) })).filter(e => e.b);
+            /* the whole body, not the part in plain sight: a runner whose legs
+               go behind a rail is not somebody else */
+            const boxes = poses.map(p => ({ p, b: boundingBox(p) && boundingBox(p, 0) })).filter(e => e.b);
             const taken = new Set();
             for (const t of tracks) {
                 if (frameIndex - t.lastFrame > MAX_OCCLUSION_FRAMES) continue;
@@ -328,7 +332,7 @@ export function createTracker() {
  * Frames the track never saw are left at zero visibility, which the
  * conditioning stage then treats as missing rather than as the origin.
  */
-export function seriesFromTrack(track, frameTimesS, width, height, backendId) {
+export async function seriesFromTrack(track, frameTimesS, width, height, backendId, witness = null, canceled = null) {
     const n = frameTimesS.length;
     const series = makeSeries(n, width, height);
     const K = CANONICAL.length;
@@ -340,17 +344,45 @@ export function seriesFromTrack(track, frameTimesS, width, height, backendId) {
         const pose = track ? track.poses.get(f) : null;
         if (!pose) continue;
         (pose.looks || [pose]).forEach((look, l) => {
-            if (!looks[l]) looks[l] = { xy: new Float64Array(n * K * 2).fill(NaN), vis: new Float64Array(n * K) };
+            if (!looks[l]) looks[l] = { xy: new Float64Array(n * K * 2).fill(NaN), vis: new Float64Array(n * K), shown: witness ? new Float64Array(n * K).fill(NaN) : null };
             adaptFrame(look.xy, look.vis, backendId, tmpXY, tmpVis);
+            if (witness) for (let k = 0; k < K; k++) if (tmpVis[k] > 0) looks[l].shown[f * K + k] = witness.seen(f, tmpXY[k * 2], tmpXY[k * 2 + 1]) ?? NaN;
             looks[l].xy.set(tmpXY, f * K * 2);
             looks[l].vis.set(tmpVis, f * K);
         });
     }
-    if (looks.length) {
-        const fused = fuseLooks(looks, series);
-        series.xy = fused.xy;
-        series.vis = fused.vis;
-        series.tracking = fused.stats;
+    if (!looks.length) return series;
+    const fused = fuse(series, looks);
+    try { return take(series, fused, await followLegsInTurns(looks, clipOf(series, witness), fused, {}, canceled)); }
+    catch (error) { series.tracking = { ...series.tracking, failed: String(error && error.message || error) }; return series; }
+}
+
+/**
+ * Many looks at every frame become one series. Each leg on its own first; legs
+ * that go behind something, or that the model trades, are then followed as two
+ * through the whole clip instead.
+ */
+export function settleLooks(series, looks, witness = null) {
+    const fused = fuse(series, looks);
+    return take(series, fused, followLegs(looks, clipOf(series, witness), fused));
+}
+
+const clipOf = (series, witness) => ({ n: series.n, t: series.t, width: series.width, height: series.height, witness });
+
+function fuse(series, looks) {
+    const fused = fuseLooks(looks, series);
+    series.xy = fused.xy;
+    series.vis = fused.vis;
+    series.tracking = fused.stats;
+    return fused;
+}
+
+function take(series, fused, followed) {
+    if (followed && Math.max(followed.stats.changed.L, followed.stats.changed.R) > FOLLOW.needed) {
+        series.xy = followed.xy;
+        series.vis = followed.vis;
+        series.guessed = followed.guessed;
+        series.tracking = { ...fused.stats, followed: followed.stats };
     }
     return series;
 }

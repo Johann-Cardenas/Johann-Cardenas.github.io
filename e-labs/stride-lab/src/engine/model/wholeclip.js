@@ -100,8 +100,9 @@ export function compile(points, m) {
 export function solveWholeClip(s) {
     const { n, m, body, seen, smooth, neutral, repeat, outlier, q: home } = s, K = body.points.length;
     let q = Float64Array.from(s.q), trial = new Float64Array(n * m);
+    const trust = (k, f) => (seen[k].trust ? seen[k].trust[f] : 1);
     const weight = new Float64Array(n * K), sigma = Float64Array.from(s.noise), miss = new Float64Array(n * K).fill(NaN);
-    for (let k = 0; k < K; k++) for (let f = 0; f < n; f++) weight[f * K + k] = Number.isFinite(seen[k].x[f] + seen[k].y[f]) ? 1 / (repeat * sigma[k] ** 2) : 0;
+    for (let k = 0; k < K; k++) for (let f = 0; f < n; f++) weight[f * K + k] = Number.isFinite(seen[k].x[f] + seen[k].y[f]) ? trust(k, f) / (repeat * sigma[k] ** 2) : 0;
 
     const cost = v => {
         let sum = 0;
@@ -208,7 +209,7 @@ export function solveWholeClip(s) {
             drift = Math.max(drift, Math.abs(sigma[k] / was - 1));
             const far = Math.max(outlier, 3 * sigma[k]);
             for (let f = 0; f < n; f++) if (weight[f * K + k])
-                weight[f * K + k] = 1 / (repeat * sigma[k] ** 2 * (1 + (miss[f * K + k] / far) ** 2));
+                weight[f * K + k] = trust(k, f) / (repeat * sigma[k] ** 2 * (1 + (miss[f * K + k] / far) ** 2));
         }
         if (round > 1 && before - after < 1e-3 * before && drift < 0.05) break;
     }

@@ -724,8 +724,21 @@ export function createViewer() {
         ctx.drawImage(frame.image, 0, 0, w, h);
         ctx.restore();
     };
+    let little = null;
     return {
         drawUpright,
+        /** The upright frame at a small size, as RGBA; null where pixels cannot be read. */
+        small(frame, W, H, w, h) {
+            if (!little) {
+                const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h)
+                    : Object.assign(document.createElement('canvas'), { width: w, height: h });
+                little = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+                little.imageSmoothingQuality = 'medium';
+            }
+            little.setTransform(w / W, 0, 0, h / H, 0, 0);
+            drawUpright(little, frame, W, H);
+            try { return little.getImageData(0, 0, w, h).data; } catch { return null; }
+        },
         /** @returns {Promise<ImageBitmap>} owned by the caller */
         async take(frame, W, H, view, full, side = 512) {
             const w = view.full ? full.width : side, h = view.full ? full.height : side;
