@@ -25,7 +25,7 @@ const AUDIO = 'audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus,.aac';
 const fresh = () => {
     const d = new Date();
     return {
-        year: d.getMonth() < 1 ? d.getFullYear() - 1 : d.getFullYear(), docs: null, source: '', name: '', label: 'Cross-Training', line: 'Swim, Bike, Run and Have Fun', units: 'km',
+        year: d.getMonth() < 1 ? d.getFullYear() - 1 : d.getFullYear(), docs: null, source: '', name: '', label: 'Cross-Training', units: 'km',
         picture: null, face: DEFAULT_FACE, crop: { zoom: 1, x: 0.5, y: 0.5 }, sound: { kind: 'none', id: '', name: '', start: null }, design: 'stack', theme: DEFAULT_THEME, lines: 'sport', icons: true, sports: {}, virtual: true
     };
 };
@@ -49,7 +49,7 @@ export async function yearReelDialog(app) {
     const look = (v = variant()) => {
         const im = rt.image, size = im ? Math.min(im.width, im.height) / st.crop.zoom : 0;
         return {
-            ...v, face: st.face, icons: st.icons ? rt.icons : null, name: st.name, label: st.label, line: st.line, units: st.units, year: st.year, sports: st.sports[v.design] ?? DESIGNS[v.design].sports,
+            ...v, face: st.face, icons: st.icons ? rt.icons : null, name: st.name, label: st.label, units: st.units, year: st.year, sports: st.sports[v.design] ?? DESIGNS[v.design].sports,
             picture: im ? { image: im, size, x: clamp(st.crop.x * im.width - size / 2, 0, im.width - size), y: clamp(st.crop.y * im.height - size / 2, 0, im.height - size) } : null
         };
     };
@@ -269,7 +269,7 @@ export async function yearReelDialog(app) {
             dataSummary(),
             h('div.cl-form', null,
                 h('label', null, 'Picture'), pictureField(),
-                ...text('name', 'Name', 40, 'Your name'), ...text('label', 'Label, top right', 26, 'Cross-Training'), ...text('line', 'Line at the bottom', 60, 'Swim, Bike, Run and Have Fun'),
+                ...text('name', 'Name', 40, 'Your name'), ...text('label', 'Label, top right', 26, 'Cross-Training'),
                 h('label', null, 'Units'), segmented([['km', 'km, m'], ['mi', 'mi, ft']], st.units, (v) => { st.units = v; save(); render(); }),
                 h('label', null, 'Sound'), soundField()));
     }
@@ -291,7 +291,7 @@ export async function yearReelDialog(app) {
                 h('label', null, 'Colours'), h('div.cl-year__themes', { role: 'radiogroup', 'aria-label': 'Colours' }, Object.entries(THEMES).map(([k, T]) => h('button.cl-year__theme', { type: 'button', role: 'radio', 'aria-checked': k === st.theme ? 'true' : 'false', title: T.dark ? `${T.label} (dark)` : T.label, onclick: () => pick({ theme: k }) }, h('i', { style: { background: swatch(T) } }), h('span', null, T.label)))),
                 ...(DESIGNS[st.design].lines ? [] : [h('label', null, 'Lines'), segmented([['sport', 'By sport, with legend'], ['one', 'One colour']], st.lines, (v) => pick({ lines: v }))])),
             h('div.cl-row', null,
-                rt.icons ? toggle('Bike and shoe', st.icons, (on) => pick({ icons: on }), { title: 'A Cannondale Synapse and an adidas Adios Pro 4 under the numbers. They turn until the pulse.' }) : null,
+                rt.icons ? toggle('Bike and shoe', st.icons, (on) => pick({ icons: on }), { title: 'A Cannondale Synapse and an adidas Adios Pro 4 at the bottom. They turn until the pulse.' }) : null,
                 variant().lines === 'one' ? toggle('Counts by sport', look().sports, (on) => pick({ sports: { ...st.sports, [st.design]: on } })) : null,
                 rt.activities.some((a) => a.polyline && /^Virtual/.test(a.sport)) ? toggle('Draw virtual rides', st.virtual, (on) => { st.virtual = on; rebuild(); save(); render(); }, { title: 'Courses ridden on a trainer. They count in the numbers either way.' }) : null));
         drain();
@@ -300,7 +300,7 @@ export async function yearReelDialog(app) {
 
     /* ---------------- step 3: the reel ---------------- */
     // a finished reel is offered only while it still shows what the details say
-    const madeOf = (v) => { const L = look(v); return JSON.stringify([rt.activities.length, L.lines === 'one' && L.sports, !!L.icons, st.year, st.name, st.label, st.line, st.units, st.virtual, st.face, st.crop, st.sound, st.picture && [st.picture.size, st.picture.type]]); };
+    const madeOf = (v) => { const L = look(v); return JSON.stringify([rt.activities.length, L.lines === 'one' && L.sports, !!L.icons, st.year, st.name, st.label, st.units, st.virtual, st.face, st.crop, st.sound, st.picture && [st.picture.size, st.picture.type]]); };
     const keyOf = (v) => `${v.design}-${v.theme}${v.lines === 'sport' && !DESIGNS[v.design].lines ? '-by-sport' : ''}`;
     const titleOf = (v) => `${DESIGNS[v.design].label}, ${THEMES[v.theme].label}${v.lines === 'sport' && !DESIGNS[v.design].lines ? ', by sport' : ''}`;
     const names = (v, what) => `year-in-sport-${st.year}-${keyOf(v)}-${what}`;

@@ -123,6 +123,7 @@ export default async function run() {
     for (const [k, C] of Object.entries(THEMES)) {
         const text = Math.min(...C.stops.map((q) => ratio(C.ink, q.slice(1)))), apart = Math.min(...Object.values(see).map((M) => { const a = lab(C.sport.run, M), b = lab(C.sport.ride, M); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }));
         check(`${k}: text reads on the whole background`, text >= 4.5, text.toFixed(1)); check(`${k}: runs and rides stay apart, colour-blind too`, apart >= 0.18, apart.toFixed(2));
+        const bg = C.stops[1].slice(1), away = (q) => ratio(C.sport[q], bg); check(`${k}: rides are the strongest neutral, near-black or white`, away('ride') > away('walk') && (C.dark ? lum(C.sport.ride) > 0.85 : lum(C.sport.ride) < 0.02), away('ride').toFixed(1));
     }
     const icons = JSON.parse(readFileSync(new URL('../assets/icons/icons.json', import.meta.url)));
     for (const [k, m] of Object.entries(icons)) {

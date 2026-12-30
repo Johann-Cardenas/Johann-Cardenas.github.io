@@ -18,12 +18,12 @@
    Colours come from a theme (year-themes.js). Lines have one colour, or one
    per kind of sport with a legend; rides then also carry a different dot.
 
-   Layout is in 1080 x 1920. What must be read stays between y 250 and
-   1620 (clear of Instagram's caption, and inside the 3:4 crop of the
-   profile grid) and left of x 945 in the lower part (its buttons).
-   The circle takes the width of the page; the title and the months sit
-   in the corners it leaves free. Without the miniatures of the bike and
-   the shoe it is 3% larger and what is below moves down.
+   Layout is in 1080 x 1920. Everything stays between y 240 and 1680 (the
+   3:4 crop of the profile grid), what must be read above 1570 (clear of
+   Instagram's caption) and left of x 945 in the lower part (its buttons).
+   About 60 px of air separate the header, the circle, the title and the
+   miniatures of the bike and the shoe at the bottom. Without those the
+   circle is 10% larger and what is below moves down.
    ============================================================ */
 
 import { REEL, MONTHS, yearAt, travel, pulseAt, formatTotals, sportName, sportGroup, sunflower, packCircles, ringProfile, GROUPS } from '../engine/year.js';
@@ -44,12 +44,11 @@ export const DESIGNS = {
 const TAU = Math.PI * 2;
 const { W, H } = REEL;
 const L = 84, RIGHT = W - 84;                 // margins
-const CX = W / 2, R = 416, TOP = 328, CY = TOP + R;          // the circle
+const CX = W / 2, R = 332, TOP = 396, CY = TOP + R;          // the circle
 
 /* the miniatures: their ground line in the picture, and the frame shown at the pulse */
 const ICONS = { ride: { file: 'bike', ground: 0.93, pose: 214 }, run: { file: 'shoe', ground: 0.93, pose: 214 } };
-const LARGE = 1.03;
-const TITLE = { x: 304, y: 1094 };              // the right end and the top of its first line
+const LARGE = 1.1;
 
 /** Loads the turntables of the bike and the shoe (tools/icons): { ride: { image, w, h, frames, cols }, run }. */
 export async function loadYearIcons() {
@@ -264,10 +263,7 @@ export class YearPainter {
         const { groups, drawn } = this.year;
         if (!groups.length) return {};
         const c = packCircles(groups.map((g) => Math.max(0.42, Math.sqrt(drawn[g] / drawn[groups[0]]))), 900, 2 * R - 12, groups.length > 1 ? 0.05 : 0);
-        // mirrored so that the corner with the title stays as clear as it can
-        const room = ([fx, fy]) => Math.min(...c.map((o) => { const x = o.x * fx, y = o.y * fy; return Math.hypot(x - clamp(x, L - CX, TITLE.x - CX), Math.max(0, TITLE.y - CY - y)) - o.r; }));
-        const [fx, fy] = [[1, 1], [-1, 1], [1, -1], [-1, -1]].reduce((a, b) => (room(b) > room(a) + 1 ? b : a));
-        return Object.fromEntries(groups.map((g, i) => [g, { x: c[i].x * fx, y: c[i].y * fy, r: c[i].r }]));
+        return Object.fromEntries(groups.map((g, i) => [g, { x: -c[i].x, y: c[i].y, r: c[i].r }]));      // the largest on the left, where reading starts
     }
     sports(ctx, t, now) {
         const at = this.layout, k = 1 + 0.028 * now.pulse;
@@ -370,7 +366,7 @@ export class YearPainter {
         ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
 
         /* header */
-        const ay = 300, ar = 48;
+        const ay = 290, ar = 44;
         ctx.save(); ctx.beginPath(); ctx.arc(L + ar, ay, ar, 0, TAU); ctx.clip();
         const pic = look.picture;
         if (pic && pic.image) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(pic.image, pic.x, pic.y, pic.size, pic.size, L, ay - ar, 2 * ar, 2 * ar); }
@@ -387,21 +383,20 @@ export class YearPainter {
         }
         if (look.name) { const px = fit(ctx, look.name, 700, 38, 0, left - 28 - (L + 2 * ar + 22)); ctx.fillStyle = ink(1); put(ctx, look.name, L + 2 * ar + 22, ay + px * 0.345); }
 
-        /* the year: title and months in the corners under the circle, then the number and the count */
-        const mini = this.icons.length > 0, base = mini ? 1320 : sports ? 1346 : 1358, EDGE = L + 860;
-        const words = (look.title || 'YEAR IN SPORT').toUpperCase().split(' '), last = words.pop();
-        fit(ctx, words.join(' '), 800, 39, 2, 226, 0.055); ctx.fillStyle = orange(1);
-        put(ctx, words.join(' '), L, base - 198, { track: 2 }); put(ctx, last, L, base - 158, { track: 2 });
+        /* the year: title and months, then the number and the count */
+        const mini = this.icons.length > 0, base = mini ? 1306 : 1370, EDGE = L + 860;
+        fit(ctx, (look.title || 'YEAR IN SPORT').toUpperCase(), 800, 42, 2, 600, 0.057); ctx.fillStyle = orange(1);
+        put(ctx, (look.title || 'YEAR IN SPORT').toUpperCase(), L, base - 157, { track: 2.4 });
         setFont(ctx, 800, 27, 1); ctx.fillStyle = t < year.to ? orange(1) : ink(0.92);
-        put(ctx, now.months || MONTHS[0], EDGE, base - 158, { track: 1.6, align: 'right' });
-        const nx = L + this.big(ctx, String(look.year), L - 6, base, 620) + 20;
-        fit(ctx, String(year.totals.count), 800, 102, 1, EDGE - nx); ctx.fillStyle = ink(1);
-        put(ctx, String(now.count), nx, base - 45, { tab: true });
-        fit(ctx, 'ACTIVITIES', 600, 27, 1, EDGE - nx, 0.06); ctx.fillStyle = ink(0.62);
+        put(ctx, now.months || MONTHS[0], EDGE, base - 157, { track: 1.6, align: 'right' });
+        const nx = L + this.big(ctx, String(look.year), L - 6, base, 582) + 26;
+        fit(ctx, String(year.totals.count), 800, 94, 1, EDGE - nx); ctx.fillStyle = ink(1);
+        put(ctx, String(now.count), nx, base - 54, { tab: true });
+        setFont(ctx, 600, 25, 1); ctx.fillStyle = ink(0.62);
         put(ctx, now.count === 1 ? 'ACTIVITY' : 'ACTIVITIES', nx + 3, base - 1, { track: 1.6 });
 
         /* totals */
-        const T = formatTotals(now, look.units), y0 = base + (mini ? 26 : 32), v0 = y0 + (mini ? 80 : 86);
+        const T = formatTotals(now, look.units), y0 = base + 40, v0 = y0 + 94;
         ctx.fillStyle = ink(0.16); ctx.fillRect(L, y0, 860, 2);
         [['TOTAL DISTANCE', T.distance], ['MOVING TIME', T.time], ['ELEVATION GAIN', T.elevation]].forEach(([k, parts], i) => {
             const x = L + i * 304;
@@ -413,26 +408,19 @@ export class YearPainter {
             }
         });
 
-        if (mini) this.miniatures(ctx, t, sports ? 1584 : 1562);
+        if (mini) this.miniatures(ctx, t, sports ? 1676 : 1640);
 
         /* per-sport counts */
         let yy = v0;
-        if (legend) { yy += mini ? 42 : 46; this.legend(ctx, now, yy); }
+        if (legend) { yy += 62; this.legend(ctx, now, yy); }
         else if (sports) {
-            yy += mini ? 42 : 46;
+            yy += 62;
             const top = year.totals.sports.slice(0, 4), rest = year.totals.sports.slice(4), run = top.map((x) => { const c = now.sports.get(x.sport) || 0; return [c, sportName(x.sport, c).toLowerCase()]; });
             if (rest.length) run.push([rest.reduce((a, x) => a + (now.sports.get(x.sport) || 0), 0), 'more']);
             const width = (px) => run.reduce((a, [c, w], i) => { setFont(ctx, 800, px, 0); a += layout(ctx, String(c), 0, true).width + px * 0.26; setFont(ctx, 500, px, 0); return a + layout(ctx, w).width + (i < run.length - 1 ? px * 0.95 : 0); }, 0);
             const px = Math.min(25, 25 * (860 / width(25)));
             let q = L;
             run.forEach(([c, w]) => { setFont(ctx, 800, px, 0); ctx.fillStyle = ink(0.92); q += put(ctx, String(c), q, yy, { tab: true }) + px * 0.26; setFont(ctx, 500, px, 0); ctx.fillStyle = ink(0.62); q += put(ctx, w, q, yy) + px * 0.95; });
-        }
-
-        /* the closing line */
-        if (look.line) {
-            const px = fit(ctx, look.line, 700, 31, 0, 860), ly = mini ? 1632 : yy + (sports ? 56 : 66);
-            ctx.fillStyle = orange(1); pill(ctx, L, ly - px * 0.42, 34, 5); ctx.fill();
-            fit(ctx, look.line, 700, 31, 0, 812); ctx.fillStyle = ink(0.95); put(ctx, look.line, L + 48, ly);
         }
     }
 
@@ -463,7 +451,10 @@ export class YearPainter {
             ctx.save(); ctx.translate(x + w / 2, y); ctx.scale(1, 0.13);                      // its shadow; on a dark page, a pool of light
             const r = w * 0.54, g = ctx.createRadialGradient(0, 0, 0, 0, 0, r), C = dark ? css([255, 255, 255]) : this.ink;
             g.addColorStop(0, C(dark ? 0.34 : 0.3)); g.addColorStop(1, C(0)); ctx.fillStyle = g; disc(ctx, 0, 0, r); ctx.restore();
-            if (dark) { const q = ctx.createRadialGradient(x + w / 2, y - h * 0.45, 0, x + w / 2, y - h * 0.45, w * 0.52); q.addColorStop(0, 'rgba(255,255,255,.28)'); q.addColorStop(0.55, 'rgba(255,255,255,.15)'); q.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = q; disc(ctx, x + w / 2, y - h * 0.45, w * 0.52); }
+            if (dark && m.g === 'ride') {                                                     // black tires on a black page: a soft light behind the bike
+                ctx.save(); ctx.translate(x + w / 2, y - h * 0.44); ctx.scale(1, 0.72); const q = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.68);
+                [[0, 0.3], [0.35, 0.25], [0.6, 0.14], [0.8, 0.05], [1, 0]].forEach(([o, a]) => q.addColorStop(o, `rgba(255,255,255,${a})`)); ctx.fillStyle = q; disc(ctx, 0, 0, w * 0.68); ctx.restore();
+            }
             ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(m.image, (i % m.cols) * m.w, Math.floor(i / m.cols) * m.h, m.w, m.h, x, Math.round(y - h * m.ground), w, h);
             x += w + gap;

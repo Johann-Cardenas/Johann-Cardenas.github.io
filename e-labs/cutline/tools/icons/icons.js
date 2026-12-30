@@ -6,15 +6,15 @@ import { decodeParams } from '../../../road-bike/js/state.js';
 import { buildShoe } from './shoe.js';
 
 // w, h: one frame in reel pixels; span: millimetres across the frame; turns: cranks per turntable turn (2:1 gear, so the loop closes)
-export const ICONS = { bike: { w: 192, h: 132, span: 1850, mid: 478, tilt: 0.13, turns: 2 }, shoe: { w: 166, h: 95, span: 352, mid: 62, tilt: 0.2, turns: 0 } };
+export const ICONS = { bike: { w: 200, h: 138, span: 1850, mid: 478, tilt: 0.13, turns: 2 }, shoe: { w: 176, h: 100, span: 342, mid: 68, tilt: 0.1, turns: 0 } };
 const SS = 6;
 
 async function stage(name) {
   const I = ICONS[name], r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setPixelRatio(1); r.setSize(I.w * SS, I.h * SS); r.setClearColor(0, 0); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1;
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
-  const scene = new T.Scene(), pm = new T.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = name === 'shoe' ? 0.62 : 1;
-  const k = I.span, key = new T.DirectionalLight(0xffffff, name === 'shoe' ? 1.7 : 2.8); key.position.set(0.55 * k, 1.3 * k, 1.1 * k); key.castShadow = true; key.target.position.set(0, I.mid, 0);
+  const scene = new T.Scene(), pm = new T.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = name === 'shoe' ? 0.5 : 1;
+  const k = I.span, key = new T.DirectionalLight(0xffffff, name === 'shoe' ? 2 : 2.8); key.position.set(0.55 * k, 1.3 * k, 1.1 * k); key.castShadow = true; key.target.position.set(0, I.mid, 0);
   Object.assign(key.shadow.camera, { left: -k * 0.6, right: k * 0.6, top: k * 0.6, bottom: -k * 0.6, near: 0.1 * k, far: 4 * k }); key.shadow.mapSize.set(4096, 4096); key.shadow.normalBias = k * 0.0012; key.shadow.radius = 4;
   const rim = new T.DirectionalLight(0xffffff, 0.9); rim.position.set(-0.8 * k, 0.9 * k, -1.2 * k); scene.add(key, key.target, rim);
   const turn = new T.Group(); scene.add(turn);
