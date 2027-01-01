@@ -9,9 +9,10 @@ const nice = (lo, hi, n = 5) => {
 
 /**
  * series: [{pts: [[x, y], ...], color, dash, width}], marks: [{x, y, color, label, r}],
- * bands: [{y0, y1}] shaded horizontal bands (e.g. a noise floor), zero: draw the y = 0 line.
+ * bands: [{y0, y1}] shaded horizontal bands (e.g. a noise floor), zero: draw the y = 0 line,
+ * boxes: [{x0, x1, y0, y1, color, label}] shaded targets, ribbons: [{pts: [[x, lo, hi], ...], color}].
  */
-export function lineChart({ series, marks = [], bands = [], zero = false, xLabel = '', yLabel = '', w = 640, h = 300, xMin, xMax, yMin = 0, yMax }) {
+export function lineChart({ series, marks = [], bands = [], boxes = [], ribbons = [], zero = false, xLabel = '', yLabel = '', w = 640, h = 300, xMin, xMax, yMin = 0, yMax }) {
   const m = { l: 48, r: 14, t: 12, b: 36 }, all = series.flatMap((s) => s.pts);
   xMin ??= Math.min(...all.map((p) => p[0])); xMax ??= Math.max(...all.map((p) => p[0]));
   yMax ??= Math.max(...all.map((p) => p[1])) * 1.05;
@@ -21,6 +22,8 @@ export function lineChart({ series, marks = [], bands = [], zero = false, xLabel
   for (const v of nice(xMin, xMax, 8)) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${h - m.b}"/><text x="${X(v)}" y="${h - m.b + 14}" text-anchor="middle">${v}</text>`;
   s += `<line class="ax" x1="${m.l}" x2="${w - m.r}" y1="${h - m.b}" y2="${h - m.b}"/><line class="ax" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${h - m.b}"/>`;
   for (const b of bands) { const y0 = Y(Math.min(yMax, Math.max(yMin, b.y1))), y1 = Y(Math.min(yMax, Math.max(yMin, b.y0))); s += `<rect class="band" x="${m.l}" y="${y0}" width="${w - m.l - m.r}" height="${Math.max(0, y1 - y0)}"/>`; }
+  for (const b of boxes) s += `<rect x="${X(b.x0)}" y="${Y(b.y1)}" width="${X(b.x1) - X(b.x0)}" height="${Y(b.y0) - Y(b.y1)}" rx="3" fill="${b.color}" opacity=".22"/>${b.label ? `<text x="${X(b.x1) + 5}" y="${(Y(b.y0) + Y(b.y1)) / 2 + 3.5}">${esc(b.label)}</text>` : ''}`;
+  for (const b of ribbons) s += `<path d="M${b.pts.map((q) => `${X(q[0]).toFixed(1)} ${Y(q[2]).toFixed(1)}`).join('L')}L${[...b.pts].reverse().map((q) => `${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`).join('L')}Z" fill="${b.color}" opacity=".2"/>`;
   if (zero && yMin < 0 && yMax > 0) s += `<line class="zero" x1="${m.l}" x2="${w - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
   s += `<text x="${(m.l + w - m.r) / 2}" y="${h - 4}" text-anchor="middle">${esc(xLabel)}</text><text transform="translate(12 ${(m.t + h - m.b) / 2}) rotate(-90)" text-anchor="middle">${esc(yLabel)}</text>`;
   for (const sr of series) {

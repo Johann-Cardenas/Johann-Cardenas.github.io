@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Synapse · Road Bike Project</title>
-<meta name="description" content="Digital twin of a Cannondale Synapse Carbon: parametric 3D, SolidWorks CAD, a CFD wind tunnel, an Abaqus frame model and interface-checked upgrades.">
+<meta name="description" content="Digital twin of a Cannondale Synapse Carbon: parametric 3D, SolidWorks CAD, a CFD wind tunnel, an Abaqus frame model, interface-checked upgrades and a bike fit.">
 <meta name="theme-color" content="#eef1f4">
 <link rel="icon" href="../../favicon.ico">
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,6 +33,7 @@
       <button data-v="gearing" role="tab">Gearing</button>
       <button data-v="upgrades" role="tab">Upgrades</button>
       <button data-v="spec" role="tab">Spec</button>
+      <button data-v="fit" role="tab">Fit</button>
     </nav>
     <a class="rb-brand" href="../../E-Labs.html" title="Back to E-Labs"><b>Synapse</b><span>Digital twin</span></a>
     <div class="rb-tools">
@@ -60,7 +61,14 @@
         <label class="rb-slider" title="Exploded view" data-only="build">Explode <input id="explode" type="range" min="0" max="100" value="0" aria-label="Exploded view"></label>
         <button data-tog="dims" aria-pressed="false" title="Dimensions (D)" data-only="build">Dims</button>
         <button data-tog="tech" aria-pressed="false" title="Clay and edges (E)" data-only="build">Clay</button>
-        <button data-tog="pedal" aria-pressed="false" title="Pedal (P)" data-only="build">Pedal</button>
+        <button data-tog="pedal" aria-pressed="false" title="Pedal (P)" data-only="build fit">Pedal</button>
+        <button data-tog="angles" aria-pressed="true" title="Joint angles" data-only="fit">Angles</button>
+        <button data-tog="fdims" aria-pressed="true" title="Fit dimensions, mm" data-only="fit">Dims</button>
+        <button data-tog="ghost" aria-pressed="true" title="Outline of the target while you look at now, and of now while you look at the target" data-only="fit">Compare</button>
+        <button data-tog="paths" aria-pressed="false" title="Path of the hip, knee, ankle and pedal through a whole turn" data-only="fit">Paths</button>
+        <button data-tog="xray" aria-pressed="false" title="See through the rider" data-only="fit">X-ray</button>
+        <button data-tog="forces" aria-pressed="false" title="Forces, joint moments and centre of mass" data-only="fit">Forces</button>
+        <button data-tog="muscles" aria-pressed="false" title="Muscle groups, coloured by how hard they work" data-only="fit">Muscles</button>
         <button data-tog="spin" aria-pressed="false" title="Turntable (R)">Rotate</button>
         <span class="rb-sep"></span>
         <select id="quality" aria-label="Render quality" title="Render quality"><option value="ultra">Ultra</option><option value="high" selected>High</option><option value="balanced">Fast</option></select>

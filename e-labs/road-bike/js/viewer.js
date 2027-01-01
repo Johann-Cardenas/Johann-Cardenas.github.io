@@ -56,6 +56,7 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
 
   const overlay = new T.Group(); scene.add(overlay);       // dimensions
   const custom = new T.Group(); scene.add(custom);         // CAD, wind tunnel and Abaqus scenes (labs.js)
+  let companion = null, crankCb = null, pickable = true;    // Fit tab: the rider and the measuring lines (fit.js)
   let animator = null, customPick = null, customFit = null, customStage = null;
   const feGroup = new T.Group(); scene.add(feGroup);       // beam model
   let bike = null, lift = 0, theme = 'light', mode = 'studio', quality = 'high';
@@ -144,7 +145,7 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
       const h = ray.intersectObject(custom, true).find((x) => visibleChain(x.object) && x.object.userData.pick);
       return h ? { custom: h.object.userData.pick, point: h.point, slot: null } : null;
     }
-    if (!bike || !bike.visible) return null;
+    if (!pickable || !bike || !bike.visible) return null;
     ray.setFromCamera(ndc(e), camera);
     const h = ray.intersectObject(bike, true).find((x) => visibleChain(x.object));
     if (!h) return null;
@@ -179,17 +180,17 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
     obj.traverse((o) => { if (o.geometry) geos.add(o.geometry); if (o.material) for (const m of [].concat(o.material)) { if (Object.values(hlMat).includes(m) || m === clay) continue; mats.add(m); for (const k of ['map', 'bumpMap', 'roughnessMap']) if (m[k]) tex.add(m[k]); } });
     geos.forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); tex.forEach((t) => t.dispose());
   }
-  function setConfig(cfg, catalog, params) {
+  function setConfig(cfg, catalog, params, geom = geometry) {
     paint('sel', null); paint('hov', null);
     if (bike) { scene.remove(bike); (bike.userData.materials.textures || []).forEach((t) => t.dispose()); Object.values(bike.userData.materials).forEach((m) => m?.isMaterial && m.dispose()); disposeTree(bike); }
     if (edges) { scene.remove(edges); edges.traverse((o) => o.geometry?.dispose()); edges = null; }
-    bike = buildBike(geometry, cfg, catalog, params);
+    bike = buildBike(geom, cfg, catalog, params);
     lift = -bike.userData.groundY; bike.position.y = lift;
-    crankDeg = params.crank_deg ?? 20;
+    crankDeg = params.crank_deg ?? 20; if (companion) companion.position.y = lift;
     scene.add(bike);
     for (const h of bike.userData.holders) h.userData.offset = new T.Vector3();
     applyExplode(explodeNow, true); applyMode(); applyVisibility(); paint('sel', selected);
-    buildDimensions();
+    buildDimensions(); crankCb?.(crankDeg);
     draw();
     return bike.userData;
   }
@@ -208,7 +209,7 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
   }
   function applyVisibility() {
     if (!bike) return;
-    for (const h of bike.userData.holders) h.visible = !isolated || h.userData.slot === isolated;
+    for (const h of bike.userData.holders) h.visible = !h.userData.absent && (!isolated || h.userData.slot === isolated);
   }
   function applyMode() {
     if (!bike) return;
@@ -240,7 +241,7 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
   // ---- dimensions (3D lines, HTML labels) --------------------------------------------------------
   const dimMat = new T.LineBasicMaterial({ color: 0x0f8281, depthTest: false, transparent: true });
   let labels = [], dimsOn = false;
-  function clearLabels() { labels.forEach((l) => l.el.remove()); labels = []; }
+  function clearLabels() { labels = labels.filter((l) => { if (!l.note) l.el.remove(); return l.note; }); }
   function addLabel(pos, text, cls = '') { const el = document.createElement('div'); el.className = 'vlabel ' + cls; el.textContent = text; labelLayer.appendChild(el); labels.push({ el, pos }); }
   function dim(a, b, text, off = [0, 0, 0]) {
     const A = new T.Vector3(...a).add(new T.Vector3(...off)), Bv = new T.Vector3(...b).add(new T.Vector3(...off));
@@ -266,15 +267,30 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
     const ax = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(hp.ht.x, hp.ht.y, 0), new T.Vector3(hp.fa.x + d.trail_mm, y0, 0)]), new T.LineDashedMaterial({ color: dimMat.color, dashSize: 14, gapSize: 9, depthTest: false }));
     ax.computeLineDistances(); ax.renderOrder = 10; overlay.add(ax);
   }
+  /** Labels kept by name: set, move or (with no text) remove one. Used for numbers that follow a moving joint. */
+  function note(key, text, x = 0, y = 0, z = 0, cls = '') {
+    let l = labels.find((q) => q.note === key);
+    if (text == null) { if (l) { l.el.remove(); labels = labels.filter((q) => q !== l); } return; }
+    if (!l) { l = { el: document.createElement('div'), pos: new T.Vector3(), note: key }; labelLayer.appendChild(l.el); labels.push(l); }
+    if (l.text !== text) { l.text = text; l.el.textContent = text; }
+    if (l.cls !== cls) { l.cls = cls; l.el.className = 'vlabel ' + cls; }
+    l.pos.set(x, y, z);
+  }
   const v3 = new T.Vector3();
   function placeLabels() {
     if (!labels.length) return;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const w = canvas.clientWidth, h = canvas.clientHeight, put = [];
     for (const l of labels) {
       v3.copy(l.pos); if (!l.world) v3.y += lift; v3.project(camera);
       const on = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1;
       l.el.style.display = on ? '' : 'none';
-      if (on) l.el.style.transform = `translate(-50%,-50%) translate(${((v3.x + 1) / 2) * w}px,${((1 - v3.y) / 2) * h}px)`;
+      let x = ((v3.x + 1) / 2) * w, y = ((1 - v3.y) / 2) * h;
+      if (on && l.note) { // notes that follow moving joints step aside for the ones already placed
+        if (l.sized !== l.text.length) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; l.sized = l.text.length; } // digits change every frame, widths hardly do
+        for (let k = 0; k < 6; k++) { const q = put.find((p) => Math.abs(p.x - x) < (p.w + l.w) / 2 + 3 && Math.abs(p.y - y) < (p.h + l.h) / 2 + 2); if (!q) break; y = q.y + (y >= q.y ? 1 : -1) * ((q.h + l.h) / 2 + 3); }
+        put.push({ x, y, w: l.w, h: l.h });
+      }
+      if (on) l.el.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`;
     }
   }
 
@@ -329,6 +345,7 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
     if (!src) return;
     src.updateMatrixWorld(true);
     if (isolated && mode === 'studio') { for (const h of bike.userData.holders) if (h.visible) box.expandByObject(h); } else box.setFromObject(src);
+    if (companion?.userData.bounds && src === bike && !isolated) box.union(companion.userData.bounds.clone().translate(new T.Vector3(0, lift, 0)));
     if (box.isEmpty()) return;
     box.getCenter(st.tgt);
     const size = box.getSize(new T.Vector3()), asp = camera.aspect || 1.5;
@@ -355,7 +372,7 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
     cur.th += (st.th - cur.th) * k; cur.ph += (st.ph - cur.ph) * k; cur.r *= Math.exp((Math.log(st.r) - Math.log(cur.r)) * k); cur.tgt.lerp(st.tgt, k);
     let anim = false;
     if (Math.abs(explodeGoal - explodeNow) > 1e-3) { applyExplode(reduced ? explodeGoal : explodeNow + (explodeGoal - explodeNow) * (1 - Math.exp(-dt * 7))); anim = true; } else if (explodeNow !== explodeGoal) applyExplode(explodeGoal);
-    if (pedalling && bike && mode === 'studio') { crankDeg = (crankDeg + dt * 75) % 720000; bike.userData.setCrank(crankDeg); anim = true; }
+    if (pedalling && bike && mode === 'studio') { crankDeg = (crankDeg + dt * 75) % 720000; bike.userData.setCrank(crankDeg); crankCb?.(crankDeg); anim = true; }
     if (animator && mode === 'custom' && !reduced) anim = animator(dt, now / 1000) !== false || anim;
     const moving = dragging || turntable || anim || Math.abs(st.th - cur.th) > 1e-4 || Math.abs(st.ph - cur.ph) > 1e-4 || Math.abs(st.r / cur.r - 1) > 1e-4 || cur.tgt.distanceTo(st.tgt) > cur.r * 1e-5 || Math.abs(spinV.th) + Math.abs(spinV.ph) > 1e-4;
     if (real && dt > 0.004) refresh = Math.min(refresh, dt);
@@ -422,7 +439,18 @@ export function createViewer(canvas, labelLayer, geometry, { onPick = () => {}, 
     dimensions(on) { dimsOn = on; buildDimensions(); draw(); },
     turntable(on) { turntable = on && !reduced; draw(); },
     pedal(on) { pedalling = on && !reduced; draw(); },
-    setCrank(deg) { crankDeg = deg; bike?.userData.setCrank(deg); draw(); },
+    setCrank(deg) { crankDeg = deg; bike?.userData.setCrank(deg); crankCb?.(deg); draw(); },
+    get crank() { return crankDeg; },
+    /** Something that stands with the bike (the rider). `onCrank(deg)` runs whenever the cranks move; null clears it. */
+    companion(obj, { onCrank = null, pick = true } = {}) {
+      if (companion && companion !== obj) scene.remove(companion);
+      companion = obj; crankCb = onCrank; pickable = pick;
+      if (!pick) { setHover(null); canvas.style.cursor = ''; }
+      if (obj) { obj.position.y = lift; scene.add(obj); } else for (const l of labels.filter((q) => q.note)) note(l.note, null);
+      if (bike) crankCb?.(crankDeg);
+      draw();
+    },
+    note(...a) { note(...a); draw(); },
     get info() { return bike?.userData; },
     get lift() { return lift; },
     /** Show a custom scene (CAD, wind tunnel, Abaqus) instead of the bike. animate(dt, t) keeps frames coming. */

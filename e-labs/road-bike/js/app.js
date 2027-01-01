@@ -6,6 +6,7 @@ import * as views from './views.js';
 import * as panels from './panels.js';
 import { cadScene, aeroScene, feScene, loadPack } from './labs.js';
 import { specRows, specTSV } from './specs.js';
+import * as fitTab from './fit.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -18,7 +19,7 @@ export const fmt = {
 };
 export const EVIDENCE = { C: 'Confirmed by owner', L: 'Listing / seller', S: 'Stock or published reference, unverified on this bike', M: 'Must be measured' };
 export const badge = (c) => `<span class="badge ${String(c).toLowerCase()}" title="${esc(EVIDENCE[c] || '')}">${esc(c)}</span>`;
-const LAYOUT = { build: 'stage', cad: 'stage', aero: 'stage', structure: 'stage', upgrades: 'page', gearing: 'page', spec: 'page' };
+const LAYOUT = { build: 'stage', cad: 'stage', aero: 'stage', structure: 'stage', upgrades: 'page', gearing: 'page', spec: 'page', fit: 'stage' };
 const LEGACY = { performance: 'aero', geometry: 'build' };
 const REBUILD = new Set(['paint', 'c1', 'c2', 'c3', 'decals', 'tape', 'saddle_height_mm', 'saddle_setback_mm', 'spacers_mm', 'stem_length_mm', 'stem_angle_deg', 'bar_width_mm', 'crank_length_mm', 'ring', 'cog', 'steer_deg', 'bottles', 'tape_style', 'frame_finish', ...Object.keys(PARAMS).filter((k) => k.startsWith('f_'))]);
 
@@ -26,7 +27,7 @@ export const S = {
   geom: null, catalog: null, parts: null, history: null, measurements: [],
   cfg: null, P: null, view: 'build', showInstalled: false, selected: null, viewer: null,
   fe: { lc: 'pedalling', E: 65, wall: 1, gain: 1, field: 'vm' },
-  open: new Set(['Rolling']),
+  open: new Set(['Rolling', 'Measure']),
 };
 export const effCfg = () => (S.showInstalled ? S.catalog.default_config : S.cfg);
 export const slotLabel = (id) => S.catalog.slots.find((s) => s.id === id)?.label ?? id;
@@ -62,7 +63,7 @@ let rebuildTimer = 0;
 function writeHash() { history.replaceState(null, '', encodeConfig(S.cfg, S.catalog, S.P, S.geom.fit_defaults, S.view === 'build' ? null : S.view)); }
 export function rebuild3D(now = false) {
   clearTimeout(rebuildTimer);
-  const go = () => { if (!S.viewer) return; S.viewer.setConfig(effCfg(), S.catalog, S.P); if (S.view === 'structure' && panels.L.structMode === 'beam') views.runFE(); };
+  const go = () => { if (!S.viewer) return; if (S.view === 'fit') { fitTab.rebuild(); return; } S.viewer.setConfig(effCfg(), S.catalog, S.P); if (S.view === 'structure' && panels.L.structMode === 'beam') views.runFE(); };
   if (now) go(); else rebuildTimer = setTimeout(go, 70);
 }
 /** Change one free parameter. `soft` skips re-rendering the panel (a slider being dragged). */
@@ -89,7 +90,10 @@ export function go(view) {
 }
 
 // ---- stage --------------------------------------------------------------------------------------
-const toggles = { dims: false, tech: false, spin: false, pedal: false };
+const toggles = { dims: false, tech: false, spin: false, pedal: false, angles: true, fdims: innerWidth >= 720, xray: false, forces: false, muscles: false, ghost: innerWidth >= 720, paths: false };
+/** The Fit tab asks for a still pose ('still') or for a set of layers. */
+fitTab.onSync((what) => { if (what === 'still') { if (!toggles.pedal) return; toggles.pedal = false; S.viewer?.pedal(false); pressed(); } else { Object.assign(toggles, what); syncStage(); } });
+const pressed = () => $$('.rb-views [data-tog]').forEach((b) => b.setAttribute('aria-pressed', String(toggles[b.dataset.tog])));
 const P = panels.L;
 let reloading = false;
 const panelApi = {
@@ -149,6 +153,10 @@ async function syncStage() {
   document.body.dataset.stage = kind === 'aero' ? 'tunnel' : '';
   if (kind !== 'aero') $('#akey').hidden = true;
   if (view !== 'build') hideCard();
+  if (view === 'fit') {
+    try { await fitTab.enter(); } catch (err) { console.error(err); status('Could not load the rider.'); return; }
+    if (S.view !== 'fit') return;
+  } else if (fitTab.leave()) { $('#explode').value = 0; v.setConfig(effCfg(), S.catalog, S.P); v.preset('quarter'); }
   if (kind) {
     await ensure(kind);
     if (S.view !== view) return; // the user moved on while it loaded
@@ -161,12 +169,13 @@ async function syncStage() {
     if (kind === 'cad' && P.cad) P.cad.replay();
   } else {
     v.setCustom(null); lastScene = null;
-    v.setMode(beam ? 'fe' : toggles.tech ? 'technical' : 'studio');
+    v.setMode(beam ? 'fe' : toggles.tech && view !== 'fit' ? 'technical' : 'studio');
     if (beam) { views.runFE(); v.preset('quarter'); }
   }
   v.dimensions(view === 'build' && toggles.dims);
-  v.turntable(toggles.spin); v.pedal(toggles.pedal && view === 'build');
-  $$('.rb-views [data-tog]').forEach((b) => b.setAttribute('aria-pressed', String(toggles[b.dataset.tog])));
+  if (view === 'fit') { Object.assign(fitTab.view, { angles: toggles.angles, dims: toggles.fdims, xray: toggles.xray, forces: toggles.forces, muscles: toggles.muscles, ghost: toggles.ghost, paths: toggles.paths }); fitTab.show(); }
+  v.turntable(toggles.spin); v.pedal(toggles.pedal && (view === 'build' || view === 'fit'));
+  pressed();
   if (LAYOUT[S.view] === 'stage') render();
 }
 function hideCard() { $('#card').hidden = true; S.selected = null; S.viewer?.select(null); }
@@ -290,8 +299,8 @@ export function render() {
   const tabName = $(`#tabs [data-v="${S.view}"]`)?.textContent ?? '';
   $('#tabsCur').textContent = tabName; $('#sheetTitle').textContent = tabName;
   const sum = summarize(S.cfg, S.catalog);
-  const sub = { cad: 'SolidWorks assembly', aero: 'Wind tunnel · 40 km/h', structure: P.structMode === 'beam' ? 'Beam model' : 'Abaqus shell model' }[S.view];
-  $('#ttl').textContent = S.view === 'build' ? 'Synapse Carbon' : { cad: 'CAD', aero: 'Aerodynamics', structure: 'Structure' }[S.view] ?? 'Synapse Carbon';
+  const sub = { cad: 'SolidWorks assembly', aero: 'Wind tunnel · 40 km/h', structure: P.structMode === 'beam' ? 'Beam model' : 'Abaqus shell model', fit: fitTab.caption() }[S.view];
+  $('#ttl').textContent = S.view === 'build' ? 'Synapse Carbon' : { cad: 'CAD', aero: 'Aerodynamics', structure: 'Structure', fit: 'Bike fit' }[S.view] ?? 'Synapse Carbon';
   $('#sub').textContent = sub ?? (S.showInstalled || !sum.changedCount ? 'Installed build' : `Proposal · ${sum.changedCount} part${sum.changedCount > 1 ? 's' : ''} changed`);
   const panel = $('#panel'), page = $('#page'), top = panel.scrollTop;
   page.hidden = layout !== 'page';
@@ -300,6 +309,7 @@ export function render() {
   else if (S.view === 'cad') panel.innerHTML = panels.cadPanel();
   else if (S.view === 'aero') panel.innerHTML = panels.aeroPanel();
   else if (S.view === 'structure') panel.innerHTML = panels.structurePanel(views.panels.structure);
+  else if (S.view === 'fit') panel.innerHTML = fitTab.panel();
   else panel.innerHTML = '';
   panel.scrollTop = top;
   const key = $('#akey'), keyOn = S.view === 'aero' && !!(P.aero || P.prev);
@@ -346,6 +356,7 @@ function wire() {
   panel.addEventListener('toggle', (e) => { if (e.target.hasAttribute?.('data-amethod')) P.mxMethod = e.target.open; const g = e.target.dataset?.g; if (!g) return; if (e.target.open) S.open.add(g); else S.open.delete(g); }, true);
   panel.addEventListener('change', (e) => {
     const t = e.target;
+    if (S.view === 'fit' && fitTab.change(t)) { render(); return; }
     if (panels.handleChange(e, panelApi)) return;
     if (t.type === 'radio' && t.name && S.view === 'build') { setSlot(t.name, t.value); if (t.value) { S.viewer.select(t.name); } }
     else if (t.dataset.b) setParam(t.dataset.b, t.checked);
@@ -356,6 +367,7 @@ function wire() {
   });
   panel.addEventListener('input', (e) => {
     const t = e.target;
+    if (S.view === 'fit' && fitTab.input(t)) return;
     if (panels.handleInput(e, panelApi)) return;
     if (t.type === 'range' && t.dataset.p) {
       setParam(t.dataset.p, Number(t.value), { soft: true });
@@ -365,6 +377,7 @@ function wire() {
   });
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button, tr[data-acfg]'); if (!b) return;
+    if (S.view === 'fit') { if (fitTab.click(b)) render(); return; }
     if (panels.handle(e, b, panelApi)) return;
     if (b.dataset.mode) { S.showInstalled = b.dataset.mode === 'installed'; rebuild3D(true); render(); }
     else if (b.dataset.focus) { S.viewer.select(b.dataset.focus); S.viewer.focus(b.dataset.focus); showCard(b.dataset.focus); }

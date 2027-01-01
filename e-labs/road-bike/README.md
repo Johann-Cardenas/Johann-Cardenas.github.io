@@ -10,6 +10,7 @@ root (`python -m http.server 8000`) and open `/e-labs/road-bike/`.
 | Aero | Wind tunnel at 40 km/h, head-on and in crosswind (yaw): drag by part, surface pressure, animated flow, a cut plane you slide or scan through the flow (speed, pressure, total-pressure loss, vorticity), wake and vortex-core isosurfaces, an unsteady playback of instantaneous snapshots, a bike that rolls and pedals in the selected gear, an on-stage colour key, yaw sweep, drag built up nose to tail, solver convergence, power vs speed |
 | Structure | Abaqus shell model: five ISO 4210-6 load cases and the natural modes; a live beam model beside it |
 | Gearing · Upgrades · Spec | Gear table, interface-checked upgrades, bill of materials |
+| Fit | The owner on the Synapse and on the trainer bike: body angles, the saddle and bar changes to make step by step, what the film measured, and the mechanics of pedalling |
 
 Typography is Archivo (SIL OFL, `assets/fonts/`), as on the GPR-Mount results site.
 
@@ -21,6 +22,39 @@ Typography is Archivo (SIL OFL, `assets/fonts/`), as on the GPR-Mount results si
 From the owner's photos (`reference/photos/`, gitignored): Vittoria Rubino Pro 23-622 tyres,
 Fulcrum Racing 622×15C wheels, FSA Gossamer BB30 50/34, Shimano 105 calipers and derailleur,
 Serfas 155 saddle, the paint layout and the side-view tube heights (scaled from the rim).
+
+## Bike fit
+
+Two bikes, one rider, in the side view. Everything is pure functions in `js/model/`; `js/fit.js` is the panel and the stage.
+
+- **Data**: `data/fit/bikefit.json` (rider, shoes, tape measurements of each bike, target ranges with their sources). What the
+  visitor types is kept in their browser only (`roadbike-fit`). The trainer bike
+  comes from the owner's tape and film (about 5 mm), with its own frame `geometry`; the Synapse is still read from a photo
+  (±15 mm) and waits for a tape. Both are marked as such.
+- **Never store the fitting video**, frames of it or the photos in the repository: only angles and lengths go into the data
+  file (owner request; a test checks it).
+- **Film** (`video` in the data file, 2027-01-01): six side clips of the trainer bike, 2,297 frames, 79 turns of the pedals.
+  The camera was solved from the front wheel, the room's verticals and the tape lengths; a pose network marked the joints and
+  one rigid leg was fitted to each whole clip. 95 % errors: knee ±9°, trunk ±4°, hip ±10°, elbow ±8°. The drawn rider follows the
+  filmed knee curve at every crank angle (`knees` in `asFilmed`); tests hold drawing and film together. Side to side movement
+  cannot be seen from the side: never claim it.
+- **Steps** (`plan` of a bike): one change on top of the other. The first saddle step is smaller than the target because it has
+  to be right for every knee angle the film's error allows; a test checks that. The last step names a stem that is sold
+  (`stem`: spacers, length, angle), and `barAt` says where it puts the bar.
+- **Position** (`bikefit.js`): saddle and bar are points from the bottom bracket, so a target is the same on both bikes. The
+  saddle height follows the knee angle at the bottom (30 to 40°, filmed), the setback follows the knee over the pedal, and the
+  trunk aims at 50° from horizontal on the hoods (45 to 55°) with soft elbows: ranges for recreational riders, not racers. The bar
+  is only ever raised, and stays where it is when the trunk is upright enough.
+  A change is shown with its 95 % range and only asked for when it stands out from that range.
+- **Pedalling** (`pedal.js`): motion comes from the linkage at a steady cadence. The pedal force is not measured; it is the one
+  that keeps the squared joint moments smallest while the cranks receive the power (Redfield and Hull 1986; Hull and Gonzalez
+  1988), and the joint moments follow by inverse dynamics. The hips rise and fall, so a little power passes through them (`body`). The costs are tuned towards ten measured amateurs (Martín-Sosa et al.
+  2025): the ankle comes out in full, the hip at about 70 %, the knee at only a third to a half. Use it to compare positions,
+  not for absolute knee loads. Segment masses are Stride Lab's, and a test keeps them equal.
+- **Muscles** are six groups per leg coloured by the joint moment they answer for, against their own peak. It is not EMG.
+- **Trainer** (`js/geo/trainer.js`): a direct-drive trainer in place of the rear wheel, drawn for the filmed bike.
+- **Rider** (`js/geo/rider.js`): First Ranger's figure in the owner's kit, sculpted finer. `assets/rider/rider.bin.gz` is
+  generated: run `node e-labs/road-bike/tools/rider/bake.mjs` after First Ranger's `body.js`, `kits.js` or rider pack change.
 
 ## Pipeline
 

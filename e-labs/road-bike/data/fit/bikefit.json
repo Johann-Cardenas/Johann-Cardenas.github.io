@@ -1,0 +1,336 @@
+{
+  "schema": "synapse-fit/1",
+  "updated": "2027-01-01",
+  "profile": "Recreational endurance rider",
+  "profile_note": "Owner request: not a professional, limited core strength, so no aero position is asked for.",
+  "axes": "BB origin; +X forward, +Y up; millimetres. Crank angle is measured from the top, clockwise from the drive side.",
+  "rider": {
+    "height_mm": { "value": 1670, "sigma": 5, "confidence": "C", "label": "Height", "how": "Barefoot, back to a wall." },
+    "mass_kg": { "value": 75, "sigma": 1, "confidence": "C", "label": "Weight, kg", "how": "As on the scale, without the bike." },
+    "inseam_mm": { "value": 790, "sigma": 5, "confidence": "C", "label": "Inseam", "how": "Barefoot, a book pressed up between the legs, floor to the top of the book." },
+    "thigh_mm": { "value": 409, "sigma": 12, "confidence": "L", "label": "Thigh", "how": "Read from the owner's video: hip joint to knee joint, the same length in all six clips." },
+    "shank_mm": { "value": 416, "sigma": 12, "confidence": "L", "label": "Lower leg", "how": "Read from the owner's video: knee joint to ankle joint." },
+    "trunk_mm": { "value": 522, "sigma": 15, "confidence": "L", "label": "Trunk", "how": "Read from the owner's video: hip joint to shoulder, hands on the hoods." },
+    "upper_arm_mm": { "value": 286, "sigma": 10, "confidence": "L", "label": "Upper arm", "how": "Read from the owner's video: shoulder to elbow." },
+    "forearm_mm": { "value": 259, "sigma": 10, "confidence": "L", "label": "Forearm", "how": "Read from the owner's video: elbow to wrist." },
+    "elbow_deg": { "value": 12, "sigma": 4, "confidence": "L", "label": "Elbow bend", "how": "Read from the owner's video, hands on the hoods." },
+    "hip_back_mm": { "value": 44, "sigma": 12, "confidence": "L", "label": "Hip behind saddle centre", "how": "Read from the owner's video." },
+    "hip_up_mm": { "value": 61, "sigma": 8, "confidence": "L", "label": "Hip above saddle", "how": "Read from the owner's video: average of the turn." },
+    "ankling": { "mean": 10.8, "sin": -16.2, "cos": 3.4 },
+    "elbow_by_grip": { "tops": 7, "hoods": 12, "drops": 19 },
+    "hip_wave_mm": { "x": [3.6, 2.1], "y": [0.8, 9.6] }
+  },
+  "effort": {
+    "power_w": { "value": 150, "confidence": "M", "label": "Power" },
+    "cadence_rpm": { "value": 58, "confidence": "L", "label": "Cadence" },
+    "note": "Power is assumed. Cadence is the average of the seated clips (55 to 62 rpm); set your own."
+  },
+  "shoes": {
+    "cleated": { "label": "Clipped in", "stack_mm": 21.4, "sigma": 2, "confidence": "S", "note": "Pedal axle to foot: Shimano 105 SPD-SL pedal 11.2 mm and cleat 5.3 mm (BikeRadar table), carbon sole 4.9 mm (Shimano RC903S). Pedal axle under the ball of the foot, 114 mm ahead of the ankle for this height (estimated).", "fore_mm": 114, "fore_sigma": 8 },
+    "flat": { "label": "Not clipped in", "stack_mm": 29, "sigma": 5, "fore_mm": 100, "fore_sigma": 6, "confidence": "L", "note": "As filmed: road shoes standing on the pedals. The axle sits 100 mm ahead of the ankle, under the middle of the foot, and nothing holds it there." }
+  },
+  "bikes": {
+    "synapse": {
+      "label": "Synapse",
+      "shoe": "cleated",
+      "saddle_length_mm": 262,
+      "measures": {
+        "bb_floor": { "value": 262, "confidence": "S" },
+        "saddle_height": { "value": 660, "confidence": "L" },
+        "nose_behind": { "value": 20, "confidence": "L" },
+        "nose_to_bar": { "value": 449, "confidence": "L" },
+        "bar_floor": { "value": 932, "confidence": "L" },
+        "crank": { "value": 170, "confidence": "M" }
+      },
+      "note": "Read from the owner's side photo: camera solved from both wheel rims (1.6 px), checked on the bottom bracket, head tube and seat tube to within 17 mm. Good to about 15 mm, 20 mm for the saddle nose; the tape replaces it."
+    },
+    "trainer": {
+      "label": "Trainer bike",
+      "shoe": "flat",
+      "saddle_length_mm": 270, "spacers_mm": [0, 20], "stem_deg": 10,
+      "measures": {
+        "bb_floor": { "value": 274, "confidence": "L", "sigma": 5 },
+        "saddle_height": { "value": 646.5, "confidence": "L", "sigma": 5 },
+        "nose_behind": { "value": 49, "confidence": "L", "sigma": 5 },
+        "nose_to_bar": { "value": 477, "confidence": "L", "sigma": 5 },
+        "bar_floor": { "value": 881, "confidence": "L", "sigma": 5 },
+        "crank": { "value": 170, "confidence": "L", "sigma": 1.5 }
+      },
+      "note": "Owner's tape (saddle 27 cm, nose to stem 49, top tube 49, seat tube 43, down tube 60, saddle to crank axle 68) and the video agree within 5 mm. The 68 cm runs to a point near the back of the saddle; along the seat tube the same saddle is 647 mm high.",
+      "geometry": {
+        "frame": "Steel disc frame, read from the video",
+        "status": "Side view solved with the tape lengths, the front wheel and the room's verticals: 2 to 5 mm in the frame plane. Tube diameters are read in the picture, walls and widths are assumed. The frame is drawn level; on the trainer it stands 0.6° nose up.",
+        "confidence": "L",
+        "stack_mm": 530,
+        "reach_mm": 367.5,
+        "head_angle_deg": 70.8,
+        "seat_angle_deg": 74.3,
+        "head_tube_mm": 110,
+        "seat_tube_mm": 495,
+        "chainstay_mm": 431,
+        "bb_drop_mm": 65,
+        "fork_rake_mm": 50,
+        "wheel_radius_mm": 339,
+        "tubes": {
+          "down_tube": { "start": {"a": 18, "b": 18, "n": 2}, "mid": {"a": 17.5, "b": 17.5, "n": 2}, "end": {"a": 18, "b": 18, "n": 2}, "wall_mm": 0.8 },
+          "top_tube": { "start": {"a": 15, "b": 15, "n": 2}, "mid": {"a": 14.3, "b": 14.3, "n": 2}, "end": {"a": 14.3, "b": 14.3, "n": 2}, "wall_mm": 0.8 },
+          "seat_tube": { "start": {"a": 17, "b": 17, "n": 2}, "mid": {"a": 14.8, "b": 14.8, "n": 2}, "end": {"a": 16, "b": 16, "n": 2}, "wall_mm": 0.8 },
+          "head_tube": { "start": {"a": 21.5, "b": 21.5, "n": 2}, "mid": {"a": 19.5, "b": 19.5, "n": 2}, "end": {"a": 21.5, "b": 21.5, "n": 2}, "wall_mm": 1 },
+          "chainstay": { "start": {"a": 11, "b": 11, "n": 2}, "mid": {"a": 10.5, "b": 10.5, "n": 2}, "end": {"a": 8, "b": 8, "n": 2}, "wall_mm": 0.8 },
+          "seat_stay": { "start": {"a": 7, "b": 7, "n": 2}, "mid": {"a": 7.5, "b": 7.5, "n": 2}, "end": {"a": 7, "b": 7, "n": 2}, "wall_mm": 0.8 },
+          "fork_blade": { "start": {"a": 21, "b": 18, "n": 2}, "mid": {"a": 18, "b": 13, "n": 2}, "end": {"a": 13, "b": 10, "n": 2}, "wall_mm": 1.8 }
+        }
+      },
+      "config": { "tires": "tires_gp5000_28" },
+      "grips": { "hoods": {"at": [44, 47.5]}, "tops": {"at": [-33.5, 35.5]}, "drops": {"at": [6.5, -65]} },
+      "plan": [
+        { "key": "clip", "do": "Clip in", "small": "axle under the ball of the foot", "shoe": "cleated", "why": "Filmed standing on SPD-SL pedals without cleats: the axle sat under the middle of the foot, and nothing keeps the foot in one place. Fit everything else with the shoes you will ride in." },
+        {
+          "key": "saddle",
+          "do": "Saddle up 20 mm",
+          "small": "and 5 mm forward on the rails",
+          "shoe": "cleated",
+          "d": { "sy": 20 },
+          "why": "Safe for every knee angle inside the error of the video: the knee ends between 30 and 46 degrees. The post leans back, so the saddle slides 5 mm forward to stay where it is."
+        },
+        {
+          "key": "spacers",
+          "do": "Spacers under the stem",
+          "small": "bar up 19 mm, no new parts",
+          "shoe": "cleated",
+          "d": { "by": 19, "bx": -7 },
+          "why": "The stem sits on the headset and about 20 mm of spacer seems to sit above it, read from one photo. Swap them, and set the headset preload again."
+        },
+        { "key": "film", "do": "Ride a week, film again", "small": "same camera, clipped in", "shoe": "cleated", "why": "Two or three easy rides. Lower the saddle 5 mm if the hips rock or the back of the knee hurts." },
+        { "key": "saddle2", "do": "Saddle to its target", "small": "5 mm at a time", "shoe": "cleated", "to": ["sy", "sx"], "why": "The middle of the knee range, 35 degrees." },
+        {
+          "key": "stem",
+          "do": "Stem 90 mm, 35°",
+          "small": "bar level with the saddle",
+          "shoe": "cleated",
+          "stem": [20, 90, 35],
+          "soft": true,
+          "why": "Brings the bar up and about 20 mm closer, so the elbows can bend and the trunk opens to 50 degrees. Needs a 31.8 mm clamp; check that hoses and cables still reach."
+        }
+      ]
+    }
+  },
+  "measures": {
+    "bb_floor": { "label": "Floor to bottom bracket", "how": "Floor to the centre of the crank axle, bike as you ride it.", "min": 200, "max": 400 },
+    "saddle_height": { "label": "Saddle height", "how": "Centre of the crank axle to the top of the saddle, along the seat tube.", "min": 560, "max": 820 },
+    "nose_behind": { "label": "Saddle nose behind bottom bracket", "how": "Hang a string from the saddle nose; horizontal distance from the string to the centre of the crank axle.", "min": -60, "max": 140 },
+    "nose_to_bar": { "label": "Saddle nose to bar", "how": "Straight line from the saddle nose to the centre of the handlebar at the stem.", "min": 350, "max": 650 },
+    "bar_floor": { "label": "Floor to bar", "how": "Floor to the centre of the handlebar at the stem.", "min": 700, "max": 1150 },
+    "crank": { "label": "Crank length", "how": "Stamped on the inside of the crank arm, near the pedal.", "min": 150, "max": 185 }
+  },
+  "targets": {
+    "knee": { "label": "Knee bend, pedal down", "unit": "°", "lo": 30, "hi": 40, "aim": 35, "confidence": "S", "source": "Ferrer-Roca et al. 2012, J Strength Cond Res 26(11):3025: 30 to 40° while pedalling, filmed from the side.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=Ferrer-Roca+saddle+height+static+dynamic+2012" },
+    "knee_front": { "label": "Knee ahead of pedal axle", "unit": " mm", "lo": -20, "hi": 20, "aim": null, "confidence": "M", "source": "Plumb-line habit of bike fitters, pedal forward, with 20 mm allowed either way. Holliday and Swart (2021) find no scientific support for it, so it only keeps the saddle in a usual place.", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9219349" },
+    "trunk": { "label": "Trunk from horizontal", "unit": "°", "lo": 45, "hi": 55, "aim": 50, "confidence": "S", "source": "Hands on the hoods. Burt 2014, recreational riders. Pruitt and Matheny 2006 give 50 to 60° for casual riders. Both are expert opinion, as listed in Holliday and Swart 2021, Table 2.", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9219349" },
+    "hip": { "label": "Hip opening, pedal up", "unit": "°", "lo": 55, "hi": null, "aim": null, "confidence": "S", "source": "Lower limit of Burt 2014 for road bikes (55 to 65°). More open is easier to hold.", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9219349" },
+    "elbow": { "label": "Elbow bend", "unit": "°", "lo": 20, "hi": 30, "aim": null, "confidence": "S", "source": "Hands on the hoods, Burt 2014. 50 trained cyclists chose 19 ± 8° (Holliday and Swart 2021).", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9219349" },
+    "ankle": { "label": "Toe down, pedal down", "unit": "°", "lo": 5, "hi": 15, "aim": null, "confidence": "S", "source": "Plantarflexion, Burt 2014.", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9219349" }
+  },
+  "video": {
+    "bike": "trainer",
+    "clips": 6,
+    "frames": 2297,
+    "turns": 79,
+    "sigma": { "knee": 4.5, "knee_front": 12, "hip": 5, "trunk": 2.2, "elbow": 4 },
+    "method": "Six side clips from one tripod position, 30 frames a second. The camera was solved from the front wheel, the room's verticals, both brake hoods and the tape lengths (0.94 mm per pixel). A pose network marked the joints in every frame, and one rigid leg (crank, foot, shank, thigh) was fitted to each whole clip together with the network's own habits, such as an ankle point 30 mm too high. The pedal axle it finds falls on the real pedal.",
+    "positions": {
+      "tops": {
+        "label": "Tops",
+        "hand": "tops",
+        "turns": 11,
+        "rpm": 59,
+        "knee": 46.6,
+        "knee_sd": 1.1,
+        "hip": 59.7,
+        "trunk": 50.7,
+        "elbow": 6.6,
+        "shoulder": 71.0,
+        "knee_joint_front": -40,
+        "toe": [10.5, -16.4, 4.7],
+        "hip_x": [-238.3, 3.5, 4.2],
+        "hip_y": [687.4, 1.1, 8.1],
+        "wrist": [394.6, 642.4],
+        "shoulder_at": [86.7, 1084.4],
+        "shoulder_move": 3.9,
+        "trunk_mm": 513,
+        "upper_mm": 282,
+        "fore_mm": 258,
+        "curves": {
+          "knee": [115.6, 111.5, 105.7, 98.3, 90.0, 81.0, 71.9, 63.0, 55.0, 48.5, 44.4, 44.0, 46.6, 52.4, 60.0, 68.7, 78.0, 87.1, 95.7, 103.2, 109.6, 114.3, 116.9, 117.7],
+          "hip": [61.0, 59.7, 60.4, 63.1, 67.2, 72.5, 78.5, 84.8, 91.1, 96.8, 101.4, 104.1, 105.3, 104.7, 103.1, 100.7, 97.3, 93.4, 88.9, 84.2, 79.2, 73.8, 68.5, 63.9],
+          "ankle": [-21.0, -20.3, -19.7, -18.5, -17.0, -15.4, -13.8, -11.9, -9.7, -7.8, -6.2, -5.7, -6.1, -7.6, -9.5, -11.8, -13.6, -14.9, -15.9, -17.9, -20.0, -21.3, -21.8, -21.7]
+        },
+        "spread": {
+          "knee": [0.5, 0.6, 0.5, 0.5, 0.5, 0.5, 0.6, 0.7, 0.9, 1.3, 1.2, 1.2, 1.1, 0.8, 0.7, 0.5, 0.3, 0.2, 0.2, 0.2, 0.3, 0.2, 0.4, 0.4],
+          "hip": [0.5, 0.3, 0.3, 0.4, 0.3, 0.3, 0.3, 0.4, 0.6, 0.8, 0.8, 0.8, 0.8, 0.6, 0.7, 0.7, 0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.4, 0.4],
+          "ankle": [0.9, 0.8, 0.9, 1.0, 1.1, 1.3, 1.3, 1.4, 1.4, 1.4, 1.5, 1.4, 1.3, 1.5, 1.7, 1.9, 2.1, 2.2, 2.3, 2.1, 2.0, 1.8, 1.5, 1.1]
+        }
+      },
+      "hoods": {
+        "label": "Hoods",
+        "hand": "hoods",
+        "turns": 13,
+        "rpm": 55,
+        "knee": 48.8,
+        "knee_sd": 0.9,
+        "hip": 54.9,
+        "trunk": 46.7,
+        "elbow": 12.2,
+        "shoulder": 78.4,
+        "knee_joint_front": -41,
+        "toe": [10.8, -16.2, 3.4],
+        "hip_x": [-240.6, 3.6, 2.1],
+        "hip_y": [683.5, 0.8, 9.6],
+        "wrist": [472.2, 654.5],
+        "shoulder_at": [117.2, 1063.8],
+        "shoulder_move": 3.6,
+        "trunk_mm": 522,
+        "upper_mm": 286,
+        "fore_mm": 259,
+        "curves": {
+          "knee": [115.4, 111.3, 105.5, 98.3, 90.2, 81.5, 72.6, 64.1, 56.4, 50.5, 46.7, 46.2, 48.8, 54.2, 61.8, 70.3, 79.3, 88.1, 96.4, 103.8, 109.9, 114.4, 117.1, 117.3],
+          "hip": [56.0, 54.9, 55.8, 58.4, 62.6, 67.7, 73.7, 79.9, 86.0, 91.5, 96.0, 98.8, 99.9, 99.7, 98.1, 95.7, 92.4, 88.5, 84.0, 79.3, 74.1, 68.6, 63.3, 59.0],
+          "ankle": [-20.7, -20.1, -19.2, -17.9, -16.3, -14.8, -13.2, -11.4, -9.2, -7.2, -5.8, -5.5, -6.1, -7.4, -9.0, -10.7, -12.2, -13.3, -14.5, -16.1, -18.2, -19.6, -20.7, -20.9]
+        },
+        "spread": {
+          "knee": [0.5, 0.5, 0.4, 0.5, 0.5, 0.5, 0.6, 0.8, 0.9, 1.2, 1.0, 1.3, 0.9, 0.8, 0.6, 0.4, 0.4, 0.3, 0.4, 0.3, 0.4, 0.2, 0.4, 0.4],
+          "hip": [0.7, 0.7, 0.6, 0.7, 0.7, 0.8, 0.8, 0.8, 0.9, 1.0, 0.9, 1.0, 0.7, 0.7, 0.5, 0.4, 0.6, 0.7, 0.8, 0.9, 0.9, 0.9, 0.7, 0.6],
+          "ankle": [1.7, 1.6, 1.8, 2.0, 2.3, 2.5, 2.5, 2.4, 2.4, 2.3, 2.3, 2.1, 2.1, 2.0, 1.8, 1.8, 2.1, 2.6, 3.2, 3.5, 3.4, 3.1, 2.4, 1.9]
+        }
+      },
+      "drops": {
+        "label": "Drops",
+        "hand": "drops",
+        "turns": 18,
+        "rpm": 62,
+        "knee": 47.8,
+        "knee_sd": 1.0,
+        "hip": 46.0,
+        "trunk": 36.9,
+        "elbow": 18.6,
+        "shoulder": 75.4,
+        "knee_joint_front": -40,
+        "toe": [8.9, -17.0, 4.5],
+        "hip_x": [-239.8, 3.9, 3.3],
+        "hip_y": [687.9, 1.7, 9.7],
+        "wrist": [434.4, 542.3],
+        "shoulder_at": [163.7, 991.5],
+        "shoulder_move": 5.4,
+        "trunk_mm": 505,
+        "upper_mm": 281,
+        "fore_mm": 251,
+        "curves": {
+          "knee": [115.3, 111.3, 105.4, 98.1, 89.9, 80.9, 71.7, 62.8, 55.0, 48.7, 45.3, 44.8, 47.8, 53.6, 61.1, 69.8, 78.8, 87.8, 96.0, 103.5, 109.6, 114.2, 116.8, 117.2],
+          "hip": [47.2, 46.0, 46.8, 49.7, 53.9, 59.4, 65.4, 71.7, 77.8, 83.4, 87.5, 90.3, 91.3, 90.9, 89.4, 86.8, 83.6, 79.7, 75.4, 70.7, 65.5, 60.0, 54.6, 50.1],
+          "ankle": [-22.9, -22.6, -22.1, -21.1, -19.9, -18.5, -17.0, -15.0, -12.7, -10.5, -8.7, -7.9, -8.2, -9.4, -11.2, -13.2, -15.1, -16.5, -18.0, -19.7, -21.8, -23.1, -23.4, -23.3]
+        },
+        "spread": {
+          "knee": [0.4, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.7, 0.8, 1.1, 1.0, 1.1, 1.0, 0.9, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.5, 0.6, 0.4, 0.6],
+          "hip": [0.5, 0.7, 0.6, 0.5, 0.6, 0.7, 0.8, 0.8, 0.9, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.6, 0.6, 0.6, 0.6, 0.5, 0.4, 0.4],
+          "ankle": [1.0, 1.0, 1.1, 1.4, 1.7, 2.1, 2.3, 2.3, 2.3, 2.3, 2.1, 2.0, 1.9, 1.9, 2.0, 2.1, 2.1, 2.2, 2.1, 2.1, 2.1, 1.7, 1.3, 1.1]
+        }
+      },
+      "aero": {
+        "label": "Aero",
+        "hand": "drops",
+        "turns": 8,
+        "rpm": 74,
+        "knee": 48.2,
+        "knee_sd": 0.6,
+        "hip": 26.4,
+        "trunk": 17.5,
+        "elbow": 81.5,
+        "shoulder": 67.8,
+        "knee_joint_front": -44,
+        "toe": [9.8, -19.1, 4.0],
+        "hip_x": [-240.9, 4.2, -0.7],
+        "hip_y": [689.1, 4.7, 9.4],
+        "wrist": [439.4, 525.2],
+        "shoulder_at": [221.3, 834.5],
+        "shoulder_move": 10.3,
+        "trunk_mm": 485,
+        "upper_mm": 254,
+        "fore_mm": 246,
+        "curves": {
+          "knee": [114.8, 110.4, 104.7, 97.2, 89.1, 80.1, 70.9, 62.2, 54.1, 48.3, 44.4, 45.2, 48.2, 54.9, 62.5, 71.2, 79.9, 88.4, 96.6, 103.6, 109.8, 113.9, 116.7, 116.6],
+          "hip": [27.0, 26.4, 27.2, 30.1, 34.1, 39.5, 45.4, 51.9, 58.4, 64.1, 68.9, 71.3, 72.5, 71.7, 70.0, 67.2, 63.9, 59.9, 55.5, 50.4, 45.1, 39.4, 34.0, 29.9],
+          "ankle": [-23.1, -23.9, -23.8, -22.5, -20.9, -18.9, -16.8, -14.5, -12.3, -10.5, -8.9, -8.1, -7.7, -8.0, -8.6, -9.9, -11.4, -12.6, -13.7, -15.1, -16.8, -18.4, -20.0, -21.6]
+        },
+        "spread": {
+          "knee": [0.4, 0.3, 0.4, 0.3, 0.4, 0.3, 0.3, 0.4, 0.3, 0.8, 0.6, 1.0, 0.6, 0.6, 0.3, 0.3, 0.3, 0.2, 0.3, 0.2, 0.4, 0.2, 0.4, 0.3],
+          "hip": [0.9, 0.8, 0.7, 0.7, 0.9, 0.8, 0.8, 0.9, 1.0, 1.2, 1.1, 1.2, 1.0, 0.9, 0.7, 0.7, 0.6, 0.7, 0.7, 0.6, 0.7, 0.8, 0.9, 0.9],
+          "ankle": [0.8, 0.8, 1.2, 1.3, 1.4, 1.5, 1.7, 1.6, 1.4, 1.1, 0.8, 0.8, 0.8, 1.1, 1.3, 1.5, 1.6, 1.7, 1.9, 2.5, 3.1, 2.7, 2.2, 1.3]
+        }
+      },
+      "off_saddle": {
+        "label": "Aero, off saddle",
+        "hand": "drops",
+        "turns": 17,
+        "rpm": 92,
+        "knee": 37.9,
+        "knee_sd": 3.0,
+        "hip": 32.1,
+        "trunk": 11.2,
+        "elbow": 93.5,
+        "shoulder": 43.4,
+        "knee_joint_front": 50,
+        "toe": [19.9, -16.0, 9.2],
+        "hip_x": [-112.1, 4.9, 4.2],
+        "hip_y": [742.7, -1.7, 10.1],
+        "wrist": [443.0, 528.9],
+        "shoulder_at": [381.8, 840.3],
+        "shoulder_move": 15.1,
+        "trunk_mm": 504,
+        "upper_mm": 234,
+        "fore_mm": 231,
+        "curves": {
+          "knee": [112.9, 110.5, 106.0, 99.6, 91.9, 83.0, 73.6, 64.0, 54.8, 46.7, 40.6, 37.3, 37.9, 42.1, 48.8, 56.9, 66.1, 75.4, 84.5, 92.9, 100.4, 106.4, 110.9, 113.1],
+          "hip": [35.1, 32.7, 32.3, 34.0, 37.3, 42.2, 48.0, 54.4, 61.2, 67.7, 73.4, 77.7, 79.9, 80.0, 78.7, 76.5, 73.3, 69.6, 65.4, 60.7, 55.4, 49.8, 44.1, 39.0],
+          "ankle": [-18.4, -18.7, -18.7, -18.6, -18.1, -17.2, -15.9, -14.1, -11.9, -9.8, -7.9, -6.3, -5.4, -5.6, -6.7, -8.4, -10.1, -12.1, -13.8, -15.5, -16.9, -18.1, -18.5, -18.5]
+        },
+        "spread": {
+          "knee": [1.4, 1.7, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.5, 1.8, 1.6, 1.9, 3.0, 2.6, 2.9, 3.0, 2.7, 2.5, 2.3, 1.9, 2.0, 1.7, 1.5, 1.8],
+          "hip": [1.4, 1.3, 1.2, 1.2, 0.9, 0.9, 1.1, 1.2, 1.3, 1.6, 1.4, 1.4, 1.9, 1.3, 1.5, 1.5, 1.6, 1.7, 1.9, 1.9, 1.8, 1.7, 1.5, 1.3],
+          "ankle": [0.8, 0.9, 0.9, 0.9, 0.9, 1.2, 1.4, 1.5, 1.5, 1.5, 1.5, 1.6, 1.9, 2.1, 1.9, 2.0, 2.1, 2.5, 3.2, 3.8, 3.8, 3.2, 2.1, 1.1]
+        }
+      },
+      "standing": {
+        "label": "Standing",
+        "hand": "drops",
+        "turns": 12,
+        "rpm": 69,
+        "knee": 28.8,
+        "knee_sd": 1.4,
+        "hip": 59.7,
+        "trunk": 30.3,
+        "elbow": 38.7,
+        "shoulder": 47.5,
+        "knee_joint_front": 75,
+        "toe": [21.3, -13.6, 9.9],
+        "hip_x": [-49.4, 5.4, 2.2],
+        "hip_y": [774.7, -2.8, 12.4],
+        "wrist": [432.5, 542.4],
+        "shoulder_at": [381.0, 1026.6],
+        "shoulder_move": 14.7,
+        "trunk_mm": 499,
+        "upper_mm": 272,
+        "fore_mm": 245,
+        "curves": {
+          "knee": [110.4, 108.5, 103.9, 97.3, 88.9, 79.6, 69.6, 59.6, 50.1, 41.6, 34.9, 30.3, 28.8, 30.3, 35.6, 43.4, 53.0, 63.5, 74.0, 83.9, 92.9, 100.2, 106.0, 109.3],
+          "hip": [63.4, 60.5, 59.8, 61.1, 64.2, 68.5, 74.2, 80.5, 87.1, 93.5, 99.5, 104.5, 107.8, 109.3, 108.7, 106.6, 103.2, 99.1, 94.6, 89.6, 84.3, 78.8, 73.1, 67.7],
+          "ankle": [-19.9, -19.1, -19.0, -19.5, -19.3, -18.5, -17.1, -14.9, -12.2, -9.3, -6.7, -4.5, -3.0, -2.9, -4.5, -7.2, -10.3, -13.0, -15.6, -18.0, -20.3, -21.5, -21.9, -21.1]
+        },
+        "spread": {
+          "knee": [1.7, 2.1, 1.8, 2.3, 2.4, 2.7, 2.7, 2.7, 2.6, 2.6, 2.6, 2.1, 1.4, 1.3, 2.1, 2.5, 2.5, 2.5, 2.5, 2.6, 2.6, 2.5, 2.2, 2.3],
+          "hip": [2.6, 2.2, 2.5, 2.3, 2.2, 2.1, 1.9, 1.8, 1.7, 1.4, 1.6, 1.5, 1.9, 2.1, 2.4, 2.5, 2.4, 2.4, 2.3, 2.2, 2.2, 2.2, 2.3, 2.4],
+          "ankle": [1.6, 2.1, 2.4, 2.2, 2.6, 3.0, 3.1, 3.1, 3.0, 2.9, 2.8, 2.7, 2.4, 2.6, 2.6, 2.9, 2.9, 2.6, 2.4, 2.4, 2.6, 2.3, 1.9, 1.4]
+        }
+      }
+    }
+  }
+}

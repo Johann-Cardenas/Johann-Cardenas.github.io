@@ -86,8 +86,8 @@ body[data-panel='off'] .rb-panel { display: none; }
 body[data-layout='page'] .rb-main { grid-template-columns: minmax(0, 1fr); }
 body[data-layout='page'] .rb-stage, body[data-layout='page'] .rb-panel { display: none; }
 .rb-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); }
-body[data-view='build'] .rb-views [data-only]:not([data-only~='build']) { display: none; }
-body:not([data-view='build']) .rb-views [data-only~='build'] { display: none; }
+body[data-view='build'] .rb-views [data-only]:not([data-only~='build']), body[data-view='fit'] .rb-views [data-only]:not([data-only~='fit']) { display: none; }
+body:not([data-view='build'], [data-view='fit']) .rb-views [data-only] { display: none; }
 #gl { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
 #gl:active { cursor: grabbing; }
 .rb-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -98,7 +98,7 @@ body:not([data-view='build']) .rb-views [data-only~='build'] { display: none; }
 .rb-title b { font-size: 18px; letter-spacing: .02em; font-stretch: 112%; font-weight: 750; }
 .rb-title span { color: var(--ink2); font-size: 12px; }
 body[data-stage='tunnel'] .rb-title b { color: #eef1f4; } body[data-stage='tunnel'] .rb-title span { color: #a9b3be; }
-.rb-views { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px);
+.rb-views { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 24px);
   background: color-mix(in srgb, var(--bg2) 88%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; box-shadow: var(--shadow); }
 .rb-views button, .rb-views select { font-size: 12px; padding: 4px 8px; }
 .rb-sep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; }
@@ -483,3 +483,33 @@ svg.chart .band { fill: var(--ink3); opacity: .14; } svg.chart .zero { stroke: v
 .pwbars b { font-size: 12.5px; }
 .mxrank td.pwcol { font-weight: 650; }
 .gain b.tie { color: var(--ink); }
+
+/* ---- bike fit ---- */
+.vlabel.tgt { background: var(--accent); color: #fff; font-weight: 600; } :root[data-theme='dark'] .vlabel.tgt { color: #06201f; }
+.fitk { cursor: help; } .fitk b i { font: 500 11.5px/1 var(--sans); color: var(--ink2); } .fitk.sure b { color: var(--accent-ink); } .fitk.loose b { color: var(--ink3); } .fitk.open b { color: var(--warn); font-size: 15px; line-height: 1.47; }
+.fitk span { letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.RoadBike .frow { display: grid; grid-template-columns: 150px minmax(0, 1fr) 40px; gap: 10px; align-items: center; width: 100%; border: 0; background: none; padding: 5px 4px; margin: 0; text-align: left; font-size: 12px; color: var(--ink2); }
+.RoadBike .frow:hover { background: var(--bg3); } .RoadBike .frow:not([data-fth]) { cursor: help; }
+.frow b { text-align: right; font-weight: 600; color: var(--ink); } .frow b.off { color: var(--warn); }
+.ftrack { position: relative; height: 8px; border-radius: 4px; background: var(--line2); }
+.ftrack u { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.ftrack em, .ftrack s { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid var(--bg2); background: var(--accent); }
+.ftrack em.off { background: var(--warn); } .ftrack s { background: var(--bg2); border-color: var(--ink3); width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.RoadBike .fitg { margin-top: 10px; } .RoadBike .fitg button { text-align: left; background: var(--bg3); border-color: var(--line2); border-radius: 8px; padding: 7px 8px; }
+.RoadBike .fitg button[aria-pressed='true'] { background: var(--accent-bg); border-color: var(--accent); } .fitg b { color: var(--ink); }
+.fitt { table-layout: fixed; } .RoadBike .fitt th:first-child { width: 42%; } .RoadBike .study.fitt td:last-child, .RoadBike .study.fitt th:last-child { width: 17%; } .fitt td .badge { height: 14px; min-width: 14px; font-size: 9px; padding: 0 3px; margin-left: 3px; vertical-align: 1px; } .study.fitt td.chg { color: var(--accent-ink); font-weight: 600; }
+.fin2s { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-bottom: 12px; }
+.fin2 { display: flex; flex-direction: column; justify-content: space-between; gap: 3px; font-size: 11.5px; color: var(--ink2); } .fin2 .badge { height: 14px; min-width: 14px; font-size: 9px; padding: 0 3px; }
+.RoadBike .fin2 input[type='number'] { width: 100%; color: var(--ink); }
+.fcur { position: relative; } .fcur > i { position: absolute; top: 6%; bottom: 19%; width: 1.5px; background: var(--ink); opacity: .55; pointer-events: none; }
+.fclock { max-width: 290px; margin: 0 auto; } .fitb .barrow { grid-template-columns: 64px minmax(0, 1fr) 48px; } .fitb .barrow:hover { background: none; }
+.RoadBike .fstep { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; margin: 0; padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: none; text-align: left; font-size: 12px; color: var(--ink2); }
+.RoadBike .fstep:hover { background: var(--bg3); } .RoadBike .fstep[aria-pressed='true'] { background: var(--accent-bg); border-color: var(--accent); }
+.fstep > i { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-bg); color: var(--accent-ink); font: 600 11px/20px var(--sans); text-align: center; } .fstep[aria-pressed='true'] > i { background: var(--accent); color: var(--bg2); }
+.fstep b { display: block; font-weight: 600; color: var(--ink); } .fstep small { font-size: 11px; color: var(--ink2); } .fstep em { font: 500 11px/1.45 var(--sans); color: var(--ink2); text-align: right; white-space: nowrap; }
+.ffilm td, .ffilm th { text-align: right; } .RoadBike .ffilm td { vertical-align: middle; } .ffilm td:first-child, .ffilm th:first-child { text-align: left; } .RoadBike .ffilm td:first-child { padding-left: 0; }
+.RoadBike .ffilm button { width: 100%; margin: 0; padding: 5px 8px; border: 1px solid transparent; border-radius: 6px; background: none; text-align: left; font-size: 12px; color: var(--ink); white-space: nowrap; } .RoadBike .ffilm button:hover { background: var(--bg3); } .RoadBike .ffilm button[aria-pressed='true'] { background: var(--accent-bg); border-color: var(--accent); }
+.ffilm td.out { color: var(--warn); font-weight: 600; } .ffilm td.in { color: var(--accent-ink); font-weight: 600; }
+.ffind { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 4px; font-size: 12px; color: var(--ink2); cursor: help; } .ffind i { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); } .ffind i.in { background: var(--accent); } .ffind b { color: var(--ink); font-weight: 600; }
+.RoadBike .gain.acc { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 8px; } .gain.acc b { font-size: 15px; }
+@media (max-width: 1180px) { .fitk { padding: 8px 7px; } .fitk span { font-size: 9.5px; } }
