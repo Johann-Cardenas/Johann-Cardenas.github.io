@@ -330,7 +330,7 @@ export async function enter() {
 export function show() {
   const v = S.viewer, first = !stageOn; stageOn = true;
   if (first) { v.explode(0); v.isolate(null); v.companion(rider.group, { pick: false }); v.setCrank(F.th - 90); buildStage(); v.companion(rider.group, { onCrank: (d) => { F.th = Math.round(d + 90); pose(undefined, d); }, pick: false }); v.preset('drive'); }
-  rider.opacity(F.xray || F.muscles ? 0.3 : 1); measureLines(numbers()); pose(); v.redraw();
+  rider.opacity(F.xray || F.muscles ? 0.3 : 1, F.muscles && !F.xray); measureLines(numbers()); pose(); v.redraw();
 }
 export function leave() { if (!stageOn) return false; stageOn = false; clearTimeout(timer); S.viewer.companion(null); return true; }
 export const rebuild = () => restage(true);

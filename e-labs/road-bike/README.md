@@ -53,8 +53,15 @@ Two bikes, one rider, in the side view. Everything is pure functions in `js/mode
   not for absolute knee loads. Segment masses are Stride Lab's, and a test keeps them equal.
 - **Muscles** are six groups per leg coloured by the joint moment they answer for, against their own peak. It is not EMG.
 - **Trainer** (`js/geo/trainer.js`): a direct-drive trainer in place of the rear wheel, drawn for the filmed bike.
-- **Rider** (`js/geo/rider.js`): First Ranger's figure in the owner's kit, sculpted finer. `assets/rider/rider.bin.gz` is
-  generated: run `node e-labs/road-bike/tools/rider/bake.mjs` after First Ranger's `body.js`, `kits.js` or rider pack change.
+- **Rider** (`js/geo/rider.js`): the owner in the kit of the fit film (UAE Team Emirates-XRG 2026 long sleeves and tights, white
+  MET helmet, dark shades), a little leaner (owner request). `tools/rider/sculpt.js` holds the shapes, one blended
+  signed-distance part per garment, head, helmet, hand and shoe; `tools/rider/bake.js` meshes, thins and packs them into
+  `assets/rider/rider.bin.gz` (run `node e-labs/road-bike/tools/rider/bake.mjs`, about 70 s, needs Chrome; also after First
+  Ranger's rider pack changes, because its joints come from there). Lettering, seams and folds are not in the pack:
+  `js/geo/livery.js` draws them on two sheets and the shader looks them up by the place on the unbent limb; edges of the black
+  panels are cut per pixel from a signed distance stored in the points.
+- **Trainer** (`js/geo/trainer.js`): the owner's CycleOps Hammer. Side outline read from the fit film (about 5 mm), widths from
+  product photos and the maker's overall size.
 
 ## Pipeline
 
